@@ -10,23 +10,17 @@ import {
   type NewMap,
   type TrashKind,
 } from '../../rules/src/campaign.ts';
-import { sceneOf } from '../../rules/src/fight.ts';
 import { type MapState, isMapState } from '../../rules/src/map-state.ts';
-import { playersView } from '../../rules/src/players-view.ts';
 import { type ChapterContent, MAX_IMPORT_BYTES, type NewChapter } from '../../rules/src/story.ts';
 import { lastBackup, makeBackup } from './adapters/backups.ts';
-import {
-  addCampaign,
-  findCampaign,
-  findWorld,
-  listCampaigns,
-  saveCampaign,
-} from './adapters/campaigns.ts';
+import { addCampaign, findCampaign, listCampaigns, saveCampaign } from './adapters/campaigns.ts';
 import { addChapters, saveChapter } from './adapters/chapters.ts';
-import { addCreature, listCreatures, saveCreature } from './adapters/creatures.ts';
+import { addCreature, saveCreature } from './adapters/creatures.ts';
 import { addFile, findFile, typeOf } from './adapters/files.ts';
-import { addMap, findMap, renameMap, saveMap } from './adapters/maps.ts';
+import { addMap, renameMap, saveMap } from './adapters/maps.ts';
 import { listTrash, move } from './adapters/trash.ts';
+import type { Gate } from './gate.ts';
+import { readPlayersView } from './players.ts';
 import { BY_ID, BY_KIND, CHANGED, FILE_NAME, NEW } from './schemas.ts';
 
 type ById = { Params: { id: string } };
@@ -57,7 +51,7 @@ function trimmed<T extends { readonly name: string }>(content: T): T {
 }
 
 /** Builds the API. It only checks and translates: the rules and the SQL live elsewhere. */
-export function buildApp(pool: pg.Pool): FastifyInstance {
+export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
   // Strict: "12" is not 12, and an unknown property is an error instead of being dropped in silence.
   const customOptions = { coerceTypes: false, removeAdditional: false, allowUnionTypes: true };
   const app = Fastify({ ajv: { customOptions } });
@@ -119,13 +113,25 @@ export function buildApp(pool: pg.Pool): FastifyInstance {
   );
   // The screen turned towards the players only ever asks this: no secret is in the answer.
   app.get<ById>('/api/maps/:id/players', { schema: { params: BY_ID } }, async (request, reply) => {
-    const map = await findMap(pool, request.params.id);
-    if (!map) return found(reply, undefined);
-    const [creatures, world] = await Promise.all([
-      listCreatures(pool, map.campaignId),
-      findWorld(pool, map.campaignId),
-    ]);
-    return reply.send(playersView(sceneOf(map, creatures), creatures, world));
+    return found(reply, await readPlayersView(pool, request.params.id));
+  });
+
+  // The invitation: opened, changed and closed from this computer only.
+  app.get('/api/invitation', async () => ({ invitation: await gate.status() }));
+  app.put<{ Body: { mapId: string; hidden: boolean } }>(
+    '/api/invitation',
+    { schema: { body: CHANGED.table } },
+    async ({ body }, reply) =>
+      found(reply, (await gate.open(body.mapId, body.hidden)) ?? undefined),
+  );
+  app.put<{ Body: { mapId: string; hidden: boolean } }>(
+    '/api/invitation/table',
+    { schema: { body: CHANGED.table } },
+    async ({ body }, reply) => found(reply, (await gate.put(body.mapId, body.hidden)) ?? undefined),
+  );
+  app.delete('/api/invitation', async () => {
+    await gate.close();
+    return {};
   });
 
   app.get('/api/backups/last', async () => ({ backup: await lastBackup() }));

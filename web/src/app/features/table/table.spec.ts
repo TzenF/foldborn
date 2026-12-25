@@ -35,7 +35,7 @@ describe('TablePage', () => {
 
   it('follows the fight in less than a second, without a single button', async () => {
     const { root, wait } = await open(waiting);
-    expect(byId(root, 'waiting').textContent).toContain('The fight has not begun');
+    expect(byId(root, 'waiting').textContent).toContain('No fight right now');
     api.playersView.mockResolvedValue(playing);
     await wait(900);
     expect(byId(root, 'playing').textContent).toBe('Skeleton 1');
@@ -46,7 +46,7 @@ describe('TablePage', () => {
     const { root, wait } = await open(playing);
     api.playersView.mockRejectedValue(new Error('gone'));
     await wait(2000);
-    expect(byId(root, 'lost').textContent).toContain('does not answer');
+    expect(byId(root, 'lost').textContent).toContain('does not answer any more');
     expect(byId(root, 'playing').textContent).toBe('Skeleton 1');
     api.playersView.mockResolvedValue(waiting);
     await wait(900);

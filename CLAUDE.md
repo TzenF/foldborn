@@ -24,6 +24,8 @@ French; chat with the author in French.
 - Say clearly what was not verified. Look at every page you change, rendered, before saying it is done.
 - The players' view never lists what a player can do, only who they are and what they have: it would limit what they
   invent. Whatever they must not know is left out in `rules/src/players-view.ts`, never hidden by the page.
+- Other devices reach only the gate (`server/src/gate.ts`). Never give it a route that is not for the players, and never
+  open another port to the network.
 - Read `docs/architecture.md` before touching the schema, the saving of maps or the Docker files.
 
 ## Commands
@@ -39,6 +41,7 @@ After changing a `package.json`, refresh `package-lock.json`, then `make up` reb
   `.ts`, and no syntax that needs compiling (`enum`, parameter properties).
 - Angular: standalone components, `signal` / `computed`, `inject()`, `@if` / `@for`, no `any`. HTTP only through
   `core/api.ts`. Tested elements carry a `data-testid`; every component has a spec.
-- Every text is in `core/texts.ts`, those of a fight in `core/fight-texts.ts`, in both languages. Raw style values live in `styles/_tokens.scss`.
+- Every text is in `core/texts.ts`, those of a fight in `core/fight-texts.ts`, those of the players'
+  screens in `core/table-texts.ts`, in both languages. Raw style values live in `styles/_tokens.scss`.
 - Design: dark worlds, strong colours, large contrasts of scale. Gold is for the players and for what can be done, red
   for the enemies. No uppercase labels above titles, no rounded card kits, no empty-looking page.

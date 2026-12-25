@@ -14,14 +14,18 @@ import type {
   TrashItem,
   TrashKind,
 } from '@rules/campaign';
+import type { Invitation, TableView } from '@rules/invitation';
 import type { MapState } from '@rules/map-state';
 import type { PlayersView } from '@rules/players-view';
 import type { ChapterContent, NewChapter } from '@rules/story';
-import { type Observable, firstValueFrom } from 'rxjs';
+import { type Observable, firstValueFrom, timeout } from 'rxjs';
 
 export interface Versioned {
   readonly version: number;
 }
+
+/** When the Wi-Fi drops, a request can wait for minutes: after this long, the player is told. */
+const PATIENCE = 2_500;
 
 /** Gives the address of a picture or a PDF kept in the database. */
 export function fileUrl(id: string): string {
@@ -78,6 +82,37 @@ export class Api {
   /** Reads what the players may see of a map. */
   playersView(mapId: string): Promise<PlayersView> {
     return firstValueFrom(this.http.get<PlayersView>(`/api/maps/${mapId}/players`));
+  }
+
+  /** Tells whether the players are invited, and who follows. */
+  async invitation(): Promise<Invitation | null> {
+    const request = this.http.get<{ invitation: Invitation | null }>('/api/invitation');
+    return (await firstValueFrom(request)).invitation;
+  }
+
+  /** Lets the other devices in, with a map on the table, shown or not yet. */
+  invite(mapId: string, hidden: boolean): Promise<Invitation> {
+    return this.put('/api/invitation', { mapId, hidden });
+  }
+
+  /** Changes the map on the table, or hides it. */
+  putOnTable(mapId: string, hidden: boolean): Promise<Invitation> {
+    return this.put('/api/invitation/table', { mapId, hidden });
+  }
+
+  /** Sends every other device away. */
+  disconnect(): Promise<unknown> {
+    return this.done(this.http.delete('/api/invitation'));
+  }
+
+  /** Gives the code of the table, from the device of a player. The browser then keeps what lets it in. */
+  joinTable(code: string): Promise<unknown> {
+    return firstValueFrom(this.http.post('/api/table/join', { code }).pipe(timeout(PATIENCE)));
+  }
+
+  /** Reads what is on the table, from the device of a player. */
+  table(): Promise<TableView> {
+    return firstValueFrom(this.http.get<TableView>('/api/table').pipe(timeout(PATIENCE)));
   }
 
   /** Copies the whole database into a file. */

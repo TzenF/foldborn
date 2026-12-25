@@ -83,8 +83,8 @@ export class FightStore {
   readonly cell = signal<Cell | null>(null);
   /** The next clicks add pawns instead of replacing the one chosen. */
   readonly several = signal(false);
-  /** Another panel, that stays open until it is closed. */
-  readonly panel = signal<'order' | 'tale' | null>(null);
+  /** Another panel, that stays open until it is closed. `invite` shows how to come in, `linked` who came. */
+  readonly panel = signal<'order' | 'tale' | 'invite' | 'linked' | null>(null);
   readonly chosen = computed(() => this.ids().flatMap((id) => pawnOf(this.scene(), id) ?? []));
   readonly mark = computed(() => {
     const cell = this.cell();

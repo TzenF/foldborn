@@ -1,0 +1,74 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) $fight-panel;
+  height: 100%;
+  background: $color-panel;
+}
+app-turns {
+  grid-column: 1 / -1;
+  min-height: 4.5rem;
+  padding: 0 $space-4;
+  background: $color-ground-deep;
+}
+main {
+  position: relative;
+  grid-area: 2 / 1;
+  min-height: 0;
+  background: $color-black;
+}
+// Two fingers enlarge the map, and not the page.
+.free {
+  touch-action: none;
+  user-select: none;
+}
+.button {
+  position: absolute;
+  right: $space-3;
+  bottom: $space-3;
+  border-color: $color-text;
+  background: $color-black;
+}
+app-players-panel {
+  grid-area: 2 / 2;
+  min-height: 0;
+  padding: $space-4 $space-4 $space-4 $space-6;
+  overflow-y: auto;
+}
+// Upright, or on a narrow window: the map above, the one who plays below.
+@media (max-width: $medium) {
+  :host {
+    grid-template: auto minmax(0, 3fr) minmax(0, 2fr) / minmax(0, 1fr);
+  }
+  app-players-panel {
+    grid-area: 3 / 1;
+  }
+}
+@media (max-width: $phone) {
+  app-turns {
+    min-height: 3.75rem;
+    padding: 0 $space-3;
+  }
+  app-players-panel {
+    padding: $space-3 $space-4;
+  }
+}
+// A phone lying on its side has no height to lose: the turns go under the one who plays.
+@media (max-height: $flat) and (orientation: landscape) {
+  :host {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) clamp(14rem, 31vw, 17rem);
+  }
+  main {
+    grid-area: 1 / 1 / -1 / 2;
+  }
+  app-turns {
+    grid-area: 2 / 2;
+    min-height: 3.75rem;
+    padding: 0 $space-2;
+  }
+  app-players-panel {
+    grid-area: 1 / 2;
+    padding: $space-3 $space-4;
+  }
+}

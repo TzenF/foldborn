@@ -64,19 +64,17 @@ export const FIGHT_EN = {
     'Arrow keys to aim at a cell, Enter to choose what is there, Shift and Enter to move the chosen pawn, or the one whose turn it is.',
 
   // The players' view
-  yourTurn: 'It is your turn',
   theirTurn: 'It is their turn',
-  youAreDown: 'You are down',
+  isOnGround: 'Down on the ground',
   points: 'hit points',
   outOf: (max: number) => `of ${max}`,
   toMove: 'to move,',
   inGold: 'in gold',
-  carried: 'You carry',
+  carried: 'Equipment',
   afterwards: 'Next',
-  getReady: 'Get ready',
+  getsReady: 'is getting ready',
   group: 'The group',
-  waiting: 'The fight has not begun',
-  lost: 'The game master’s computer does not answer. This screen will follow again by itself.',
+  waiting: 'No fight right now',
 
   // The game master's view
   left: (length: string, cells: number) =>
@@ -261,19 +259,17 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   boardHelp:
     'Flèches pour viser une case, Entrée pour choisir ce qui s’y trouve, Majuscule et Entrée pour déplacer le pion choisi, ou celui dont c’est le tour.',
 
-  yourTurn: 'C’est ton tour',
   theirTurn: 'C’est son tour',
-  youAreDown: 'Tu es à terre',
+  isOnGround: 'À terre',
   points: 'points de vie',
   outOf: (max) => `sur ${max}`,
   toMove: 'pour bouger,',
   inGold: 'en doré',
-  carried: 'Tu as sur toi',
+  carried: 'Équipement',
   afterwards: 'Ensuite',
-  getReady: 'Prépare ton tour',
+  getsReady: 'se prépare',
   group: 'Le groupe',
-  waiting: 'Le combat n’a pas commencé',
-  lost: 'L’ordinateur du MJ ne répond pas. Cet écran suivra de nouveau tout seul.',
+  waiting: 'Pas de combat en ce moment',
 
   left: (length, cells) => `Il lui reste ${length}, soit ${cells} case${cells > 1 ? 's' : ''}`,
   unknownSpeed: 'Sa fiche ne dit pas sa vitesse. Combien de cases peut-il traverser ?',

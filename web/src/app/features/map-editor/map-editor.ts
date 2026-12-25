@@ -64,6 +64,7 @@ import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
 import { Stepper } from '../../shared/stepper';
 import { cellAt } from '../../shared/cell-at';
+import { OnTable } from '../invite/on-table';
 import { MapStore } from './map-store';
 import { MapTale } from './map-tale';
 import { Palette } from './palette';
@@ -99,6 +100,7 @@ const ARROWS: Record<string, Cell> = {
     ElementIcon,
     MapTale,
     MarkForm,
+    OnTable,
     Palette,
     Problem,
     SaveStatusLine,

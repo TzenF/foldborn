@@ -1,5 +1,11 @@
 <header>
   <h1>{{ t().fight.whoFirst }}</h1>
+  <button type="button" class="link" data-testid="invite" (click)="invite()">
+    {{ t().table.invite }}
+    @if (invitations.now(); as now) {
+      ({{ now.screens }})
+    }
+  </button>
   <a
     data-testid="back"
     [routerLink]="['/campaigns', store.campaign.value()!.id, 'maps', store.mapId()]"
@@ -7,6 +13,16 @@
     {{ t().fight.back }}
   </a>
 </header>
+<dialog #inviting class="inviting" (close)="isInviting.set(false)">
+  @if (isInviting()) {
+    <app-invite
+      [mapId]="store.mapId()"
+      [hidden]="true"
+      [back]="t().fight.close"
+      (closed)="inviting.close()"
+    />
+  }
+</dialog>
 @if (!heroes().length && !foes().length) {
   <p data-testid="nobody">{{ t().fight.nobody }}</p>
 } @else {

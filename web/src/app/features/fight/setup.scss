@@ -20,7 +20,13 @@ header {
   }
 }
 h1 {
+  flex: 1;
   font-size: $far-title;
+}
+// As narrow as the panel it is made for.
+.inviting {
+  width: min(27rem, calc(100vw - #{$space-8}));
+  padding: $space-6;
 }
 h2 {
   font-size: $title-md;

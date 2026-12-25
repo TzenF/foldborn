@@ -121,6 +121,18 @@ footer {
     padding: 0 $space-2;
   }
 }
+[hidden] {
+  display: none;
+}
+// Beside what the players see, the panel keeps the next turn and whether all is saved.
+.brief > div {
+  display: none;
+}
+.lost {
+  margin-bottom: $space-3;
+  color: $color-hero;
+  font-weight: 700;
+}
 app-save-status {
   justify-content: space-between;
   min-height: 1.25rem;

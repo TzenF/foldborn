@@ -1,13 +1,16 @@
-import { Component, computed, inject, output } from '@angular/core';
+import { Component, DestroyRef, computed, inject, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MAX_SIDE } from '@rules/board';
 import { allowance, cellsLeft, changeFight, healthOf, setCells } from '@rules/fight';
 import { removeMark } from '@rules/map-state';
+import { Invitations } from '../../core/invitations';
 import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
 import { MarkForm } from '../../shared/mark-form';
 import { SaveStatusLine } from '../../shared/save-status';
 import { Stepper } from '../../shared/stepper';
+import { Invite } from '../invite/invite';
+import { Linked } from '../invite/linked';
 import { MapTale } from '../map-editor/map-tale';
 import { FightStore } from './fight-store';
 import { Group } from './group';
@@ -22,6 +25,8 @@ import { ThingPanel } from './thing';
     RouterLink,
     CreatureToken,
     Group,
+    Invite,
+    Linked,
     MapTale,
     MarkForm,
     Order,
@@ -38,6 +43,7 @@ export class Master {
   readonly reload = output();
   protected readonly t = inject(Language).texts;
   protected readonly store = inject(FightStore);
+  protected readonly invitations = inject(Invitations);
   protected readonly maxCells = MAX_SIDE;
   protected readonly campaignId = computed(() => this.store.campaign.value()?.id ?? '');
   protected readonly creature = computed(() => {
@@ -70,6 +76,11 @@ export class Master {
         ) ?? [],
   );
 
+  /** Follows the screens of the players for as long as this panel is open. */
+  constructor() {
+    this.invitations.follow(inject(DestroyRef));
+  }
+
   /** Lets the active pawn cross more cells, or fewer. */
   protected setCells(cells: number): void {
     const pawn = this.store.active();
@@ -88,7 +99,7 @@ export class Master {
   }
 
   /** Opens a panel, or closes it. */
-  protected open(panel: 'order' | 'tale'): void {
+  protected open(panel: 'order' | 'tale' | 'invite' | 'linked'): void {
     const wanted = this.store.panel() === panel ? null : panel;
     this.store.clear();
     this.store.panel.set(wanted);

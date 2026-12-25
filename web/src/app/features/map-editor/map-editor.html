@@ -1,49 +1,52 @@
 @if (campaign.problem(); as problem) {
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (map()) {
-  <header>
-    @if (chapter()) {
-      <a [routerLink]="['/campaigns', id(), 'chapters', chapter()]" data-testid="back">
-        {{ t().backToChapter }}
-      </a>
-    } @else {
-      <a [routerLink]="['/campaigns', id()]" data-testid="back">{{ campaign.value()?.name }}</a>
-    }
-    <h1>
-      <input
-        class="quiet"
-        data-testid="name"
-        [attr.aria-label]="t().mapName"
-        [value]="map()?.name"
-        [maxLength]="limits.name"
-        (change)="rename($event)"
-      />
-    </h1>
-    <app-save-status [saves]="[store.save]" (reload)="load()" />
-    @if (tales().length) {
+  <div class="top">
+    <header>
+      @if (chapter()) {
+        <a [routerLink]="['/campaigns', id(), 'chapters', chapter()]" data-testid="back">
+          {{ t().backToChapter }}
+        </a>
+      } @else {
+        <a [routerLink]="['/campaigns', id()]" data-testid="back">{{ campaign.value()?.name }}</a>
+      }
+      <h1>
+        <input
+          class="quiet"
+          data-testid="name"
+          [attr.aria-label]="t().mapName"
+          [value]="map()?.name"
+          [maxLength]="limits.name"
+          (change)="rename($event)"
+        />
+      </h1>
+      <app-save-status [saves]="[store.save]" (reload)="load()" />
+      @if (tales().length) {
+        <button
+          type="button"
+          class="button"
+          data-testid="read"
+          [attr.aria-expanded]="reading()"
+          (click)="reading.set(!reading())"
+        >
+          {{ reading() ? t().closeStory : t().readStory }}
+        </button>
+      }
       <button
         type="button"
         class="button"
-        data-testid="read"
-        [attr.aria-expanded]="reading()"
-        (click)="reading.set(!reading())"
+        data-testid="undo"
+        [disabled]="!store.canUndo()"
+        (click)="store.undo()"
       >
-        {{ reading() ? t().closeStory : t().readStory }}
+        {{ t().undo }}
       </button>
-    }
-    <button
-      type="button"
-      class="button"
-      data-testid="undo"
-      [disabled]="!store.canUndo()"
-      (click)="store.undo()"
-    >
-      {{ t().undo }}
-    </button>
-    @if (shown().fight) {
-      <a class="button gold" routerLink="fight" data-testid="resume">{{ t().fight.resume }}</a>
-    }
-  </header>
+      @if (shown().fight) {
+        <a class="button gold" routerLink="fight" data-testid="resume">{{ t().fight.resume }}</a>
+      }
+    </header>
+    <app-on-table [mapId]="mapId()" />
+  </div>
   <main [class.reading]="reading()">
     @if (reading()) {
       <app-map-tale

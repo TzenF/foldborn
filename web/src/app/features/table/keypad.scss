@@ -1,0 +1,95 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: $space-4;
+  box-sizing: border-box;
+  width: min(100%, 26rem);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: $space-6;
+}
+img {
+  display: block;
+  width: 7.5rem;
+  margin-left: -$space-2;
+}
+h1 {
+  font-size: $title-lg;
+}
+p {
+  margin: $space-2 0 $space-4;
+  font-size: $text-lg;
+  line-height: 1.3;
+}
+.digits {
+  display: flex;
+  gap: $space-3;
+  span {
+    width: 3.75rem;
+    height: 4.5rem;
+    border-bottom: 5px solid $color-soft;
+    background: $color-black;
+    color: $color-hero;
+    font: 400 3.25rem/4.25rem $font-title;
+    text-align: center;
+  }
+  .typed {
+    border-color: $color-hero;
+  }
+}
+.problem {
+  min-height: 3.75rem;
+  margin: $space-3 0 0;
+  color: $color-hero;
+}
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $space-2;
+}
+button {
+  height: clamp(3.25rem, 9dvh, 5rem);
+  border: 0;
+  background: $color-panel;
+  font: 400 #{$title-md}/#{1} $font-title;
+  touch-action: manipulation; // two quick taps are two digits, not a zoom
+  cursor: pointer;
+  &:active {
+    background: $color-ground-deep;
+  }
+  &:nth-child(10) {
+    grid-column: 2;
+  }
+}
+.erase {
+  background: none;
+  svg {
+    display: block;
+    width: 2.625rem;
+    margin: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+  }
+}
+// A short phone: every key stays in sight.
+@media (max-height: $short) {
+  img {
+    display: none;
+  }
+}
+// A phone lying on its side: the keys beside the digits.
+@media (max-height: $flat) and (orientation: landscape) {
+  :host {
+    grid-template: 1fr / 1fr 1fr;
+    align-items: center;
+    width: 100%;
+    max-width: $form;
+    padding: $space-3 $space-6;
+  }
+  h1 {
+    font-size: $title-md;
+  }
+}

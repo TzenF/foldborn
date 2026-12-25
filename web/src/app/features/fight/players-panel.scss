@@ -91,3 +91,61 @@ ul {
     text-align: right;
   }
 }
+// Below the map, there is room for two columns; on a phone, everything is read from closer.
+@media (max-width: $medium) and (orientation: portrait) {
+  :host {
+    columns: 2;
+    column-gap: $space-8;
+    font-size: $wide-text;
+  }
+  h1,
+  dt {
+    font-size: $wide-title;
+  }
+  h2:first-of-type {
+    margin-top: 0;
+  }
+  .carries,
+  .group li,
+  dl div {
+    break-inside: avoid;
+  }
+}
+@media (max-width: $phone), (max-height: $flat) {
+  :host {
+    columns: auto;
+    font-size: $text-md;
+  }
+  h1 {
+    font-size: $near-title;
+  }
+  h2,
+  h2:first-of-type {
+    margin: $space-4 0 $space-1;
+    font-size: $text-lg;
+  }
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2 $space-6;
+    margin-top: $space-3;
+  }
+  dt {
+    min-width: 0;
+    font-size: $near-number;
+  }
+  .next {
+    gap: $space-3;
+    app-creature-token {
+      width: $token-sm;
+    }
+    strong {
+      font-size: $title-sm;
+    }
+  }
+}
+@media (max-width: $phone) {
+  .carries:not(.long) {
+    columns: 2;
+  }
+}

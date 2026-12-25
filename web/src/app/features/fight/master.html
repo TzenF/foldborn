@@ -16,7 +16,18 @@
       </button>
     </div>
   }
-  @if (pawn && who) {
+  @if (invitations.now()?.lost && store.panel() !== 'linked') {
+    <p class="lost" role="status" data-testid="silent">
+      {{ t().table.silent(invitations.now()!.lost) }}
+    </p>
+  }
+  @if (store.panel() === 'invite') {
+    <app-invite
+      [mapId]="store.mapId()"
+      [back]="t().table.backToFight"
+      (closed)="store.panel.set(null)"
+    />
+  } @else if (pawn && who) {
     @if (isBusy()) {
       <div class="now" [class]="who.side" data-testid="now">
         <app-creature-token [look]="who" />
@@ -38,6 +49,13 @@
       </div>
       @if (store.panel() === 'order') {
         <app-fight-order />
+      } @else if (store.panel() === 'linked') {
+        <app-linked
+          [mapId]="store.mapId()"
+          [campaign]="store.campaign.value()!"
+          (more)="store.panel.set('invite')"
+          (closed)="store.panel.set(null)"
+        />
       } @else if (store.panel() === 'tale') {
         <app-map-tale [campaignId]="campaignId()" [mapId]="store.mapId()" [chapters]="tales()" />
       } @else if (store.several()) {
@@ -138,6 +156,17 @@
           </a>
         </li>
         <li>
+          @if (invitations.now(); as now) {
+            <button type="button" class="link" data-testid="linked" (click)="open('linked')">
+              {{ t().table.following }} ({{ now.screens }})
+            </button>
+          } @else {
+            <button type="button" class="link" data-testid="invite" (click)="open('invite')">
+              {{ t().table.invite }}
+            </button>
+          }
+        </li>
+        <li>
           <button type="button" class="link" data-testid="whole" (click)="toggleWhole()">
             {{ store.scene().fight?.whole ? t().fight.closeUp : t().fight.wholeMap }}
           </button>
@@ -156,7 +185,7 @@
     }
   }
 </div>
-<footer>
+<footer [hidden]="store.panel() === 'invite'" [class.brief]="store.panel() === 'linked'">
   <app-save-status [saves]="[store.save]" (reload)="reload.emit()" />
   <div>
     <button

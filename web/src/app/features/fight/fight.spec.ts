@@ -4,6 +4,8 @@ import type { Campaign, Creature } from '@rules/campaign';
 import { type MapState, NEW_PAWN } from '@rules/map-state';
 import { EMPTY_SHEET } from '@rules/sheet';
 import { Api } from '../../core/api';
+import { Invitations } from '../../core/invitations';
+import { OPENED, fakeInvitations } from '../../testing/invitation';
 import { byId, settle, supportDialogs, type } from '../../testing/page';
 import { BRANN, CRYPT, MILL, MIRA, SKELETON } from '../../testing/samples';
 import { FightPage } from './fight';
@@ -48,6 +50,7 @@ describe('FightPage', () => {
     campaign: vi.fn(),
     saveMap: vi.fn<Api['saveMap']>(),
     makeBackup: vi.fn(),
+    ...fakeInvitations(),
   };
 
   /** Opens the page of the hall, drawn at 100 pixels per cell. */
@@ -56,6 +59,7 @@ describe('FightPage', () => {
     localStorage.setItem('foldborn-language', 'en');
     api.campaign.mockResolvedValue(campaign);
     api.saveMap.mockReset().mockImplementation(async (_, version) => ({ version: version + 1 }));
+    api.set(null);
     api.makeBackup.mockReset().mockResolvedValue({ name: 'a', at: '2026-12-25T20:00:00Z' });
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: Api, useValue: api }],
@@ -360,6 +364,39 @@ describe('FightPage', () => {
       click('finish');
       click('go-on');
       expect(has('active')).toBe(true);
+    });
+  });
+
+  describe('the players on their own screens', () => {
+    it('are invited from the panel of the game master, who then sees who follows', async () => {
+      const { fixture, click, has, read } = await fight();
+      click('invite');
+      await settle(fixture);
+      expect(api.invite).toHaveBeenCalledWith('crypt', false);
+      expect(read('address')).toBe('172.20.10.3:4310');
+      click('invite-close');
+      expect([has('address'), has('next')]).toEqual([false, true]);
+      expect(read('linked')).toBe('The players follow (0)');
+      click('linked');
+      expect(has('screens')).toBe(true);
+      click('more');
+      expect(has('address')).toBe(true);
+    });
+
+    it('see the landscape when they come before the fight', async () => {
+      const { fixture, click, read } = await open();
+      api.invite.mockClear();
+      click('invite');
+      await settle(fixture);
+      expect(api.invite).toHaveBeenCalledWith('crypt', true);
+      expect(read('code')).toBe('4729');
+    });
+
+    it('are missed when one of them stops answering', async () => {
+      const { fixture, read } = await fight();
+      TestBed.inject(Invitations).now.set({ ...OPENED, screens: 3, lost: 1 });
+      fixture.detectChanges();
+      expect(read('silent')).toBe('One screen stopped answering.');
     });
   });
 

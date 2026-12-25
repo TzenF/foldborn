@@ -91,6 +91,25 @@ export interface Place {
       background: $color-foe;
       color: $color-text;
     }
+    // On a phone, who plays matters more than the number of the round.
+    @media (max-width: $phone), (max-height: $flat) {
+      .round {
+        display: none;
+      }
+      li {
+        font-size: $text-sm;
+      }
+      app-creature-token {
+        width: 2.25rem;
+      }
+      .active {
+        padding: $space-1 $space-3 $space-1 $space-1;
+        font-size: $text-lg;
+        app-creature-token {
+          width: 2.375rem;
+        }
+      }
+    }
   `,
 })
 export class Turns {

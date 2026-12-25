@@ -7,7 +7,10 @@ help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
 
 up: ## Start Foldborn: http://localhost:4301
-	docker compose up -d --build --wait
+	@scripts/addresses.sh > .wifi-address
+	@docker compose build --quiet || echo "The image could not be rebuilt (no internet?): starting with the one already there."
+	$(IN) --no-deps web ng build table
+	docker compose up -d --wait
 	@echo "Foldborn: http://localhost:4301"
 
 down: ## Stop Foldborn; the campaigns stay in the database
@@ -25,7 +28,7 @@ test-rules: ## Test the rules, the server and its SQL, on a separate database
 	$(IN) server vitest run
 
 test-web: ## Test the interface
-	$(IN) --no-deps web ng test --watch=false
+	$(IN) --no-deps web ng test web --watch=false
 
 lint: ## Check types and formatting
 	$(IN) --no-deps server sh -c "tsc -p . && prettier --check ."
@@ -34,7 +37,7 @@ format: ## Fix the formatting
 	$(IN) --no-deps server prettier --write .
 
 build: ## Build the interface for real, with the strictest checks
-	$(IN) --no-deps web ng build
+	$(IN) --no-deps web sh -c "ng build web && ng build table"
 
 backup: ## Copy every campaign into backups/
 	@mkdir -p backups

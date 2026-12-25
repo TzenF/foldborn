@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import type { MapState } from '@rules/map-state';
 import { Api } from '../../core/api';
+import { OPENED, fakeInvitations } from '../../testing/invitation';
 import { byId, settle, supportDialogs, type } from '../../testing/page';
 import { CRYPT, MILL, MIRA } from '../../testing/samples';
 import { MapEditor } from './map-editor';
@@ -12,6 +13,7 @@ describe('MapEditor', () => {
     saveMap: vi.fn<Api['saveMap']>(),
     renameMap: vi.fn(),
     throwAway: vi.fn(),
+    ...fakeInvitations(OPENED),
   };
 
   /** Opens the map, drawn at 100 pixels per cell. */
@@ -329,5 +331,10 @@ describe('MapEditor', () => {
       fixture.detectChanges();
       expect(byId(root, 'problem').textContent).toContain('does not exist');
     });
+  });
+
+  it('reminds that the players see this map while it is on the table', async () => {
+    const { root } = await open();
+    expect(byId(root, 'on-table').textContent).toContain('The players see this map');
   });
 });

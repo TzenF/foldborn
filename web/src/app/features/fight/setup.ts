@@ -1,17 +1,28 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Side } from '@rules/campaign';
 import { orderOf, pawnOf, rollInitiative, startFight } from '@rules/fight';
 import { type Pawn, isOut } from '@rules/map-state';
+import { Invitations } from '../../core/invitations';
 import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
 import { NumberField } from '../../shared/fields';
+import { Invite } from '../invite/invite';
 import { FightStore } from './fight-store';
 
 /** Who plays first: the players say their dice, the enemies roll theirs, and the order builds itself. */
 @Component({
   selector: 'app-fight-setup',
-  imports: [RouterLink, CreatureToken, NumberField],
+  imports: [RouterLink, CreatureToken, Invite, NumberField],
   templateUrl: './setup.html',
   styleUrl: './setup.scss',
 })
@@ -19,6 +30,9 @@ export class Setup {
   readonly begun = output();
   protected readonly t = inject(Language).texts;
   protected readonly store = inject(FightStore);
+  protected readonly invitations = inject(Invitations);
+  protected readonly isInviting = signal(false);
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('inviting');
   protected readonly limits = [-20, 99] as const;
   /** The totals known so far, by pawn. */
   protected readonly totals = signal<Readonly<Record<string, number | null>>>({});
@@ -43,6 +57,17 @@ export class Setup {
       Object.entries(this.totals()).filter((total): total is [string, number] => total[1] !== null),
     ),
   );
+
+  /** Follows the screens of the players while the order is being made. */
+  constructor() {
+    this.invitations.follow(inject(DestroyRef));
+  }
+
+  /** Shows how to come in. The players see the landscape until the fight begins. */
+  protected invite(): void {
+    this.isInviting.set(true);
+    this.dialog().nativeElement.showModal();
+  }
 
   /** Writes the total of a pawn. */
   protected set(pawnId: string, total: number | null): void {

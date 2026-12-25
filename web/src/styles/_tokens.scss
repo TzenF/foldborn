@@ -38,6 +38,12 @@ $title-lg: clamp(2.75rem, 1.6rem + 4.2vw, 5.5rem); // 44 to 88px
 $far-text: clamp(1.4375rem, 1.85vw, 2.25rem); // 27px on a laptop
 $far-title: clamp(3rem, 4.9vw, 5.75rem); // 70px
 $far-number: clamp(3rem, 5.4vw, 6rem); // 78px
+// Under the map of an upright tablet, there is room for more.
+$wide-text: 1.75rem; // 28px
+$wide-title: 4.75rem; // 76px
+// The same words on a phone, held in the hand.
+$near-title: 2.75rem; // 44px
+$near-number: 2.875rem; // 46px
 
 $space-1: 0.25rem;
 $space-2: 0.5rem;
@@ -65,3 +71,6 @@ $writing: 28rem; // 448px: a decision, beside the tree
 $dialog: 33rem; // 528px
 $fight-panel: clamp(20.5rem, 23.4vw, 32rem); // 337px on a laptop: the map keeps the rest
 $medium: 60rem; // 960px: under this, the panel goes below the board
+$phone: 40rem; // 640px: a phone held upright
+$short: 45rem; // 720px high: a small phone held upright
+$flat: 30rem; // 480px high: a phone lying on its side

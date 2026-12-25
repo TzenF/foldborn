@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import type { CombatMap, HeroSave, NewMap } from '../../../rules/src/campaign.ts';
 import { type MapState, type Pawn, canStand, tidyFight } from '../../../rules/src/map-state.ts';
+import { putOnTable } from './invitation.ts';
 import { type SaveResult, replace } from './saved.ts';
 
 /** The pawns of the creatures in the trash wait there with them: nobody sees them. */
@@ -98,6 +99,14 @@ export async function saveMap(
                  states jsonb, word text)`,
       [campaignId, id, JSON.stringify(state.pawns)],
     );
+    // The fight that begins is what the players look at.
+    if (state.fight) {
+      const { rows } = await client.query<{ isNew: boolean }>(
+        'SELECT fight IS NULL AS "isNew" FROM maps WHERE id = $1',
+        [id],
+      );
+      if (rows[0]?.isNew) await putOnTable(client, id, false);
+    }
     await client.query(
       `UPDATE maps SET ground = $2, things = $3, marks = $4, fight = $5, version = version + 1
         WHERE id = $1`,

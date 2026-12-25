@@ -7,11 +7,13 @@ import type { Ability, Coin, SheetText, SheetWord, Skill } from '@rules/sheet';
 import type { Building, Drawn, Light, Place, Ready } from '@rules/worlds';
 import type { DocumentProblem, Lost } from './documents';
 import { FIGHT_EN, FIGHT_FR } from './fight-texts';
+import { TABLE_EN, TABLE_FR } from './table-texts';
 import type { FileProblem } from './files';
 
 /** Every text of the interface. TypeScript refuses one that is missing in French. */
 export const EN = {
   fight: FIGHT_EN,
+  table: TABLE_EN,
   tagline: 'Every campaign has its own world',
   pitch:
     'Draw your maps, place your enemies, show the fight to your players. Everything is still there next session.',
@@ -858,6 +860,7 @@ export type Texts = typeof EN;
 
 export const FR: Texts = {
   fight: FIGHT_FR,
+  table: TABLE_FR,
   tagline: 'Chaque campagne a son monde',
   pitch:
     'Dessine tes cartes, pose tes ennemis, montre le combat à tes joueurs. Tout est encore là à la séance suivante.',

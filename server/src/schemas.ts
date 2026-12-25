@@ -213,6 +213,7 @@ export const CHANGED = {
     sheet: SHEET,
   }),
   mapName: object({ name: NAME }),
+  table: object({ mapId: UUID, hidden: YES_NO }),
   mapState: object({
     ...VERSION,
     ...SETTING,

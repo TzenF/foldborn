@@ -10,6 +10,7 @@ import { EMPTY_SHEET, type Sheet, trainSkill } from '../../rules/src/sheet.ts';
 import { EMPTY_CHAPTER, type NewChapter } from '../../rules/src/story.ts';
 import { connect, migrate } from '../src/adapters/database.ts';
 import { buildApp } from '../src/app.ts';
+import { Gate } from '../src/gate.ts';
 
 const url = process.env['TEST_DATABASE_URL'] ?? '';
 const NOBODY = '00000000-0000-4000-8000-000000000000';
@@ -23,6 +24,8 @@ const NEW: CampaignContent = {
   useImage: false,
   ready: true,
 };
+/** A gate that no other device can reach. The tests of the gate are in gate.test.ts. */
+const CLOSED = { page: '/nowhere', addresses: '/nowhere' };
 /** An empty cave of six cells by four. */
 const BLANK = createBoard(6, 4, 'caveFloor');
 
@@ -39,7 +42,7 @@ beforeAll(async () => {
   await admin.end();
   pool = connect(url);
   await migrate(pool);
-  app = buildApp(pool);
+  app = buildApp(pool, new Gate(pool, CLOSED));
 });
 
 beforeEach(async () => {
@@ -557,7 +560,7 @@ describe('a copy made at the end of a fight', () => {
     );
     const restored = connect(url.replace(/[^/]+$/, 'foldborn_restored_test'));
     expect(await migrate(restored)).toEqual([]);
-    const other = buildApp(restored);
+    const other = buildApp(restored, new Gate(restored, CLOSED));
     const after = await other.inject({ method: 'GET', url: `/api/campaigns/${id}` });
     expect(after.json()).toEqual(before);
     expect((await restored.query('SELECT content FROM files')).rows[0].content).toEqual(PNG);

@@ -1,4 +1,5 @@
-# Foldborn development environment: `make up`. Everything runs in Docker; ports bind to 127.0.0.1 only.
+# Foldborn: `make up`. Everything runs in Docker. Ports bind to 127.0.0.1, except the one of the players: other devices
+# reach it, and it answers only while an invitation is open (server/src/gate.ts).
 # Host ports are not the usual ones, so that Alteram and Mixin can run at the same time.
 name: foldborn
 
@@ -29,6 +30,8 @@ services:
       TEST_DATABASE_URL: postgresql://foldborn:foldborn@db:5432/foldborn_test
     volumes: &source
       - .:/foldborn/app
+    ports:
+      - '4310:4310' # the players: their page and what they may see, nothing else
     command: ['node', '--watch', 'server/src/main.ts']
     depends_on:
       db: { condition: service_healthy }
@@ -50,7 +53,7 @@ services:
     environment:
       API_URL: http://server:3000
     volumes: *source
-    command: ['ng', 'serve', '--host', '0.0.0.0', '--poll', '1000']
+    command: ['ng', 'serve', 'web', '--host', '0.0.0.0', '--poll', '1000']
     ports:
       - '127.0.0.1:${WEB_PORT:-4301}:4200' # the Angular proxy relays /api to the server
     depends_on:

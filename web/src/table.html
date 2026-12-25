@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Foldborn</title>
+    <meta name="robots" content="noindex" />
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <style>
+      body {
+        margin: 0;
+        background: #0a1716;
+        color: #fff1dc;
+      }
+      #old {
+        max-width: 30em;
+        padding: 2em 1.5em;
+        font: 20px/1.4 sans-serif;
+      }
+      #old p {
+        margin: 0 0 1em;
+      }
+    </style>
+  </head>
+  <body>
+    <app-root></app-root>
+    <div id="old" hidden>
+      <p><strong>Ce navigateur est trop ancien pour suivre la partie.</strong></p>
+      <p>
+        Mets-le à jour, ou prends un autre appareil. Sur un iPhone ou un iPad, il faut la version 17
+        du système, ou une plus récente.
+      </p>
+      <p lang="en"><strong>This browser is too old to follow the game.</strong></p>
+      <p lang="en">
+        Update it, or take another device. An iPhone or an iPad needs version 17 of its system, or a
+        later one.
+      </p>
+    </div>
+    <noscript>
+      <p>Foldborn a besoin de JavaScript. Foldborn needs JavaScript.</p>
+    </noscript>
+    <script>
+      // Written for browsers of any age: when the page of the players cannot run, it says so instead of staying blank.
+      (function () {
+        function tooOld() {
+          var root = document.querySelector('app-root');
+          if (!root || !root.firstChild) document.getElementById('old').removeAttribute('hidden');
+        }
+        var css = window.CSS && CSS.supports;
+        if (
+          !css ||
+          !CSS.supports('color', 'color-mix(in srgb, red, blue)') ||
+          !CSS.supports('height', '1dvh') ||
+          !Array.prototype.toSorted
+        )
+          tooOld();
+        window.addEventListener('error', tooOld);
+        window.addEventListener('load', function () {
+          setTimeout(tooOld, 4000);
+        });
+      })();
+    </script>
+  </body>
+</html>

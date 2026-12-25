@@ -55,6 +55,32 @@ or stops on a trap, the page keeps the message for the game master and only show
 The second window asks what is new every 400 ms. It is simple, it recovers by itself when the computer sleeps, and it
 is enough for one table.
 
+### The players' own screens
+
+Phones, tablets and other computers on the same Wi-Fi follow through **the gate** (`server/src/gate.ts`): a second server,
+on port 4310, that listens only while an invitation is open. It is the only port open to other devices. It does not hide
+the rest of Foldborn, it does not know it: its routes are the page of the players, the code, what is on the table, and
+the pictures of the pawns shown at that moment. `gate.test.ts` reads every route of `app.ts` and tries it at the gate, so
+a route added tomorrow is tried too.
+
+- **The invitation** is one row (`invitation`): a code of four digits, a secret token, the map on the table, hidden or not.
+  The right code puts the token in a cookie, with a name for the screen. Since both are in the database, a restart of the
+  computer asks nobody for the code again. Closing deletes the row; it is ignored after twelve hours.
+- Four digits can be guessed, so five wrong codes in a row close the entrance to newcomers for a minute.
+- **The table** shows one map, or the landscape of the campaign. A fight that begins puts its map there, in the same
+  transaction as the fight. While a map is hidden or prepared, nothing of it is sent.
+- All the screens share one answer, worked out five times a second at most, and an unchanged answer is not sent again
+  (`ETag`): six screens cost hardly more than one.
+- **The page** is a build of its own (`src/table.ts`, the `table` project of `angular.json`), made by `make up` and read
+  from `web/dist/table`. The game master's pages are not inside. It adapts to the size of the screen, never to a model.
+  `close-up.ts` decides what a small screen shows of the map. `table.html` holds a script for browsers of any age, that
+  says when one is too old.
+- **The address** of the computer cannot be known from inside Docker: `make up` writes it in `.wifi-address`
+  (`scripts/addresses.sh`). After a change of Wi-Fi, run `make up` again.
+- The QR code is drawn by `rules/src/qr.ts`.
+
+The connection is plain HTTP: whoever listens to the same Wi-Fi could read the code and what the players see, never more.
+
 ### The copy at the end
 
 Ending a fight copies the database into `backups/fight-….dump`. PostgreSQL's own `pg_dump` lives in the database
@@ -142,16 +168,20 @@ A campaign's universe is free text; its landscape is only an ambience. There are
 
 The image installs the packages in `/foldborn/node_modules` and the source is mounted beside them, in `/foldborn/app`.
 Node finds packages in parent folders, so no volume is needed: an anonymous one was copied again at each start, and left
-behind. Ports: 4301 for the page, 5434 for the database, both on this computer only.
+behind. Ports: 4301 for the page and 5434 for the database, both on this computer only; 4310 for the players, open to the
+Wi-Fi, where nothing answers unless they are invited.
 
 ## Known limits
 
 - The PDF is shown by the browser itself. Safari on iPad shows its first page only and Chrome on Android none: a link
   opens it in a tab.
-- `crypto.randomUUID()`, which names new pawns, only exists on `localhost` or over HTTPS. The ports are also closed
-  to other devices: using a real tablet will need another way.
+- `crypto.randomUUID()`, which names new pawns, only exists on `localhost` or over HTTPS. The game
+  master's own pages therefore stay on this computer.
+- A page cannot keep a phone awake over plain HTTP: the setting is made by hand on the device.
+- Some phones that share their connection may keep the devices from reaching each other. The invitation then offers a
+  second kind of address (IPv6); otherwise, the second window remains.
 - If the answer to a save is lost on the way, the next save is refused as if another window had written: reloading shows
   what was saved, and the last action may have to be done again.
 - While a hidden enemy plays, the players' view names nobody and only says who comes next: they can guess that someone
-  is there. The question is open in the requirements.
+  is there. The author chose to keep it so.
 - There is no restore command yet. A backup is a standard PostgreSQL dump, read by `pg_restore`.

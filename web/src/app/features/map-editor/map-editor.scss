@@ -13,9 +13,13 @@
 .problem {
   margin: 0 $gutter;
 }
+// The title, and under it what the players see meanwhile.
+.top {
+  grid-area: 1 / 1 / 2 / -2;
+  min-width: 0;
+}
 header {
   display: flex;
-  grid-area: 1 / 1 / 2 / -2;
   align-items: center;
   gap: $space-6;
   padding: $space-2 $space-4;
@@ -28,6 +32,9 @@ header {
 // The page itself places the panel, which goes up to the top beside the title.
 main {
   display: contents;
+}
+app-on-table {
+  margin: 0 $space-4 $space-2;
 }
 app-map-tale {
   grid-row: 2 / 4;

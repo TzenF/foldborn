@@ -3,7 +3,7 @@
 A combat map for tabletop role-playing games, made for a beginner Dungeon Master who plays around a real table.
 Draw maps, place the characters and the enemies, and find everything again at the next session.
 
-Personal project, at its fifth step. What works today:
+Personal project, at its sixth step. What works today:
 
 - campaigns set in any universe, written in your own words, with twenty drawn landscapes, one you compose from a place,
   buildings and a light, or your own picture for ambience;
@@ -23,13 +23,13 @@ Personal project, at its fifth step. What works today:
 - a whole fight: groups of enemies placed in one click, some of them hidden, traps and notes, the order of the turns, how
   far each one can go, hit points, states that end by themselves, doors that open and walls that break, with an undo;
 - a view for the players, on the same screen or in a second window, that never receives a secret;
+- the same view on the players' own phones, tablets or computers: they scan a QR code on the same Wi-Fi and install
+  nothing, and you choose which map they see;
 - a fight left in the middle and found again as it was, and a copy of the database when it ends;
 - players, enemies and neutral characters, placed, moved and taken off with the mouse, a finger or the keyboard;
 - a trash that keeps campaigns, chapters, players, enemies and maps for 30 days;
 - every action saved at once in a database, with undo while the map stays open;
 - an interface in English and in French.
-
-Next: the players' view on a tablet.
 
 ## Start
 
@@ -39,7 +39,8 @@ You need Docker, and nothing else.
 make up
 ```
 
-Then open <http://localhost:4301>. `make down` stops everything and keeps the campaigns; `make backup` copies them into
+Then open <http://localhost:4301>. If the players will follow on their own devices, join the Wi-Fi first: `make up`
+notes the address of the computer. `make down` stops everything and keeps the campaigns; `make backup` copies them into
 `backups/`; `make` lists the other commands.
 
 ## How it is made

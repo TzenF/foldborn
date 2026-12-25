@@ -4,7 +4,7 @@
 } @else if (active(); as pawn) {
   <h1 data-testid="playing">{{ pawn.name }}</h1>
   <p class="whose">
-    {{ hero ? (isDown() ? t().fight.youAreDown : t().fight.yourTurn) : t().fight.theirTurn }}
+    {{ hero && isDown() ? t().fight.isOnGround : t().fight.theirTurn }}
   </p>
 }
 @if (hero) {
@@ -43,7 +43,7 @@
       <p>
         <strong>{{ pawn.name }}</strong>
         @if (pawn.side === 'hero') {
-          {{ t().fight.getReady }}
+          {{ t().fight.getsReady }}
         }
       </p>
     </div>
