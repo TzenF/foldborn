@@ -50,6 +50,7 @@ describe('FightPage', () => {
     campaign: vi.fn(),
     saveMap: vi.fn<Api['saveMap']>(),
     makeBackup: vi.fn(),
+    addNote: vi.fn<Api['addNote']>(),
     ...fakeInvitations(),
   };
 
@@ -212,6 +213,49 @@ describe('FightPage', () => {
   });
 
   describe('for the game master', () => {
+    it('notes something about a player without crossing the hit points being saved', async () => {
+      const { root, pick, write, click, read, saved, has } = await fight();
+      await saved();
+      const calls: string[] = [];
+      let landed = () => {};
+      api.saveMap.mockImplementation(async (_, version) => {
+        calls.push('blow');
+        await new Promise<void>((resolve) => (landed = resolve));
+        return { version: version + 1 };
+      });
+      api.addNote.mockImplementation(async (id) => {
+        calls.push('note');
+        return { id, version: 3, notes: 'Afraid of water.' };
+      });
+      pick(1, 1);
+      write('points', '5');
+      click('hurt');
+      click('who-is');
+      expect(read('portrait')).toBe('Brann');
+      write('note', 'Afraid of water.');
+      click('keep-note');
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(calls).toEqual(['blow']);
+      landed();
+      await saved();
+      expect(calls).toEqual(['blow', 'note']);
+      expect(read('day-notes')).toContain('Afraid of water.');
+      api.saveMap.mockImplementation(async (_, version) => ({ version: version + 1 }));
+      click('close-portrait');
+      expect(read('target-name')).toBe('Brann');
+      write('points', '1');
+      click('hurt');
+      expect((await saved()).heroes).toMatchObject([{ id: 'brann', version: 3, hp: 35 }]);
+      expect(has('portrait')).toBe(false);
+      expect(root.textContent).not.toContain('another window');
+    });
+
+    it('tells who is playing', async () => {
+      const { click, read } = await fight();
+      click('who-is');
+      expect(read('portrait')).toBe('Brann');
+    });
+
     it('hurts an enemy, and gives everything back in one undo', async () => {
       const { pick, write, click, read, saved, press } = await fight();
       pick(3, 1);

@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -51,6 +52,7 @@ import {
 } from '@rules/map-state';
 import { sizeOf } from '@rules/moves';
 import { MAP_PLACES } from '@rules/places';
+import { type Noted, withNote } from '@rules/cast';
 import { chaptersOn } from '@rules/story';
 import { Api } from '../../core/api';
 import { canLeave } from '../../core/autosave';
@@ -133,6 +135,10 @@ export class MapEditor {
     chaptersOn(this.mapId(), this.campaign.value()?.chapters ?? []),
   );
   protected readonly reading = signal(false);
+  /** The character to know better first, when coming back from its sheet. */
+  readonly who = input<string>();
+  /** The one whose portrait is open. */
+  protected readonly known = linkedSignal<string | null>(() => this.who() ?? null);
   protected readonly creatures = computed(() => this.campaign.value()?.creatures ?? []);
   protected readonly heroes = computed(() =>
     this.creatures().filter(({ side }) => side === 'hero'),
@@ -304,6 +310,23 @@ export class MapEditor {
   /** Finds the address of the sheet of a creature. */
   protected sheetOf({ id, side }: Creature): string[] {
     return ['/campaigns', this.id(), side === 'hero' ? 'heroes' : 'foes', id];
+  }
+
+  /** Opens the text of the chapter, or closes it with the portrait it may show. */
+  protected read(open: boolean): void {
+    this.reading.set(open);
+    this.known.set(null);
+  }
+
+  /** Tells who a character is, beside the map. */
+  protected meet(creatureId: string): void {
+    this.reading.set(this.tales().length > 0);
+    this.known.set(creatureId);
+  }
+
+  /** Shows a note that was just kept. */
+  protected keepNote(note: Noted): void {
+    this.campaign.value.update((campaign) => campaign && withNote(campaign, note));
   }
 
   /** Chooses what a click on the map does. */

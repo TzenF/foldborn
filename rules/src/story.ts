@@ -22,6 +22,8 @@ export interface ChapterContent {
   readonly passages: readonly Passage[];
   /** The maps it happens on. One in the trash keeps its place: the link works again if it comes back. */
   readonly mapIds: readonly string[];
+  /** Who is there besides the players, who always are. One in the trash keeps its place too. */
+  readonly creatureIds: readonly string[];
   /** When it is played, as YYYY-MM-DD. A session that overflows gives it a second date. */
   readonly dates: readonly string[];
   readonly summary: string;
@@ -45,6 +47,7 @@ export const EMPTY_PASSAGE: Passage = { title: '', text: '' };
 export const EMPTY_CHAPTER: Omit<ChapterContent, 'name'> = {
   passages: [EMPTY_PASSAGE],
   mapIds: [],
+  creatureIds: [],
   dates: [],
   summary: '',
   question: '',
@@ -53,6 +56,7 @@ export const EMPTY_CHAPTER: Omit<ChapterContent, 'name'> = {
 };
 export const MAX_PASSAGES = 200;
 export const MAX_MAPS = 100;
+export const MAX_CAST = 100;
 export const MAX_CHOICES = 12;
 export const MAX_DATES = 12;
 /** How many chapters can be added at once, by importing a text. */

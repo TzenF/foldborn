@@ -13,9 +13,17 @@
               ? ['/campaigns', id(), 'maps', mapId, 'fight']
               : ['/campaigns', id(), 'maps', mapId]
           "
-          [queryParams]="{ pawn: pawn(), chapter: chapter() }"
+          [queryParams]="{ pawn: pawn(), chapter: chapter(), who: who() }"
         >
           {{ fight() ? t().fight.resume : t().backToMap }}
+        </a>
+      } @else if (chapter()) {
+        <a
+          data-testid="back"
+          [routerLink]="['/campaigns', id(), 'chapters', chapter()]"
+          [queryParams]="{ who: who() }"
+        >
+          {{ t().backToChapter }}
         </a>
       } @else {
         <a data-testid="back" [routerLink]="['/campaigns', id()]">

@@ -3,8 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import type { Chapter } from '@rules/story';
 import { Api } from '../../core/api';
-import { byId, settle, type } from '../../testing/page';
-import { CRYPT, MILL } from '../../testing/samples';
+import { byId, settle, supportDialogs, type } from '../../testing/page';
+import { BRANN, CRYPT, MILL, MIRA } from '../../testing/samples';
 import { ChapterPage } from './chapter';
 
 describe('ChapterPage', () => {
@@ -13,13 +13,21 @@ describe('ChapterPage', () => {
     addChapters: vi.fn(),
     saveChapter: vi.fn<Api['saveChapter']>(),
     throwAway: vi.fn(),
+    addNote: vi.fn<Api['addNote']>(),
+    addCreature: vi.fn(),
   };
 
   /** Opens a chapter of the mill. */
-  async function open(chapterId = 'below', chapters = MILL.chapters, maps = MILL.maps) {
+  async function open(
+    chapterId = 'below',
+    chapters = MILL.chapters,
+    maps = MILL.maps,
+    creatures = MILL.creatures,
+  ) {
+    supportDialogs();
     localStorage.setItem('foldborn-language', 'en');
     vi.resetAllMocks();
-    api.campaign.mockResolvedValue({ ...MILL, chapters, maps });
+    api.campaign.mockResolvedValue({ ...MILL, chapters, maps, creatures });
     api.saveChapter.mockImplementation(async (_, version) => ({ version: version + 1 }));
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: Api, useValue: api }],
@@ -88,6 +96,60 @@ describe('ChapterPage', () => {
     click('unlink');
     expect((await saved()).mapIds).toEqual(['tower']);
     expect(all('map')[0]!.textContent).toContain('no enemy yet');
+  });
+
+  it('shows who a character is beside the text, and keeps a note', async () => {
+    const { root, all, click, fixture } = await open();
+    expect(all('face').map(({ textContent }) => textContent!.trim())).toEqual(['Brann']);
+    click('face');
+    expect(byId(root, 'portrait').textContent).toBe('Brann');
+    expect(root.querySelector('[data-testid="take-out"]')).toBeNull();
+    api.addNote.mockResolvedValue({ id: 'brann', version: 2, notes: 'He limps.' });
+    type(byId(root, 'note'), 'He limps.');
+    fixture.detectChanges();
+    click('keep-note');
+    await settle(fixture);
+    expect(byId(root, 'day-notes').textContent).toContain('He limps.');
+    expect(byId(root, 'portrait-sheet').getAttribute('href')).toContain('chapter=below&who=brann');
+    click('close-portrait');
+    expect(root.querySelector('[data-testid="portrait"]')).toBeNull();
+    expect(byId(root, 'summary')).not.toBeNull();
+  });
+
+  it('takes someone in without a map, then out', async () => {
+    const page = await open('miller', MILL.chapters, [], [BRANN, MIRA]);
+    const { root, all, click, saved, fixture } = page;
+    click('add-cast');
+    const choice = byId(root, 'choices').querySelector<HTMLElement>('[data-testid="face"]')!;
+    expect(choice.textContent).toContain('Mira');
+    choice.click();
+    fixture.detectChanges();
+    expect((await saved()).creatureIds).toEqual(['mira']);
+    expect(byId(root, 'portrait').textContent).toBe('Mira');
+    expect(all('face')).toHaveLength(2);
+    click('take-out');
+    expect((await saved()).creatureIds).toEqual([]);
+    expect(all('face')).toHaveLength(1);
+  });
+
+  it('opens again on the character whose sheet was read', async () => {
+    const { root, fixture } = await open();
+    fixture.componentRef.setInput('who', 'brann');
+    fixture.detectChanges();
+    expect(byId(root, 'portrait').textContent).toBe('Brann');
+  });
+
+  it('creates a character and puts them in the chapter', async () => {
+    const { root, fixture, click, saved } = await open('miller', MILL.chapters, [], [BRANN]);
+    api.addCreature.mockResolvedValue(MIRA);
+    click('add-cast');
+    const form = root.querySelector<HTMLFormElement>('app-creature-dialog form')!;
+    type(form.querySelector<HTMLInputElement>('input[name="name"]')!, 'Mira');
+    form.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    expect(api.addCreature.mock.lastCall![1]).toMatchObject({ side: 'other', name: 'Mira' });
+    expect((await saved()).creatureIds).toEqual(['mira']);
+    expect(byId(root, 'portrait').textContent).toBe('Mira');
   });
 
   it('leads to a new map, drawn for this chapter', async () => {

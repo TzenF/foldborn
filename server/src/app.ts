@@ -15,7 +15,7 @@ import { type ChapterContent, MAX_IMPORT_BYTES, type NewChapter } from '../../ru
 import { lastBackup, makeBackup } from './adapters/backups.ts';
 import { addCampaign, findCampaign, listCampaigns, saveCampaign } from './adapters/campaigns.ts';
 import { addChapters, saveChapter } from './adapters/chapters.ts';
-import { addCreature, saveCreature } from './adapters/creatures.ts';
+import { addCreature, noteCreature, saveCreature } from './adapters/creatures.ts';
 import { addFile, findFile, typeOf } from './adapters/files.ts';
 import { addMap, renameMap, saveMap } from './adapters/maps.ts';
 import { listTrash, move } from './adapters/trash.ts';
@@ -150,6 +150,13 @@ export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
       const { version, ...content } = trimmed(request.body);
       return saved(reply, await saveCreature(pool, request.params.id, version, content));
     },
+  );
+
+  app.post<ById & { Body: { day: string; text: string } }>(
+    '/api/creatures/:id/notes',
+    { schema: { params: BY_ID, body: NEW.note } },
+    async ({ params, body }, reply) =>
+      saved(reply, await noteCreature(pool, params.id, body.day, body.text)),
   );
 
   app.post<ById & { Body: { chapters: NewChapter[] } }>(

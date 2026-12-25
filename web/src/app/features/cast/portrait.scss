@@ -1,0 +1,93 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  align-content: start;
+  gap: $space-4;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  div {
+    flex: 1;
+    min-width: 0;
+  }
+  app-creature-token {
+    flex: none;
+    width: $token-sm;
+  }
+}
+h2 {
+  font-size: $title-sm;
+  overflow-wrap: anywhere;
+}
+.soft {
+  color: $color-soft;
+  line-height: 1.25;
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+.link {
+  justify-self: start;
+}
+.cross {
+  flex: none;
+  align-self: start;
+  width: $control;
+  height: $control;
+  padding: $space-3;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+}
+form {
+  display: grid;
+  justify-items: start;
+  gap: $space-2;
+}
+label,
+dt {
+  font-weight: 700;
+}
+textarea {
+  width: 100%;
+  padding: $space-2 $space-3;
+  border: $line solid $color-soft;
+  background: $color-black;
+  line-height: 1.35;
+  resize: vertical;
+}
+.error {
+  color: $color-error;
+}
+dl {
+  display: grid;
+  gap: $space-3;
+  margin: 0;
+}
+dd,
+.secret p {
+  margin: 0;
+  line-height: 1.35;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.secret {
+  display: grid;
+  gap: $space-3;
+  padding: $space-3 $space-4;
+  border: 4px solid $color-foe;
+  background: $color-notes;
+  span {
+    display: block;
+    color: $color-soft;
+  }
+}

@@ -27,7 +27,7 @@
           class="button"
           data-testid="read"
           [attr.aria-expanded]="reading()"
-          (click)="reading.set(!reading())"
+          (click)="read(!reading())"
         >
           {{ reading() ? t().closeStory : t().readStory }}
         </button>
@@ -47,14 +47,16 @@
     </header>
     <app-on-table [mapId]="mapId()" />
   </div>
-  <main [class.reading]="reading()">
-    @if (reading()) {
+  <main [class.reading]="reading() || known()">
+    @if (reading() || known()) {
       <app-map-tale
-        [campaignId]="id()"
+        [campaign]="campaign.value()!"
         [mapId]="mapId()"
         [chapters]="tales()"
-        [maps]="campaign.value()!.maps"
         [first]="chapter()"
+        [from]="{ map: mapId() }"
+        [(who)]="known"
+        (noted)="keepNote($event)"
       />
     }
     <div
@@ -254,7 +256,12 @@
     @let pawn = selected();
     @let owner = pawn && creatureOf(creatures(), pawn.creatureId);
     @if (pawn && owner) {
-      <strong>{{ nameOf(owner, pawn) }}</strong>
+      <div class="named">
+        <strong>{{ nameOf(owner, pawn) }}</strong>
+        <button type="button" class="link" data-testid="who-is" (click)="meet(owner.id)">
+          {{ t().cast.whoIs }}
+        </button>
+      </div>
       <div class="pair">
         <a
           class="button"

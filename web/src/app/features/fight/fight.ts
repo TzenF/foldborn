@@ -16,12 +16,13 @@ import { distance } from '@rules/moves';
 import { playersView } from '@rules/players-view';
 import { canLeave } from '../../core/autosave';
 import { Language } from '../../core/language';
+import { Notes } from '../../core/notes';
 import { BoardView } from '../../shared/board-view';
 import { cellAt } from '../../shared/cell-at';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
 import { tokensOf } from '../../shared/tokens';
-import { FightStore } from './fight-store';
+import { FightNotes, FightStore } from './fight-store';
 import { Finish } from './finish';
 import { Master } from './master';
 import { PlayersPanel } from './players-panel';
@@ -52,7 +53,7 @@ function isWriting({ target }: Event): boolean {
 @Component({
   selector: 'app-fight-page',
   imports: [BoardView, Finish, Master, PlayersPanel, Problem, SaveStatusLine, Setup, Turns],
-  providers: [FightStore],
+  providers: [FightStore, { provide: Notes, useClass: FightNotes }],
   templateUrl: './fight.html',
   styleUrl: './fight.scss',
   host: {

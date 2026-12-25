@@ -14,6 +14,7 @@ import type {
   TrashItem,
   TrashKind,
 } from '@rules/campaign';
+import type { Noted } from '@rules/cast';
 import type { Invitation, TableView } from '@rules/invitation';
 import type { MapState } from '@rules/map-state';
 import type { PlayersView } from '@rules/players-view';
@@ -136,6 +137,11 @@ export class Api {
     return this.put(`/api/creatures/${id}`, body);
   }
 
+  /** Adds a note about a creature, under a day. */
+  addNote(id: string, day: string, text: string): Promise<Noted> {
+    return firstValueFrom(this.http.post<Noted>(`/api/creatures/${id}/notes`, { day, text }));
+  }
+
   /** Adds chapters to a campaign, all of them or none. */
   addChapters(campaignId: string, chapters: readonly NewChapter[]): Promise<unknown> {
     return this.done(this.http.post(`/api/campaigns/${campaignId}/chapters`, { chapters }));
@@ -143,8 +149,20 @@ export class Api {
 
   /** Saves a chapter. */
   saveChapter(id: string, version: number, content: ChapterContent): Promise<Versioned> {
-    const { name, passages, mapIds, dates, summary, question, choices, ending } = content;
-    const body = { version, name, passages, mapIds, dates, summary, question, choices, ending };
+    const { name, passages, mapIds, creatureIds, dates, summary, question, choices, ending } =
+      content;
+    const story = {
+      name,
+      passages,
+      mapIds,
+      creatureIds,
+      dates,
+      summary,
+      question,
+      choices,
+      ending,
+    };
+    const body = { version, ...story };
     return this.put(`/api/chapters/${id}`, body);
   }
 

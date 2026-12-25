@@ -23,6 +23,13 @@ describe('FoePage', () => {
     expect(root.querySelectorAll('[data-testid="attack"]')).toHaveLength(2);
   });
 
+  it('keeps how to play a character', async () => {
+    const { write, saved } = await open();
+    await write('voice', 'Very low');
+    await write('hides', 'A key');
+    expect((await saved()).sheet).toMatchObject({ voice: 'Very low', hides: 'A key' });
+  });
+
   it('works with a name only', async () => {
     const { read, write, saved } = await open({}, SKELETON);
     expect(read('hp')).toBe('');

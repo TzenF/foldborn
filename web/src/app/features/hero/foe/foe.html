@@ -13,12 +13,16 @@
               ? ['/campaigns', id(), 'maps', mapId, 'fight']
               : ['/campaigns', id(), 'maps', mapId]
           "
-          [queryParams]="{ pawn: pawn(), chapter: chapter() }"
+          [queryParams]="{ pawn: pawn(), chapter: chapter(), who: who() }"
         >
           {{ fight() ? t().fight.resume : t().backToMap }}
         </a>
       } @else if (chapter()) {
-        <a data-testid="back" [routerLink]="['/campaigns', id(), 'chapters', chapter()]">
+        <a
+          data-testid="back"
+          [routerLink]="['/campaigns', id(), 'chapters', chapter()]"
+          [queryParams]="{ who: who() }"
+        >
           {{ t().backToChapter }}
         </a>
       } @else {
@@ -152,6 +156,9 @@
   </section>
   <app-abilities short />
   <main>
+    @if (!isFoe()) {
+      <ng-container [ngTemplateOutlet]="play" />
+    }
     <app-attacks />
     <section>
       <h2 id="abilities-title">{{ t().foe.abilities }}</h2>
@@ -164,6 +171,9 @@
         (appTextChange)="store.set({ features: $event })"
       ></textarea>
     </section>
+    @if (isFoe()) {
+      <ng-container [ngTemplateOutlet]="play" />
+    }
     <section class="secret">
       <h2 id="secret-title">{{ t().foe.secret }}</h2>
       <textarea
@@ -177,3 +187,21 @@
     </section>
   </main>
 }
+
+<ng-template #play>
+  <section class="play">
+    <h2>{{ t().cast.toPlay }}</h2>
+    @for (trait of traits; track trait) {
+      <label>
+        <strong>{{ t().cast.traits[trait] }}</strong>
+        <textarea
+          class="quiet"
+          rows="1"
+          [attr.data-testid]="trait"
+          [appText]="store.sheet()[trait]"
+          (appTextChange)="store.write(trait, $event)"
+        ></textarea>
+      </label>
+    }
+  </section>
+</ng-template>

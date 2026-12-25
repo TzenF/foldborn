@@ -1,5 +1,6 @@
 import { MAX_SIDE } from '../../rules/src/board.ts';
 import { COLORS, FIGURES, MAX_NAME, MAX_TEXT, MAX_WORDS, SIDES } from '../../rules/src/campaign.ts';
+import { MAX_NOTE } from '../../rules/src/cast.ts';
 import { MAX_NUMBER, MAX_ROUNDS, MAX_SIZE, MAX_STATES } from '../../rules/src/map-state.ts';
 import { MAP_PLACE_NAMES } from '../../rules/src/places.ts';
 import {
@@ -19,6 +20,7 @@ import {
   WORDS,
 } from '../../rules/src/sheet.ts';
 import {
+  MAX_CAST,
   MAX_CHOICES,
   MAX_DATES,
   MAX_IMPORT,
@@ -129,6 +131,7 @@ const CHAPTER: Shape = {
   name: NAME,
   passages: lines({ title: SHORT, text: TEXT }, MAX_PASSAGES),
   mapIds: { type: 'array', maxItems: MAX_MAPS, uniqueItems: true, items: UUID },
+  creatureIds: { type: 'array', maxItems: MAX_CAST, uniqueItems: true, items: UUID },
   dates: { type: 'array', maxItems: MAX_DATES, items: { type: 'string', format: 'date' } },
   summary: TEXT,
   question: SHORT,
@@ -187,6 +190,10 @@ export const BY_KIND = object({
 export const FILE_NAME = object({ name: { type: 'string', minLength: 1, maxLength: MAX_WORDS } });
 
 export const NEW = {
+  note: object({
+    day: { type: 'string', minLength: 1, maxLength: 40, pattern: '^[^\\n]+$' },
+    text: { type: 'string', maxLength: MAX_NOTE, pattern: '\\S' },
+  }),
   campaign: object({ ...CAMPAIGN, imageId: { type: 'null' }, useImage: { const: false } }),
   map: object({ name: NAME, place: { enum: MAP_PLACE_NAMES }, ...BOARD }),
   creature: object({

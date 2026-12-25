@@ -45,6 +45,8 @@ export class SheetPage extends HeroPage {
   readonly map = input<string>();
   readonly pawn = input<string>();
   readonly chapter = input<string>();
+  /** The character whose portrait was open there. */
+  readonly who = input<string>();
   /** Set when that map is being played. */
   readonly fight = input<string>();
   protected readonly maxName = MAX_NAME;

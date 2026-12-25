@@ -6,6 +6,7 @@ import { createBoard } from '../../rules/src/board.ts';
 import type { CampaignContent, CombatMap, Creature, TrashItem } from '../../rules/src/campaign.ts';
 import { type MapState, NEW_PAWN, changePawn } from '../../rules/src/map-state.ts';
 import { hurt, sceneOf, startFight, vitalsOf } from '../../rules/src/fight.ts';
+import { MAX_TEXT } from '../../rules/src/limits.ts';
 import { EMPTY_SHEET, type Sheet, trainSkill } from '../../rules/src/sheet.ts';
 import { EMPTY_CHAPTER, type NewChapter } from '../../rules/src/story.ts';
 import { connect, migrate } from '../src/adapters/database.ts';
@@ -302,6 +303,40 @@ describe('a player', () => {
   });
 });
 
+describe('a note about someone', () => {
+  it('goes above the others, whatever the version the page had read', async () => {
+    const { id, skeleton } = await campaign();
+    const path = `/creatures/${skeleton.id}/notes`;
+    const first = await call('POST', path, { day: '4 décembre 2026', text: 'Il boite.' });
+    expect(first.json).toEqual({
+      id: skeleton.id,
+      version: skeleton.version + 1,
+      notes: '4 décembre 2026\nIl boite.',
+    });
+    // A window that still has the sheet from before cannot erase the note.
+    const late = await call('PUT', `/creatures/${skeleton.id}`, changed(skeleton, { name: 'Bob' }));
+    expect(late.status).toBe(409);
+    await call('POST', path, { day: '5 décembre 2026', text: 'Il a une clé.' });
+    const { json } = await call('GET', `/campaigns/${id}`);
+    expect(json.creatures[0].sheet).toEqual({
+      ...EMPTY_SHEET,
+      notes: '5 décembre 2026\nIl a une clé.\n\n4 décembre 2026\nIl boite.',
+    });
+  });
+
+  it('is refused when it is empty, too long, or about nobody', async () => {
+    const { skeleton } = await campaign();
+    const day = '4 décembre 2026';
+    const path = `/creatures/${skeleton.id}/notes`;
+    expect((await call('POST', path, { day, text: '  ' })).status).toBe(400);
+    expect((await call('POST', path, { day: 'a\nb', text: 'x' })).status).toBe(400);
+    expect((await call('POST', `/creatures/${NOBODY}/notes`, { day, text: 'x' })).status).toBe(404);
+    const sheet = { ...EMPTY_SHEET, notes: 'x'.repeat(MAX_TEXT) };
+    await call('PUT', `/creatures/${skeleton.id}`, changed(skeleton, { sheet }));
+    expect((await call('POST', path, { day, text: 'x' })).status).toBe(400);
+  });
+});
+
 describe('an enemy', () => {
   it('can be added as a copy, with its whole sheet', async () => {
     const { id, skeleton } = await campaign();
@@ -327,11 +362,12 @@ describe('the chapters', () => {
   }
 
   it('are found again in order, with their choices, their dates and their maps', async () => {
-    const { id, map } = await campaign();
+    const { id, map, skeleton } = await campaign();
     const chapters = [
       chapter(TWO, {
         passages: [{ title: 'Le sas', text: 'Quatre Noyés — « tiède ».\nSuite' }],
         mapIds: [map.id],
+        creatureIds: [skeleton.id],
         choices: [{ text: 'Ils gardent la clé', to: ONE, taken: true }],
         dates: ['2027-01-08', '2027-01-22'],
         summary: 'Wren a la clé.',
@@ -383,6 +419,7 @@ describe('the chapters', () => {
     ['a blank name', { name: ' ' }],
     ['a date that does not exist', { dates: ['2027-02-30'] }],
     ['a map that is not one', { mapIds: ['crypt'] }],
+    ['the same character twice', { creatureIds: [ONE, ONE] }],
     ['the same map twice', { mapIds: [ONE, ONE] }],
   ])('refuse %s', async (_, part) => {
     const { id } = await campaign();

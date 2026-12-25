@@ -33,10 +33,10 @@ export class Language {
     return new Intl.DateTimeFormat(this.code(), { timeStyle: 'short' }).format(date);
   }
 
-  /** Writes a day the way the reader does, with its year when it is not this one. */
-  day(date: string): string {
+  /** Writes a day the way the reader does, with its year when it is not this one, or when it is asked for. */
+  day(date: string, withYear = false): string {
     const [year, month, day] = date.split('-').map(Number);
-    const thisYear = new Date().getFullYear() === year;
+    const thisYear = !withYear && new Date().getFullYear() === year;
     return new Intl.DateTimeFormat(this.code(), {
       day: 'numeric',
       month: 'long',

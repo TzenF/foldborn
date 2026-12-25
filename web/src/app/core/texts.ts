@@ -6,12 +6,14 @@ import type { MapPlace } from '@rules/places';
 import type { Ability, Coin, SheetText, SheetWord, Skill } from '@rules/sheet';
 import type { Building, Drawn, Light, Place, Ready } from '@rules/worlds';
 import type { DocumentProblem, Lost } from './documents';
+import { CAST_EN, CAST_FR } from './cast-texts';
 import { FIGHT_EN, FIGHT_FR } from './fight-texts';
 import { TABLE_EN, TABLE_FR } from './table-texts';
 import type { FileProblem } from './files';
 
 /** Every text of the interface. TypeScript refuses one that is missing in French. */
 export const EN = {
+  cast: CAST_EN,
   fight: FIGHT_EN,
   table: TABLE_EN,
   tagline: 'Every campaign has its own world',
@@ -778,6 +780,9 @@ export const EN = {
       flaws: 'Flaws',
       past: 'Past',
       allies: 'Allies',
+      voice: CAST_EN.traits.voice,
+      wants: CAST_EN.traits.wants,
+      hides: CAST_EN.traits.hides,
       notes: 'Your notes, never shown',
     } satisfies Record<SheetText, string>,
     item: 'Item',
@@ -864,6 +869,7 @@ export const EN = {
 export type Texts = typeof EN;
 
 export const FR: Texts = {
+  cast: CAST_FR,
   fight: FIGHT_FR,
   table: TABLE_FR,
   tagline: 'Chaque campagne a son monde',
@@ -1644,6 +1650,9 @@ export const FR: Texts = {
       flaws: 'Défauts',
       past: 'Passé',
       allies: 'Alliés',
+      voice: CAST_FR.traits.voice,
+      wants: CAST_FR.traits.wants,
+      hides: CAST_FR.traits.hides,
       notes: 'Tes notes, jamais montrées',
     },
     item: 'Objet',

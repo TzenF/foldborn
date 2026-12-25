@@ -6,16 +6,21 @@ import {
   inject,
   input,
   linkedSignal,
+  model,
+  output,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import type { CombatMap } from '@rules/campaign';
+import { type Params, RouterLink } from '@angular/router';
+import type { Campaign } from '@rules/campaign';
+import { type Noted, castOf } from '@rules/cast';
 import type { Chapter } from '@rules/story';
 import { Language } from '../../core/language';
+import { Faces } from '../cast/faces';
+import { Portrait } from '../cast/portrait';
 
 /** The text of a chapter beside the map it happens on, to read while playing. Only the game master has it. */
 @Component({
   selector: 'app-map-tale',
-  imports: [RouterLink],
+  imports: [Faces, Portrait, RouterLink],
   template: `
     @if (chapters().length > 1) {
       <select
@@ -28,7 +33,19 @@ import { Language } from '../../core/language';
         }
       </select>
     }
-    @if (chapter(); as chapter) {
+    @if (chapter()) {
+      <app-faces [creatures]="cast()" [chosen]="who()" (picked)="who.set($event.id)" />
+    }
+    @if (person(); as person) {
+      <app-portrait
+        [campaignId]="campaign().id"
+        [creature]="person"
+        [from]="way()"
+        [back]="chapter() ? t().cast.backToText : ''"
+        (noted)="noted.emit($event)"
+        (closed)="who.set(null)"
+      />
+    } @else if (chapter(); as chapter) {
       <h2>{{ chapter.name }}</h2>
       @if (others().length) {
         <nav aria-labelledby="others">
@@ -36,7 +53,7 @@ import { Language } from '../../core/language';
           @for (map of others(); track map.id) {
             <a
               data-testid="other-map"
-              [routerLink]="['/campaigns', campaignId(), 'maps', map.id]"
+              [routerLink]="['/campaigns', campaign().id, 'maps', map.id]"
               [queryParams]="{ chapter: chapter.id }"
               >{{ map.name }}</a
             >
@@ -52,7 +69,7 @@ import { Language } from '../../core/language';
         </section>
       }
       <a
-        [routerLink]="['/campaigns', campaignId(), 'chapters', chapter.id]"
+        [routerLink]="['/campaigns', campaign().id, 'chapters', chapter.id]"
         data-testid="edit-tale"
       >
         {{ t().editChapter }}
@@ -101,13 +118,16 @@ import { Language } from '../../core/language';
   `,
 })
 export class MapTale {
-  readonly campaignId = input.required<string>();
+  readonly campaign = input.required<Campaign>();
   readonly mapId = input.required<string>();
   readonly chapters = input.required<readonly Chapter[]>();
-  /** Every map of the campaign. */
-  readonly maps = input.required<readonly CombatMap[]>();
   /** The chapter to show first. */
   readonly first = input<string>();
+  /** The character whose portrait takes the place of the text. */
+  readonly who = model<string | null>(null);
+  /** Where a sheet must lead back, besides the chapter. */
+  readonly from = input<Params>({});
+  readonly noted = output<Noted>();
   protected readonly t = inject(Language).texts;
   protected readonly shown = linkedSignal(() => this.first() ?? this.chapters()[0]?.id);
   protected readonly chapter = computed(
@@ -117,15 +137,29 @@ export class MapTale {
   /** The other places of the chapter, one click away. */
   protected readonly others = computed(() =>
     (this.chapter()?.mapIds ?? []).flatMap((id) =>
-      id === this.mapId() ? [] : (this.maps().find((map) => map.id === id) ?? []),
+      id === this.mapId() ? [] : (this.campaign().maps.find((map) => map.id === id) ?? []),
     ),
   );
 
-  /** Reads each chapter from its beginning. */
+  protected readonly cast = computed(() => {
+    const chapter = this.chapter();
+    return chapter ? castOf(chapter, this.campaign()) : [];
+  });
+  protected readonly person = computed(() =>
+    this.campaign().creatures.find(({ id }) => id === this.who()),
+  );
+  protected readonly way = computed(() => ({
+    ...this.from(),
+    chapter: this.chapter()?.id,
+    who: this.who(),
+  }));
+
+  /** Reads each chapter, and each portrait, from its beginning. */
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     afterRenderEffect(() => {
       this.shown();
+      this.who();
       host.scrollTop = 0;
     });
   }

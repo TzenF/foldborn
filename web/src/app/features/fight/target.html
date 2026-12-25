@@ -31,6 +31,9 @@
     {{ t().fight.sheet }}
   </a>
 </div>
+<button type="button" class="link" data-testid="who-is" (click)="store.panel.set('who')">
+  {{ t().cast.whoIs }}
+</button>
 @if (now.hp === null) {
   <p class="soft">{{ t().fight.noPoints }}</p>
 } @else {

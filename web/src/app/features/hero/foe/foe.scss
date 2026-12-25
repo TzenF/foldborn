@@ -80,6 +80,13 @@ h2 {
   margin-bottom: $space-2;
   font-size: $title-md;
 }
+.play {
+  display: grid;
+  gap: $space-3;
+  h2 {
+    margin: 0;
+  }
+}
 .secret {
   padding: $space-4 $space-6;
   border: 4px solid $color-foe;

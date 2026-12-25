@@ -22,6 +22,7 @@ h1 {
 main {
   display: grid;
   grid-template-columns: minmax(0, 49rem) minmax(17rem, 1fr);
+  grid-template-rows: auto auto 1fr;
   align-items: start;
   gap: $space-8 clamp(2rem, 6vw, 5.25rem);
   padding: $space-8 $gutter $space-12;
@@ -91,6 +92,18 @@ select {
 }
 app-chapter-maps {
   grid-column: 1 / -1;
+}
+aside {
+  grid-area: 2 / 2 / span 2;
+}
+// Who someone is stays in sight while the text goes by.
+.portrait {
+  position: sticky;
+  top: $space-4;
+  max-height: calc(100dvh - #{$space-8});
+  padding: $space-4 $space-6 $space-6;
+  background: $color-ground;
+  overflow-y: auto;
 }
 aside {
   h2 {
@@ -165,5 +178,18 @@ input[type='checkbox'] {
 @media (max-width: $medium) {
   main {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  aside {
+    grid-area: auto;
+  }
+  .passages,
+  aside {
+    order: 1;
+  }
+  .portrait {
+    position: static;
+    order: 0;
+    max-height: none;
   }
 }

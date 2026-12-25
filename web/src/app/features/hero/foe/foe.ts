@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MAX_NAME, MAX_WORDS } from '@rules/campaign';
@@ -18,6 +19,7 @@ import { Attacks } from '../sheet/attacks';
 @Component({
   selector: 'app-foe',
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     Abilities,
     Attacks,
@@ -38,11 +40,14 @@ export class FoePage extends HeroPage {
   readonly map = input<string>();
   readonly pawn = input<string>();
   readonly chapter = input<string>();
+  /** The character whose portrait was open there. */
+  readonly who = input<string>();
   /** Set when that map is being played. */
   readonly fight = input<string>();
   protected readonly maxName = MAX_NAME;
   protected readonly maxWords = MAX_WORDS;
   protected readonly limits = NUMBERS;
+  protected readonly traits = ['personality', 'voice', 'wants', 'hides'] as const;
   protected readonly pictureOf = pictureOf;
   /** Someone who is neither a player nor an enemy has the same short sheet. */
   protected readonly isFoe = computed(() => this.store.hero()?.side !== 'other');

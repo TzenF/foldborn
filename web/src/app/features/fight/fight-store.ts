@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { type Cell, thingAt } from '@rules/board';
 import { type Campaign, type CombatMap, type Creature, creatureOf, nameOf } from '@rules/campaign';
+import { type Noted, withNote } from '@rules/cast';
 import {
   type Scene,
   type Vitals,
@@ -17,6 +18,7 @@ import { Autosave } from '../../core/autosave';
 import { History } from '../../core/history';
 import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
+import { Notes } from '../../core/notes';
 
 const NO_SCENE: Scene = { ground: [], things: [], pawns: [], marks: [], fight: null, heroes: {} };
 
@@ -25,6 +27,9 @@ export class FightSave extends Autosave<Scene> {
   private mapId = '';
   /** The sheets of the players as the database has them. */
   private readonly sheets = new Map<string, { version: number; vitals: Vitals }>();
+
+  /** What the server is being asked: a note and a save about the same sheet go one after the other. */
+  private last: Promise<unknown> = Promise.resolve();
 
   /** Starts without a fight. */
   constructor(private readonly api: Api) {
@@ -40,8 +45,32 @@ export class FightSave extends Autosave<Scene> {
     this.open(map.version, sceneOf(map, creatures));
   }
 
+  /** Adds a note to a sheet, then goes on from the version it now has. */
+  note(write: () => Promise<Noted>): Promise<Noted> {
+    return this.afterLast(async () => {
+      const noted = await write();
+      const sheet = this.sheets.get(noted.id);
+      // Any other jump of the version comes from another window: the next save must say so.
+      if (sheet && noted.version === sheet.version + 1)
+        this.sheets.set(noted.id, { ...sheet, version: noted.version });
+      return noted;
+    });
+  }
+
+  /** Sends the map once the last request is over. */
+  protected override send(version: number, scene: Scene): Promise<Versioned> {
+    return this.afterLast(() => this.write(version, scene));
+  }
+
+  /** Waits for the last request, whether it worked or not. */
+  private afterLast<T>(work: () => Promise<T>): Promise<T> {
+    const done = this.last.then(work);
+    this.last = done.catch(() => undefined);
+    return done;
+  }
+
   /** Sends the map, and only the sheets that changed. */
-  protected override async send(version: number, { heroes, ...state }: Scene): Promise<Versioned> {
+  private async write(version: number, { heroes, ...state }: Scene): Promise<Versioned> {
     const changed = Object.entries(heroes).flatMap(([id, vitals]) => {
       const sheet = this.sheets.get(id)!;
       return isSame(sheet.vitals, vitals) ? [] : [{ id, version: sheet.version, vitals }];
@@ -83,8 +112,8 @@ export class FightStore {
   readonly cell = signal<Cell | null>(null);
   /** The next clicks add pawns instead of replacing the one chosen. */
   readonly several = signal(false);
-  /** Another panel, that stays open until it is closed. `invite` shows how to come in, `linked` who came. */
-  readonly panel = signal<'order' | 'tale' | 'invite' | 'linked' | null>(null);
+  /** Another panel, that stays open until it is closed. `invite` shows how to come in, `linked` who came, `who` who a character is. */
+  readonly panel = signal<'order' | 'tale' | 'invite' | 'linked' | 'who' | null>(null);
   readonly chosen = computed(() => this.ids().flatMap((id) => pawnOf(this.scene(), id) ?? []));
   readonly mark = computed(() => {
     const cell = this.cell();
@@ -208,6 +237,11 @@ export class FightStore {
       this.warn(this.t().fight.stateEnded(played ? this.nameOf(played) : '', name));
   }
 
+  /** Shows a note that was just kept. */
+  noted(note: Noted): void {
+    this.campaign.value.update((campaign) => campaign && withNote(campaign, note));
+  }
+
   /** Changes the mark chosen. */
   setMark(mark: Parameters<typeof putMark>[1]): void {
     this.act((scene) => putMark(scene, mark));
@@ -216,5 +250,16 @@ export class FightStore {
   /** Keeps a message for the game master alone. */
   private warn(message: string): void {
     this.notices.update((notices) => [...notices, message]);
+  }
+}
+
+/** Adds notes during a fight, without crossing the hit points being saved on the same sheet. */
+@Injectable()
+export class FightNotes extends Notes {
+  private readonly store = inject(FightStore);
+
+  /** Adds a note when its turn comes. */
+  override add(creatureId: string, text: string): Promise<Noted> {
+    return this.store.save.note(() => super.add(creatureId, text));
   }
 }

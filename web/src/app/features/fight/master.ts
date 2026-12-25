@@ -12,6 +12,7 @@ import { SaveStatusLine } from '../../shared/save-status';
 import { Stepper } from '../../shared/stepper';
 import { Invite } from '../invite/invite';
 import { Linked } from '../invite/linked';
+import { Portrait } from '../cast/portrait';
 import { MapTale } from '../map-editor/map-tale';
 import { FightStore } from './fight-store';
 import { Group } from './group';
@@ -31,6 +32,7 @@ import { ThingPanel } from './thing';
     MapTale,
     MarkForm,
     Order,
+    Portrait,
     SaveStatusLine,
     Stepper,
     Target,
@@ -50,6 +52,11 @@ export class Master {
   protected readonly creature = computed(() => {
     const pawn = this.store.active();
     return pawn && this.store.creatureOf(pawn);
+  });
+  /** The one whose portrait can be read: the pawn chosen, else the one who plays. */
+  protected readonly person = computed(() => {
+    const pawn = this.store.chosen()[0];
+    return pawn ? this.store.creatureOf(pawn) : this.creature();
   });
   protected readonly health = computed(() => {
     const pawn = this.store.active();
@@ -95,7 +102,7 @@ export class Master {
   }
 
   /** Opens a panel, or closes it. */
-  protected open(panel: 'order' | 'tale' | 'invite' | 'linked'): void {
+  protected open(panel: 'order' | 'tale' | 'invite' | 'linked' | 'who'): void {
     const wanted = this.store.panel() === panel ? null : panel;
     this.store.clear();
     this.store.panel.set(wanted);

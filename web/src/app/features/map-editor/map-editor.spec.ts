@@ -59,6 +59,22 @@ describe('MapEditor', () => {
     return { fixture, root, click, point, press, saved };
   }
 
+  it('tells who a pawn is, with or without a chapter', async () => {
+    const { root, click } = await open('crypt', 'p1', undefined, { ...MILL, chapters: [] });
+    click('who-is');
+    expect(byId(root, 'portrait').textContent).toBe('Brann');
+    click('close-portrait');
+    expect(root.querySelector('app-map-tale')).toBeNull();
+  });
+
+  it('goes back to the text of the chapter after a portrait', async () => {
+    const { root, click } = await open('crypt', 'p1');
+    click('who-is');
+    expect(root.querySelector('[data-testid="portrait"]')).not.toBeNull();
+    click('close-portrait');
+    expect(root.querySelector('app-map-tale')!.textContent).toContain('Three skeletons sleep.');
+  });
+
   it('draws a stroke without a hole and saves it once', async () => {
     const { click, point, saved } = await open();
     click('tool-water');

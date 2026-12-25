@@ -1,17 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { Api } from '../../core/api';
 import { byId } from '../../testing/page';
-import { BELOW, CRYPT, MILLER } from '../../testing/samples';
+import { BELOW, CRYPT, MILL, MILLER } from '../../testing/samples';
 import { MapTale } from './map-tale';
 
 describe('MapTale', () => {
   it('reads the chapter the reader comes from, leads to its other maps, and can change', () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: Api, useValue: {} }],
+    });
     const fixture = TestBed.createComponent(MapTale);
     const tower = { ...CRYPT, id: 'tower', name: 'The tower' };
-    fixture.componentRef.setInput('campaignId', 'mill');
     fixture.componentRef.setInput('mapId', 'crypt');
-    fixture.componentRef.setInput('maps', [CRYPT, tower]);
+    fixture.componentRef.setInput('campaign', { ...MILL, maps: [CRYPT, tower] });
+    fixture.componentRef.setInput('from', { map: 'crypt' });
     fixture.componentRef.setInput('chapters', [
       MILLER,
       { ...BELOW, mapIds: ['crypt', 'thrown-away', 'tower'] },
@@ -26,6 +29,16 @@ describe('MapTale', () => {
     expect([...others].map((link) => link.getAttribute('href'))).toEqual([
       '/campaigns/mill/maps/tower?chapter=below',
     ]);
+    byId(root, 'face').click();
+    fixture.detectChanges();
+    expect(byId(root, 'portrait').textContent).toBe('Brann');
+    expect(root.textContent).not.toContain('Three skeletons sleep.');
+    expect(byId(root, 'portrait-sheet').getAttribute('href')).toBe(
+      '/campaigns/mill/heroes/brann?map=crypt&chapter=below&who=brann',
+    );
+    byId(root, 'close-portrait').click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Three skeletons sleep.');
     const which = byId<HTMLSelectElement>(root, 'which');
     which.value = 'miller';
     which.dispatchEvent(new Event('change'));

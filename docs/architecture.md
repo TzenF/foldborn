@@ -90,7 +90,8 @@ last thirty are kept; those made by `make backup` are never deleted.
 ## The story
 
 A campaign has **chapters**, usually one per session. A chapter holds passages (a title and a text), the maps it
-happens on (`map_ids`, in the order they were linked), dates,
+happens on (`map_ids`, in the order they were linked), the characters expected there besides the players
+(`creature_ids`), dates,
 a summary, a **question** and **choices**. The question is what the players have to decide at the end; each choice has a
 text and the id of the chapter it leads to, or nothing yet. A single choice without any word is no decision: the story
 simply goes on (`decides`, in `rules/src/story.ts`). The tree is never stored. `treeOf` works it out from the choices each
@@ -114,6 +115,17 @@ there without any link, and trying again only sends the link.
 **Import** happens in the page (`core/documents.ts`), without a package: a `.docx` is a zip of XML files, which the
 browser can unpack and read. The highest title style becomes the chapters, the next ones the passages. Without any title
 style, short lines written larger than the rest count as titles. Nothing is saved before the reader agrees.
+
+### Who the characters are
+
+`castOf` (`rules/src/cast.ts`) lists the people of a chapter: the players, those the game master linked, and the
+innkeepers standing on its maps. The portrait (`features/cast/portrait.ts`) is the same on the chapter, beside a map and
+during a fight. What it shows lives on the sheet; `voice`, `wants` and `hides` are for those the game master plays.
+
+A note is a request of its own, `POST /api/creatures/:id/notes`. The server adds it above the others, under its day, and
+grows the version of the sheet: nothing is replaced, so the page needs no version, but an old window that still has the
+sheet without the note is refused as usual. During a fight the hit points are saved on that same sheet, so `FightNotes`
+makes notes and saves wait for each other.
 
 ## A sheet
 

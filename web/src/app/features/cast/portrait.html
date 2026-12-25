@@ -1,0 +1,81 @@
+@let who = creature();
+@if (back()) {
+  <button type="button" class="link" data-testid="close-portrait" (click)="closed.emit()">
+    {{ back() }}
+  </button>
+}
+<header>
+  <app-creature-token [look]="who" />
+  <div>
+    <h2 data-testid="portrait">{{ who.name }}</h2>
+    <p class="soft">{{ summary() }}</p>
+    <a
+      data-testid="portrait-sheet"
+      [routerLink]="['/campaigns', campaignId(), who.side === 'hero' ? 'heroes' : 'foes', who.id]"
+      [queryParams]="from()"
+      >{{ t().openSheet }}</a
+    >
+  </div>
+  @if (!back()) {
+    <button
+      type="button"
+      class="cross"
+      data-testid="close-portrait"
+      [attr.aria-label]="t().cast.close"
+      [title]="t().cast.close"
+      (click)="closed.emit()"
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16" /></svg>
+    </button>
+  }
+</header>
+<form (submit)="keep($event)">
+  <label for="note">{{ t().cast.toNote(who.name) }}</label>
+  <textarea
+    #field
+    id="note"
+    rows="2"
+    data-testid="note"
+    enterkeyhint="done"
+    [maxLength]="maxNote"
+    [readOnly]="busy()"
+    [value]="drafts.of(who.id)"
+    (input)="drafts.set(who.id, field.value)"
+    (keydown)="press($event)"
+  ></textarea>
+  <button
+    type="submit"
+    class="button button-main"
+    data-testid="keep-note"
+    [disabled]="!drafts.of(who.id).trim()"
+  >
+    {{ t().cast.note }}
+  </button>
+  @if (failed() === who.id) {
+    <p class="error" role="alert">{{ t().cast.failed }}</p>
+  }
+</form>
+@if (traits().length) {
+  <dl data-testid="traits">
+    @for (trait of traits(); track trait.name) {
+      <div>
+        <dt>{{ trait.name }}</dt>
+        <dd>{{ trait.text }}</dd>
+      </div>
+    }
+  </dl>
+} @else {
+  <p class="soft">{{ t().cast.blank }}</p>
+}
+@if (days().length) {
+  <section class="secret" data-testid="day-notes" [attr.aria-label]="t().cast.notes">
+    @for (note of days(); track $index) {
+      <p>
+        @if (note.day) {
+          <span>{{ note.day }}</span>
+        }
+        {{ note.text }}
+      </p>
+    }
+  </section>
+}

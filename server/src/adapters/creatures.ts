@@ -7,7 +7,10 @@ import {
   type NewCreature,
   nextOf,
 } from '../../../rules/src/campaign.ts';
+import { type Noted, addNote } from '../../../rules/src/cast.ts';
+import { MAX_TEXT } from '../../../rules/src/limits.ts';
 import { completeSheet } from '../../../rules/src/sheet.ts';
+import { inTransaction } from './database.ts';
 import { type SaveResult, replace, touch } from './saved.ts';
 
 const COLUMNS = `r.id, r.version, r.side, r.name, r.player, r.figure, r.color, r.image_id AS "imageId",
@@ -65,5 +68,32 @@ export async function saveCreature(
               image_id = $6, pdf_id = $7, sheet = $8 WHERE id = $1`,
       [id, name, player, figure, color, imageId, pdfId, JSON.stringify(sheet)],
     );
+  });
+}
+
+/** Adds a dated note to a creature. Nothing is replaced, so it does not matter which version the page had read. */
+export async function noteCreature(
+  pool: pg.Pool,
+  id: string,
+  day: string,
+  text: string,
+): Promise<Noted | 'missing' | 'full'> {
+  return inTransaction(pool, async (client) => {
+    const { rows } = await client.query<{ campaign: string; notes: string }>(
+      `SELECT r.campaign_id AS campaign, coalesce(r.sheet->>'notes', '') AS notes
+         FROM creatures r JOIN campaigns c ON c.id = r.campaign_id
+        WHERE r.id = $1 AND r.deleted_at IS NULL AND c.deleted_at IS NULL FOR UPDATE OF r`,
+      [id],
+    );
+    if (!rows[0]) return 'missing';
+    const notes = addNote(rows[0].notes, day, text);
+    if (notes.length > MAX_TEXT) return 'full';
+    const saved = await client.query<{ version: number }>(
+      `UPDATE creatures SET version = version + 1, sheet = sheet || jsonb_build_object('notes', $2::text)
+        WHERE id = $1 RETURNING version`,
+      [id, notes],
+    );
+    await touch(client, rows[0].campaign);
+    return { id, version: saved.rows[0]!.version, notes };
   });
 }

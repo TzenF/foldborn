@@ -5,11 +5,13 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { type Campaign, MAX_NAME } from '@rules/campaign';
+import { type Campaign, type Creature, MAX_NAME } from '@rules/campaign';
+import { type Noted, withNote } from '@rules/cast';
 import {
   type Chapter,
   type Choice,
@@ -32,6 +34,8 @@ import { TextField } from '../../shared/fields';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
 import { pictureOf } from '../../shared/worlds';
+import { Portrait } from '../cast/portrait';
+import { ChapterCast } from './chapter-cast';
 import { ChapterMaps } from './chapter-maps';
 
 /** The value of the choice « a new chapter » in the list of destinations. */
@@ -40,7 +44,16 @@ const NEW = 'new';
 /** A chapter, ready for the session: its text, its maps, its enemies, and where it can lead. */
 @Component({
   selector: 'app-chapter',
-  imports: [RouterLink, ChapterMaps, CreatureToken, Problem, SaveStatusLine, TextField],
+  imports: [
+    RouterLink,
+    ChapterCast,
+    ChapterMaps,
+    Portrait,
+    CreatureToken,
+    Problem,
+    SaveStatusLine,
+    TextField,
+  ],
   templateUrl: './chapter.html',
   styleUrl: './chapter.scss',
   host: { '[attr.data-world]': 'campaign.value()?.world' },
@@ -48,6 +61,8 @@ const NEW = 'new';
 export class ChapterPage {
   readonly id = input.required<string>();
   readonly chapterId = input.required<string>();
+  /** The character to show first, when coming back from its sheet. */
+  readonly who = input<string>();
   protected readonly t = inject(Language).texts;
   protected readonly pictureOf = pictureOf;
   protected readonly NEW = NEW;
@@ -97,6 +112,11 @@ export class ChapterPage {
       ({ id, side }) => side === 'foe' && ids.has(id),
     );
   });
+  /** The character whose portrait is open, beside the text. */
+  protected readonly known = linkedSignal<string | null>(() => this.who() ?? null);
+  protected readonly person = computed(() =>
+    this.campaign.value()?.creatures.find(({ id }) => id === this.known()),
+  );
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 
@@ -129,6 +149,24 @@ export class ChapterPage {
   /** Changes a part of the chapter. */
   protected change(part: Partial<Chapter>): void {
     this.save()?.change(part);
+  }
+
+  /** Adds someone who was just created to the campaign. */
+  protected addCreature(creature: Creature): void {
+    this.campaign.value.update(
+      (campaign) => campaign && { ...campaign, creatures: [...campaign.creatures, creature] },
+    );
+  }
+
+  /** Shows a note that was just kept. */
+  protected keepNote(note: Noted): void {
+    this.campaign.value.update((campaign) => campaign && withNote(campaign, note));
+  }
+
+  /** Takes someone out of the chapter; the sheet stays in the campaign. */
+  protected takeOut(id: string): void {
+    this.change({ creatureIds: this.chapter()!.creatureIds.filter((other) => other !== id) });
+    this.known.set(null);
   }
 
   /** Changes a part of one passage. */

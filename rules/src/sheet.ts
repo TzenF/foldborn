@@ -104,6 +104,10 @@ export const TEXTS = [
   'flaws',
   'past',
   'allies',
+  // How the game master plays someone: an innkeeper, a villain.
+  'voice',
+  'wants',
+  'hides',
   'notes',
 ] as const;
 export type SheetText = (typeof TEXTS)[number];

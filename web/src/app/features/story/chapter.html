@@ -47,6 +47,14 @@
       [chapter]="chapter"
       (changed)="change({ mapIds: $event })"
     />
+    <app-chapter-cast
+      [campaign]="campaign.value()!"
+      [chapter]="chapter"
+      [who]="known()"
+      (picked)="known.set($event === known() ? null : $event)"
+      (changed)="change({ creatureIds: $event })"
+      (created)="addCreature($event)"
+    />
     <div class="passages">
       @for (passage of chapter.passages; track $index) {
         <section data-testid="passage">
@@ -117,147 +125,162 @@
         {{ t().tale.addPassage }}
       </button>
     </div>
-    <aside>
-      <section>
-        <h2>{{ t().tale.session }}</h2>
-        @for (date of chapter.dates; track $index) {
-          <div class="date">
+    <aside [class.portrait]="person()">
+      @if (person(); as person) {
+        <app-portrait
+          [campaignId]="id()"
+          [creature]="person"
+          [from]="{ chapter: chapter.id, who: person.id }"
+          (noted)="keepNote($event)"
+          (closed)="known.set(null)"
+        />
+        @if (chapter.creatureIds.includes(person.id)) {
+          <button type="button" class="link" data-testid="take-out" (click)="takeOut(person.id)">
+            {{ t().cast.take }}
+          </button>
+        }
+      } @else {
+        <section>
+          <h2>{{ t().tale.session }}</h2>
+          @for (date of chapter.dates; track $index) {
+            <div class="date">
+              <label class="field">
+                {{ t().tale.date }}
+                <input
+                  type="date"
+                  data-testid="date"
+                  [value]="date"
+                  (change)="setDate($index, $event)"
+                />
+              </label>
+            </div>
+          }
+          @if (moreDates() || !chapter.dates.length) {
             <label class="field">
               {{ t().tale.date }}
               <input
                 type="date"
-                data-testid="date"
-                [value]="date"
-                (change)="setDate($index, $event)"
+                data-testid="new-date"
+                value=""
+                (change)="setDate(chapter.dates.length, $event)"
               />
             </label>
-          </div>
-        }
-        @if (moreDates() || !chapter.dates.length) {
-          <label class="field">
-            {{ t().tale.date }}
-            <input
-              type="date"
-              data-testid="new-date"
-              value=""
-              (change)="setDate(chapter.dates.length, $event)"
-            />
-          </label>
-        } @else if (chapter.dates.length < limits.dates) {
-          <button type="button" class="link" data-testid="add-date" (click)="moreDates.set(true)">
-            {{ t().tale.addDate }}
-          </button>
-        }
-      </section>
-      <section>
-        <h2>{{ t().tale.leads }}</h2>
-        @if (chapter.choices.length) {
-          <input
-            type="text"
-            class="quiet question"
-            data-testid="question"
-            [attr.aria-label]="t().tale.question"
-            [placeholder]="t().tale.question"
-            [appText]="chapter.question"
-            (appTextChange)="change({ question: $event })"
-          />
-        }
-        @for (choice of chapter.choices; track $index) {
-          <div class="way" data-testid="choice" [class.taken]="choice.taken">
+          } @else if (chapter.dates.length < limits.dates) {
+            <button type="button" class="link" data-testid="add-date" (click)="moreDates.set(true)">
+              {{ t().tale.addDate }}
+            </button>
+          }
+        </section>
+        <section>
+          <h2>{{ t().tale.leads }}</h2>
+          @if (chapter.choices.length) {
             <input
               type="text"
-              class="quiet"
-              data-testid="choice-text"
-              [attr.aria-label]="t().tale.choice"
-              [placeholder]="t().tale.choice"
-              [appText]="choice.text"
-              (appTextChange)="setChoice($index, { text: $event })"
+              class="quiet question"
+              data-testid="question"
+              [attr.aria-label]="t().tale.question"
+              [placeholder]="t().tale.question"
+              [appText]="chapter.question"
+              (appTextChange)="change({ question: $event })"
             />
-            <select
-              data-testid="destination"
-              [attr.aria-label]="t().tale.destination"
-              (change)="lead($index, $event)"
-            >
-              <option value="" [selected]="!choice.to">{{ t().tale.nowhere }}</option>
-              @for (other of followers(); track other.id) {
-                <option [value]="other.id" [selected]="other.id === choice.to">
-                  {{ other.name }}
-                </option>
-              }
-              <option [value]="NEW">{{ t().tale.newChapter }}</option>
-            </select>
-            <label>
+          }
+          @for (choice of chapter.choices; track $index) {
+            <div class="way" data-testid="choice" [class.taken]="choice.taken">
+              <input
+                type="text"
+                class="quiet"
+                data-testid="choice-text"
+                [attr.aria-label]="t().tale.choice"
+                [placeholder]="t().tale.choice"
+                [appText]="choice.text"
+                (appTextChange)="setChoice($index, { text: $event })"
+              />
+              <select
+                data-testid="destination"
+                [attr.aria-label]="t().tale.destination"
+                (change)="lead($index, $event)"
+              >
+                <option value="" [selected]="!choice.to">{{ t().tale.nowhere }}</option>
+                @for (other of followers(); track other.id) {
+                  <option [value]="other.id" [selected]="other.id === choice.to">
+                    {{ other.name }}
+                  </option>
+                }
+                <option [value]="NEW">{{ t().tale.newChapter }}</option>
+              </select>
+              <label>
+                <input
+                  type="checkbox"
+                  data-testid="taken"
+                  [checked]="choice.taken"
+                  (change)="take($index)"
+                />
+                {{ t().tale.take }}
+              </label>
+              <button
+                type="button"
+                class="link"
+                data-testid="remove-choice"
+                (click)="removeChoice($index)"
+              >
+                {{ t().tale.removeChoice }}
+              </button>
+            </div>
+          }
+          <button
+            type="button"
+            class="button"
+            data-testid="add-choice"
+            [disabled]="chapter.choices.length >= limits.choices"
+            (click)="addChoice()"
+          >
+            {{ t().tale.addChoice }}
+          </button>
+          @if (!chapter.choices.length) {
+            <label class="ending">
               <input
                 type="checkbox"
-                data-testid="taken"
-                [checked]="choice.taken"
-                (change)="take($index)"
+                data-testid="ending"
+                [checked]="chapter.ending"
+                (change)="change({ ending: !chapter.ending })"
               />
-              {{ t().tale.take }}
+              {{ t().tale.ending }}
             </label>
-            <button
-              type="button"
-              class="link"
-              data-testid="remove-choice"
-              (click)="removeChoice($index)"
-            >
-              {{ t().tale.removeChoice }}
-            </button>
-          </div>
-        }
-        <button
-          type="button"
-          class="button"
-          data-testid="add-choice"
-          [disabled]="chapter.choices.length >= limits.choices"
-          (click)="addChoice()"
-        >
-          {{ t().tale.addChoice }}
-        </button>
-        @if (!chapter.choices.length) {
-          <label class="ending">
-            <input
-              type="checkbox"
-              data-testid="ending"
-              [checked]="chapter.ending"
-              (change)="change({ ending: !chapter.ending })"
-            />
-            {{ t().tale.ending }}
-          </label>
-        }
-      </section>
-      @if (foes().length) {
-        <section>
-          <h2>{{ t().tale.foes }}</h2>
-          <div class="foes">
-            @for (foe of foes(); track foe.id) {
-              <a
-                data-testid="foe"
-                [routerLink]="['/campaigns', id(), 'foes', foe.id]"
-                [queryParams]="{ chapter: chapterId() }"
-              >
-                <app-creature-token [look]="foe" />
-                {{ foe.name }}
-              </a>
-            }
-          </div>
+          }
         </section>
+        @if (foes().length) {
+          <section>
+            <h2>{{ t().tale.foes }}</h2>
+            <div class="foes">
+              @for (foe of foes(); track foe.id) {
+                <a
+                  data-testid="foe"
+                  [routerLink]="['/campaigns', id(), 'foes', foe.id]"
+                  [queryParams]="{ chapter: chapterId() }"
+                >
+                  <app-creature-token [look]="foe" />
+                  {{ foe.name }}
+                </a>
+              }
+            </div>
+          </section>
+        }
+        <section class="secret">
+          <h2 id="summary-title">{{ t().tale.summary }}</h2>
+          <textarea
+            class="quiet"
+            rows="3"
+            data-testid="summary"
+            aria-labelledby="summary-title"
+            [placeholder]="t().tale.summaryHelp"
+            [appText]="chapter.summary"
+            (appTextChange)="change({ summary: $event })"
+          ></textarea>
+        </section>
+        <button type="button" class="link" data-testid="delete" (click)="remove()">
+          {{ t().tale.remove }}
+        </button>
       }
-      <section class="secret">
-        <h2 id="summary-title">{{ t().tale.summary }}</h2>
-        <textarea
-          class="quiet"
-          rows="3"
-          data-testid="summary"
-          aria-labelledby="summary-title"
-          [placeholder]="t().tale.summaryHelp"
-          [appText]="chapter.summary"
-          (appTextChange)="change({ summary: $event })"
-        ></textarea>
-      </section>
-      <button type="button" class="link" data-testid="delete" (click)="remove()">
-        {{ t().tale.remove }}
-      </button>
     </aside>
   </main>
 }
