@@ -8,6 +8,7 @@ import {
   linkedSignal,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { type Campaign, type Creature, MAX_NAME } from '@rules/campaign';
@@ -29,16 +30,21 @@ import {
 } from '@rules/story';
 import { Api } from '../../core/api';
 import { ChapterSave, canLeave } from '../../core/autosave';
+import { FoundPlace } from '../../core/found-place';
 import { Language, today } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { CreatureToken } from '../../shared/creature-token';
 import { TextField } from '../../shared/fields';
+import { Place } from '../../shared/place';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
+import { WayBack } from '../../shared/way-back';
 import { pictureOf } from '../../shared/worlds';
 import { Portrait } from '../cast/portrait';
 import { ClueList } from '../clues/clue-list';
 import { ChapterHandouts } from '../handouts/chapter-handouts';
+import { NoteLoot } from '../loot/note-loot';
+import { CampaignSearch } from '../search/campaign-search';
 import { ChapterCast } from './chapter-cast';
 import { ChapterMaps } from './chapter-maps';
 
@@ -50,15 +56,19 @@ const NEW = 'new';
   selector: 'app-chapter',
   imports: [
     RouterLink,
+    CampaignSearch,
     ChapterCast,
     ChapterHandouts,
     ChapterMaps,
     ClueList,
+    NoteLoot,
     Portrait,
     CreatureToken,
+    Place,
     Problem,
     SaveStatusLine,
     TextField,
+    WayBack,
   ],
   templateUrl: './chapter.html',
   styleUrl: './chapter.scss',
@@ -67,6 +77,10 @@ const NEW = 'new';
 export class ChapterPage {
   readonly id = input.required<string>();
   readonly chapterId = input.required<string>();
+  /** The map, or the fight, that the reader left to look something up here. */
+  readonly map = input<string>();
+  readonly fight = input<string>();
+  readonly pawn = input<string>();
   /** The character to show first, when coming back from its sheet. */
   readonly who = input<string>();
   protected readonly t = inject(Language).texts;
@@ -88,6 +102,19 @@ export class ChapterPage {
     const all = this.campaign.value()?.chapters ?? [];
     return all.map((other) => (now && other.id === now.id ? now : other));
   });
+  /** The campaign with this chapter as it is written now: what was just typed can be found. */
+  protected readonly written = computed(() => {
+    const [campaign, now] = [this.campaign.value(), this.chapter()];
+    return (
+      campaign && {
+        ...campaign,
+        chapters: campaign.chapters.map((one) =>
+          one.id === now?.id ? { ...now, clues: one.clues, handouts: one.handouts } : one,
+        ),
+      }
+    );
+  });
+  protected readonly search = viewChild(CampaignSearch);
   /** The chapters and the choices that lead here. */
   protected readonly before = computed(() =>
     this.chapters().flatMap((from) =>
@@ -141,6 +168,11 @@ export class ChapterPage {
       this.chapterId();
       untracked(() => void this.load());
     });
+    const found = inject(FoundPlace);
+    // The clues are beside the text only when no portrait is open.
+    effect(() => {
+      if (found.wanted()?.startsWith('clue:')) this.known.set(null);
+    });
     inject(DestroyRef).onDestroy(() => this.save()?.close());
   }
 
@@ -170,6 +202,11 @@ export class ChapterPage {
     this.campaign.value.update(
       (campaign) => campaign && { ...campaign, creatures: [...campaign.creatures, creature] },
     );
+  }
+
+  /** Shows something of the whole campaign as it was just saved. */
+  protected update(part: Partial<Campaign>): void {
+    this.campaign.value.update((campaign) => campaign && { ...campaign, ...part });
   }
 
   /** Shows a note that was just kept. */

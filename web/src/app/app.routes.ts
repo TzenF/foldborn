@@ -36,6 +36,10 @@ export const routes: Routes = [
     canDeactivate,
   },
   {
+    path: 'campaigns/:id/loot',
+    loadComponent: () => import('./features/loot/loot').then((m) => m.LootPage),
+  },
+  {
     path: 'campaigns/:id/story',
     loadComponent: () => import('./features/story/story').then((m) => m.StoryPage),
     canDeactivate,

@@ -17,6 +17,7 @@ import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { Problem } from '../../shared/problem';
 import { pictureOf } from '../../shared/worlds';
+import { CampaignSearch } from '../search/campaign-search';
 import { DecisionPanel } from './decision';
 import { type Draft, chaptersToAdd, contentOf, isWritten, openDraft, withDraft } from './draft';
 import { ImportDialog } from './import';
@@ -27,7 +28,16 @@ import { StoryTree } from './tree';
 /** The whole story of a campaign, as a decision tree. */
 @Component({
   selector: 'app-story',
-  imports: [RouterLink, DecisionPanel, ImportDialog, Legend, Loose, Problem, StoryTree],
+  imports: [
+    RouterLink,
+    CampaignSearch,
+    DecisionPanel,
+    ImportDialog,
+    Legend,
+    Loose,
+    Problem,
+    StoryTree,
+  ],
   templateUrl: './story.html',
   styleUrl: './story.scss',
   host: {
@@ -63,6 +73,7 @@ export class StoryPage {
   protected readonly failed = signal<'failed' | 'outdated' | null>(null);
   protected readonly busy = signal(false);
   protected readonly tree = viewChild(StoryTree);
+  protected readonly search = viewChild(CampaignSearch);
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 

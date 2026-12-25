@@ -1,5 +1,8 @@
 import type { Board } from './board.ts';
+import type { StateTexts } from './conditions.ts';
+import type { Loot, Purse } from './loot.ts';
 import type { MapState, Pawn } from './map-state.ts';
+import type { Names } from './names.ts';
 import type { MapPlace } from './places.ts';
 import type { Sheet } from './sheet.ts';
 import type { Chapter } from './story.ts';
@@ -106,6 +109,13 @@ export interface Campaign extends CampaignContent {
   readonly creatures: readonly Creature[];
   /** The oldest first. */
   readonly chapters: readonly Chapter[];
+  /** What the states invented for this campaign change. */
+  readonly stateTexts: StateTexts;
+  /** Where the names of the people met on the way come from. */
+  readonly names: Names;
+  /** What the group found. */
+  readonly loot: readonly Loot[];
+  readonly purse: Purse;
 }
 
 /** What can be thrown away, and found again for some time. */

@@ -1,5 +1,6 @@
 import { type Cell, heightOf, isInside, thingAt, widthOf } from './board.ts';
 import { type Creature, type Side, creatureOf } from './campaign.ts';
+import { isHeld, losesSpell } from './conditions.ts';
 import { type Thing, turned } from './elements.ts';
 import {
   type Condition,
@@ -8,6 +9,7 @@ import {
   type Pawn,
   type Setting,
   type Turn,
+  MAX_BLOWS,
   around,
   canStand,
   cellsUnder,
@@ -39,6 +41,9 @@ export interface Health {
 export type Word = 'hurt' | 'dying' | 'down';
 
 type Cast = readonly Creature[];
+
+/** What a pawn has once its spell is over. */
+const NO_SPELL = { spell: '', blows: [] } as const;
 
 /** Reads the part of a sheet that a fight changes. */
 export function vitalsOf(sheet: Sheet): Vitals {
@@ -104,7 +109,12 @@ export function orderOf(
 ): Turn[] {
   return state.pawns
     .filter((pawn) => initiatives[pawn.id] !== undefined && !isOut(pawn))
-    .map((pawn) => ({ pawnId: pawn.id, initiative: initiatives[pawn.id]!, cells: null }))
+    .map((pawn) => ({
+      pawnId: pawn.id,
+      initiative: initiatives[pawn.id]!,
+      cells: null,
+      freed: null,
+    }))
     .reduce<Turn[]>((order, turn) => insert(state, creatures, order, turn), []);
 }
 
@@ -164,11 +174,13 @@ export function nextTurn<S extends MapState>(
   /** Finds the place of a pawn in the order. */
   const at = (id: string) => fight.order.findIndex(({ pawnId }) => pawnId === id);
   const round = at(active) > at(fight.active) ? fight.round : fight.round + 1;
-  const played = changePawn(state, fight.active, {
-    states: shorter.filter(({ rounds }) => rounds !== 0),
-  });
+  const played = changePawn(
+    { ...state, fight: { ...fight, active, round, moved: 0 } },
+    fight.active,
+    { states: shorter.filter(({ rounds }) => rounds !== 0) },
+  );
   return {
-    state: { ...played, fight: { ...fight, active, round, moved: 0 } },
+    state: tidyTurn(played, fight.active),
     ended: shorter.filter(({ rounds }) => rounds === 0).map(({ name }) => name),
   };
 }
@@ -186,10 +198,11 @@ export function joinFight<S extends MapState>(
   initiative: number,
 ): S {
   if (!state.fight || !pawnOf(state, pawnId)) return state;
-  const cells = state.fight.order.find((turn) => turn.pawnId === pawnId)?.cells ?? null;
+  const { cells = null, freed = null } =
+    state.fight.order.find((turn) => turn.pawnId === pawnId) ?? {};
   const others = state.fight.order.filter((turn) => turn.pawnId !== pawnId);
   return changeFight(state, {
-    order: insert(state, creatures, others, { pawnId, initiative, cells }),
+    order: insert(state, creatures, others, { pawnId, initiative, cells, freed }),
   });
 }
 
@@ -211,12 +224,26 @@ export function shiftTurn<S extends MapState>(state: S, pawnId: string, by: 1 | 
   return changeFight(state, { order });
 }
 
-/** Says how many cells a pawn can cross per turn, whatever its sheet says. */
+/** Says how many cells a pawn can cross per turn, whatever its sheet says. While a state holds it, only that long. */
 export function setCells<S extends MapState>(state: S, pawnId: string, cells: number | null): S {
+  const pawn = pawnOf(state, pawnId);
+  return changeTurn(state, pawnId, pawn && isHeld(pawn) ? { freed: cells } : { cells });
+}
+
+/** Changes a part of the turn of a pawn. */
+function changeTurn<S extends MapState>(state: S, pawnId: string, part: Partial<Turn>): S {
   if (!state.fight) return state;
   return changeFight(state, {
-    order: state.fight.order.map((turn) => (turn.pawnId === pawnId ? { ...turn, cells } : turn)),
+    order: state.fight.order.map((turn) => (turn.pawnId === pawnId ? { ...turn, ...part } : turn)),
   });
+}
+
+/** Forgets the cells left to a pawn that no state holds any more: the next one holds it again. */
+function tidyTurn<S extends MapState>(state: S, pawnId: string): S {
+  const turn = state.fight?.order.find((one) => one.pawnId === pawnId);
+  const pawn = pawnOf(state, pawnId);
+  if (!turn || turn.freed === null || (pawn && isHeld(pawn))) return state;
+  return changeTurn(state, pawnId, { freed: null });
 }
 
 /** Ends the fight: the map stays as it is without its dead, or goes back to what it was. */
@@ -230,7 +257,11 @@ export function endFight<S extends MapState>(state: S, creatures: Cast, keep: bo
   }
   const pawns = state.pawns
     .filter((pawn) => !isOut(pawn))
-    .map((pawn) => ({ ...pawn, states: pawn.states.filter(({ rounds }) => rounds === null) }));
+    .map((pawn) => ({
+      ...pawn,
+      states: pawn.states.filter(({ rounds }) => rounds === null),
+      ...NO_SPELL,
+    }));
   return { ...state, pawns, fight: null };
 }
 
@@ -240,8 +271,9 @@ export function endFight<S extends MapState>(state: S, creatures: Cast, keep: bo
 export function allowance({ fight, pawns }: MapState, creatures: Cast): number | null {
   const turn = fight?.order.find(({ pawnId }) => pawnId === fight.active);
   if (!turn) return null;
-  if (turn.cells !== null) return turn.cells;
   const pawn = pawns.find(({ id }) => id === turn.pawnId);
+  if (pawn && isHeld(pawn)) return turn.freed ?? 0;
+  if (turn.cells !== null) return turn.cells;
   return speedOf(creatureOf(creatures, pawn?.creatureId ?? '')?.sheet.speed ?? '');
 }
 
@@ -319,13 +351,20 @@ export function hurt(scene: Scene, creatures: Cast, pawnId: string, points: numb
   const absorbed = Math.min(health.tempHp, points);
   const hp = Math.max(0, health.hp - (points - absorbed));
   const hero = scene.heroes[pawn.creatureId];
-  if (!hero) return changePawn(scene, pawnId, { hp });
+  const part = afterBlow(pawn, points, hp);
+  if (!hero) return changePawn(scene, pawnId, { hp, ...part });
   const falls = hp === 0 && health.hp > 0;
-  return changeHero(scene, pawn.creatureId, {
+  return changeHero(changePawn(scene, pawnId, part), pawn.creatureId, {
     hp,
     tempHp: hero.tempHp === null ? null : health.tempHp - absorbed,
     ...(falls && { deathSuccesses: 0, deathFailures: 0 }),
   });
+}
+
+/** Works out what a blow does to a spell: nobody keeps one at zero, and the others must roll. */
+function afterBlow({ spell, blows }: Pawn, points: number, hp: number): Partial<Pawn> {
+  if (!spell) return {};
+  return hp === 0 ? NO_SPELL : { blows: [...blows, points].slice(-MAX_BLOWS) };
 }
 
 /** Gives hit points back, up to the maximum. Who was down gets up; an enemy whose place was taken stands beside it. */
@@ -348,7 +387,7 @@ export function heal(scene: Scene, creatures: Cast, pawnId: string, points: numb
 export function setOut(scene: Scene, pawnId: string, out: boolean): Scene {
   const pawn = pawnOf(scene, pawnId);
   if (!pawn || scene.heroes[pawn.creatureId]) return scene;
-  return out ? changePawn(scene, pawnId, { hp: 0 }) : raise(scene, pawn, null);
+  return out ? changePawn(scene, pawnId, { hp: 0, ...NO_SPELL }) : raise(scene, pawn, null);
 }
 
 /** Puts a defeated pawn back on its feet, on the closest free cell. */
@@ -367,16 +406,49 @@ export function changeHero(scene: Scene, creatureId: string, part: Partial<Vital
   return { ...scene, heroes: { ...scene.heroes, [creatureId]: { ...hero, ...part } } };
 }
 
-/** Gives a state to a pawn; the same one again only changes how long it lasts. */
-export function addState<S extends Setting>(scene: S, pawnId: string, state: Condition): S {
-  const states = pawnOf(scene, pawnId)?.states.filter(({ name }) => name !== state.name);
-  return states ? changePawn(scene, pawnId, { states: [...states, state] }) : scene;
+/** Gives a state to a pawn; the same one again only changes how long it lasts. Some states end its spell. */
+export function addState<S extends MapState>(scene: S, pawnId: string, state: Condition): S {
+  const before = pawnOf(scene, pawnId)?.states.filter(({ name }) => name !== state.name);
+  if (!before) return scene;
+  const states = [...before, state];
+  return changePawn(scene, pawnId, { states, ...(losesSpell({ states }) && NO_SPELL) });
 }
 
 /** Ends a state of a pawn. */
-export function removeState<S extends Setting>(scene: S, pawnId: string, name: string): S {
+export function removeState<S extends MapState>(scene: S, pawnId: string, name: string): S {
   const states = pawnOf(scene, pawnId)?.states.filter((state) => state.name !== name);
-  return states ? changePawn(scene, pawnId, { states }) : scene;
+  return states ? tidyTurn(changePawn(scene, pawnId, { states }), pawnId) : scene;
+}
+
+// Keeping a spell going
+
+/** Notes the spell a pawn keeps going, in place of the one before; an empty name ends it. */
+export function castSpell<S extends Setting>(scene: S, pawnId: string, spell: string): S {
+  return changePawn(scene, pawnId, { ...NO_SPELL, spell: spell.trim() });
+}
+
+/** Answers the roll that a pawn owed for its oldest blow: the spell goes on, or it stops there. */
+export function rollForSpell<S extends Setting>(scene: S, pawnId: string, isKept: boolean): S {
+  const pawn = pawnOf(scene, pawnId);
+  if (!pawn?.blows.length) return scene;
+  return changePawn(scene, pawnId, isKept ? { blows: pawn.blows.slice(1) } : NO_SPELL);
+}
+
+/** Lists the pawns that still owe a roll, those who play first before the others. */
+export function owedRolls({ pawns, fight }: MapState): Pawn[] {
+  /** Finds the place of a pawn in the order; those without a turn come last. */
+  const rank = ({ id }: Pawn) => {
+    const at = fight?.order.findIndex(({ pawnId }) => pawnId === id) ?? -1;
+    return at < 0 ? Infinity : at;
+  };
+  return pawns
+    .filter(({ blows }) => blows.length)
+    .sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) - rank(b)));
+}
+
+/** Lists the pawns whose spell ended between two moments of a fight. */
+export function lostSpells(before: Setting, after: Setting): Pawn[] {
+  return before.pawns.filter(({ id, spell }) => spell && pawnOf(after, id)?.spell === '');
 }
 
 // The scenery

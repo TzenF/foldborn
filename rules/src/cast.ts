@@ -64,6 +64,23 @@ export function withNote(campaign: Campaign, { id, version, notes }: Noted): Cam
   };
 }
 
+/** Puts someone new in a campaign already read, and in a chapter when there is one, which then has a new version. */
+export function withPerson(
+  campaign: Campaign,
+  creature: Creature,
+  into?: Pick<Chapter, 'id' | 'version'>,
+): Campaign {
+  return {
+    ...campaign,
+    creatures: [...campaign.creatures, creature],
+    chapters: campaign.chapters.map((one) =>
+      one.id === into?.id
+        ? { ...one, version: into.version, creatureIds: [...one.creatureIds, creature.id] }
+        : one,
+    ),
+  };
+}
+
 /** Lists who is in a chapter: the players, those the reader linked, then the innkeepers of its maps. */
 export function castOf(
   { mapIds, creatureIds }: Pick<Chapter, 'mapIds' | 'creatureIds'>,

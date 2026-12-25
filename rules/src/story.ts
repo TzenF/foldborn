@@ -261,6 +261,17 @@ export function chaptersOn(mapId: string, chapters: readonly Chapter[]): Chapter
   return chapters.filter(({ mapIds }) => mapIds.includes(mapId));
 }
 
+/** Finds the chapter being played on a map: the current one if it happens there, else the first that does. */
+export function chapterOn(
+  mapId: string,
+  chapters: readonly Chapter[],
+  today: string,
+): Chapter | undefined {
+  const here = chaptersOn(mapId, chapters);
+  const id = currentChapter(chapters, today)?.id;
+  return here.find((chapter) => chapter.id === id) ?? here[0];
+}
+
 /** Counts the pages of a chapter, as they would be printed; zero when nothing is written. */
 export function pagesOf({ passages }: ChapterContent): number {
   const words = passages.flatMap(({ text }) => text.split(/\s+/u).filter(Boolean)).length;

@@ -21,6 +21,9 @@
         />
       </h1>
       <app-save-status [saves]="[store.save]" (reload)="load()" />
+      <button type="button" class="button" data-testid="open-search" (click)="search()?.open()">
+        {{ t().search.open }}
+      </button>
       @if (canShow() && !reading()) {
         <button type="button" class="button" data-testid="to-show-open" (click)="prepareShow()">
           {{ t().handouts.show }}
@@ -64,6 +67,7 @@
         [(part)]="part"
         (noted)="keepNote($event)"
         (saved)="hang($event)"
+        (found)="update($event)"
       />
     }
     <div
@@ -205,6 +209,16 @@
                 >
                   {{ group.add }}
                 </button>
+                @if (group.side === 'other') {
+                  <button
+                    type="button"
+                    class="add"
+                    data-testid="open-stranger"
+                    (click)="stranger()?.open()"
+                  >
+                    {{ t().names.open }}
+                  </button>
+                }
               </section>
             }
             <button
@@ -249,6 +263,9 @@
               />
             </label>
           </div>
+          @if (!tales().length) {
+            <app-note-loot [campaignId]="id()" (saved)="update($event)" />
+          }
           <button type="button" class="add" data-testid="delete" (click)="throwAway()">
             {{ t().deleteMap }}
           </button>
@@ -317,3 +334,12 @@
   </button>
 </ng-template>
 <app-creature-dialog #creatureDialog (added)="addCreature($event)" />
+@if (campaign.value(); as campaign) {
+  <app-search [campaign]="campaign" [from]="{ map: mapId(), chapter: chapter() }" />
+  <app-stranger
+    [campaign]="campaign"
+    [chapter]="played()"
+    (added)="welcome($event)"
+    (chose)="update($event)"
+  />
+}

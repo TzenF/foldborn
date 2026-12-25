@@ -4,6 +4,8 @@ import type { Creature } from '../src/campaign.ts';
 import {
   type Scene,
   addState,
+  allowance,
+  castSpell,
   changeThing,
   endFight,
   frameOf,
@@ -11,9 +13,13 @@ import {
   hurt,
   joinFight,
   leaveFight,
+  lostSpells,
   movesOf,
   nextTurn,
+  owedRolls,
   pawnOf,
+  removeState,
+  rollForSpell,
   rollInitiative,
   sceneOf,
   setCells,
@@ -51,7 +57,7 @@ function creature(id: string, side: Creature['side'], sheet: Partial<Sheet> = {}
   };
 }
 const line = { bonus: '+7', damage: '1d12', range: '1,50 m', note: 'SECRET line' };
-const item = { quantity: 987, weight: 654, magic: true };
+const item = { quantity: 987, weight: 654, magic: true, hides: 'SECRET curse' };
 const spell = {
   effect: 'SECRET effect',
   range: '',
@@ -274,6 +280,118 @@ describe('a state', () => {
     const second = nextTurn(until(first.state, 'g'));
     expect(second.ended).toEqual(['Poisoned']);
     expect(pawnOf(second.state, 'g')!.states).toEqual([{ name: 'Cursed', rounds: null }]);
+  });
+});
+
+describe('a pawn that a state holds', () => {
+  /** Holds Brann while it is their turn. */
+  const held = (rounds: number | null = null) =>
+    addState(until(started(), 'b'), 'b', { name: 'Entravé', rounds });
+
+  it('has no gold cell left, until the state goes away', () => {
+    const before = until(started(), 'b');
+    expect(allowance(before, CAST)).toBe(6);
+    expect(allowance(held(), CAST)).toBe(0);
+    expect(movesOf(held(), CAST)).toEqual([]);
+    expect(playersView(held(), CAST, 'medieval').zone).toEqual([]);
+    expect(allowance(removeState(held(), 'b', 'Entravé'), CAST)).toBe(6);
+  });
+
+  it('gets some back by hand, for as long as it is held', () => {
+    const freed = setCells(held(), 'b', 2);
+    expect(allowance(freed, CAST)).toBe(2);
+    expect(allowance(removeState(freed, 'b', 'Entravé'), CAST)).toBe(6);
+    const again = addState(removeState(freed, 'b', 'Entravé'), 'b', { name: 'Agrippé', rounds: 1 });
+    expect(allowance(again, CAST)).toBe(0);
+  });
+
+  it('finds again the cells that were given before it was held', () => {
+    const fast = setCells(until(started(), 'b'), 'b', 10);
+    const stuck = addState(fast, 'b', { name: 'Paralysé', rounds: null });
+    expect(allowance(stuck, CAST)).toBe(0);
+    expect(allowance(removeState(stuck, 'b', 'Paralysé'), CAST)).toBe(10);
+  });
+
+  it('moves again when the state ends by itself', () => {
+    const freed = setCells(held(1), 'b', 2);
+    const round = until(nextTurn(freed).state, 'b');
+    expect(pawnOf(round, 'b')!.states).toEqual([]);
+    expect(allowance(round, CAST)).toBe(6);
+    expect(round.fight!.order.every((turn) => turn.freed === null)).toBe(true);
+  });
+});
+
+describe('a spell that goes on', () => {
+  /** Lets Oda keep a spell going. */
+  const casting = () => castSpell(started(), 'o', ' Fog Cloud ');
+  /** Reads the spell of a pawn, and the blows it must still roll for. */
+  const spellOf = (scene: Scene, id = 'o') => {
+    const { spell: name, blows } = pawnOf(scene, id)!;
+    return [name, ...blows];
+  };
+
+  it('replaces the one before, with what it owed', () => {
+    const hit = hurt(casting(), CAST, 'o', 3);
+    expect(spellOf(hit)).toEqual(['Fog Cloud', 3]);
+    expect(spellOf(castSpell(hit, 'o', 'Web'))).toEqual(['Web']);
+    expect(spellOf(castSpell(hit, 'o', ''))).toEqual(['']);
+  });
+
+  it('asks for a roll after each blow, and stops at the first one missed', () => {
+    const twice = hurt(hurt(casting(), CAST, 'o', 2), CAST, 'o', 3);
+    expect(spellOf(twice)).toEqual(['Fog Cloud', 2, 3]);
+    const once = rollForSpell(twice, 'o', true);
+    expect(spellOf(once)).toEqual(['Fog Cloud', 3]);
+    expect(spellOf(rollForSpell(once, 'o', false))).toEqual(['']);
+    expect(rollForSpell(casting(), 'o', false)).toEqual(casting());
+  });
+
+  it('asks nothing of those who keep no spell', () => {
+    expect(spellOf(hurt(started(), CAST, 'b', 5), 'b')).toEqual(['']);
+    expect(owedRolls(hurt(started(), CAST, 'b', 5))).toEqual([]);
+  });
+
+  it('asks for as many rolls as there are casters hurt, in the order of the turns', () => {
+    const all = ['s2', 'b', 'o'].reduce((scene, id) => castSpell(scene, id, 'Web'), started());
+    const hit = ['s2', 'b', 'o'].reduce((scene, id) => hurt(scene, CAST, id, 1), all);
+    const turns = order(hit);
+    expect(owedRolls(hit).map(({ id }) => id)).toEqual(
+      turns.filter((id) => ['s2', 'b', 'o'].includes(id)),
+    );
+  });
+
+  it('counts the whole blow, even when temporary points took it', () => {
+    const hit = hurt(castSpell(started(), 'b', 'Web'), CAST, 'b', 5);
+    expect(hit.heroes['brann']).toMatchObject({ hp: 41, tempHp: 0 });
+    expect(spellOf(hit, 'b')).toEqual(['Web', 5]);
+  });
+
+  it.each([
+    ['at zero', (scene: Scene) => hurt(scene, CAST, 'o', 999)],
+    ['stunned', (scene: Scene) => addState(scene, 'o', { name: 'Étourdi', rounds: 1 })],
+    ['paralysed', (scene: Scene) => addState(scene, 'o', { name: 'Paralyzed', rounds: null })],
+  ])('stops by itself when its caster is %s', (_, change) => {
+    const before = casting();
+    const after = change(before);
+    expect(spellOf(after)).toEqual(['']);
+    expect(lostSpells(before, after).map(({ id }) => id)).toEqual(['o']);
+  });
+
+  it('goes on through the states that do not break it', () => {
+    const after = addState(casting(), 'o', { name: 'À terre', rounds: null });
+    expect(spellOf(after)).toEqual(['Fog Cloud']);
+    expect(lostSpells(casting(), after)).toEqual([]);
+  });
+
+  it('is over with the fight, and with a defeated enemy', () => {
+    expect(spellOf(setOut(castSpell(started(), 's1', 'Web'), 's1', true), 's1')).toEqual(['']);
+    expect(spellOf(endFight(hurt(casting(), CAST, 'o', 1), CAST, true))).toEqual(['']);
+  });
+
+  it('is never told to the players', () => {
+    const hit = hurt(casting(), CAST, 'o', 3);
+    const view = JSON.stringify(playersView(hit, CAST, 'medieval'));
+    expect(view).not.toMatch(/Fog Cloud|spell|blows/);
   });
 });
 

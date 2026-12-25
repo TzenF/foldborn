@@ -8,7 +8,7 @@ import { type SaveResult, replace } from './saved.ts';
 const COLUMNS = `m.id, m.campaign_id AS "campaignId", m.name, m.place, m.ground, m.things, m.version, m.marks, m.fight,
   coalesce((SELECT json_agg(json_build_object('id', p.id, 'creatureId', p.creature_id,
       'number', p.number, 'x', p.x, 'y', p.y, 'size', p.size, 'hidden', p.hidden, 'hp', p.hp,
-      'states', p.states, 'word', p.word) ORDER BY p.creature_id, p.number)
+      'states', p.states, 'word', p.word, 'spell', p.spell, 'blows', p.blows) ORDER BY p.creature_id, p.number)
     FROM pawns p JOIN creatures r ON r.id = p.creature_id
    WHERE p.map_id = m.id AND r.deleted_at IS NULL), '[]') AS pawns`;
 
@@ -92,11 +92,13 @@ export async function saveMap(
       waiting,
     ]);
     await client.query(
-      `INSERT INTO pawns (id, campaign_id, map_id, creature_id, number, x, y, size, hidden, hp, states, word)
-       SELECT p.id, $1, $2, p."creatureId", p.number, p.x, p.y, p.size, p.hidden, p.hp, p.states, p.word
+      `INSERT INTO pawns (id, campaign_id, map_id, creature_id, number, x, y, size, hidden, hp, states, word,
+         spell, blows)
+       SELECT p.id, $1, $2, p."creatureId", p.number, p.x, p.y, p.size, p.hidden, p.hp, p.states, p.word,
+              p.spell, p.blows
          FROM jsonb_to_recordset($3::jsonb)
            AS p (id uuid, "creatureId" uuid, number int, x int, y int, size int, hidden boolean, hp int,
-                 states jsonb, word text)`,
+                 states jsonb, word text, spell text, blows jsonb)`,
       [campaignId, id, JSON.stringify(state.pawns)],
     );
     // The fight that begins is what the players look at.

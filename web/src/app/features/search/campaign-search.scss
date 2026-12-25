@@ -1,0 +1,125 @@
+@use 'tokens' as *;
+
+dialog {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: $space-8 $gutter 0;
+  border: 0;
+  background: $color-ground-deep;
+  // The same red as around the fight: the players must not see this.
+  &.secret {
+    border: 8px solid $color-foe;
+  }
+}
+dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: $space-6;
+}
+.top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: $space-4;
+  // Same place, stronger than the field of a small dialog.
+  input[type='text'] {
+    min-height: 4rem;
+    margin: 0;
+    padding: 0 $space-4;
+    border-color: $color-hero;
+    font: 400 #{$title-sm}/#{1.2} $font-title;
+  }
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(18rem, 29rem) minmax(0, 1fr);
+  gap: $space-12;
+  min-height: 0;
+}
+nav {
+  padding-bottom: $space-8;
+  overflow-y: auto;
+  section + section {
+    margin-top: $space-4;
+  }
+  button {
+    display: grid;
+    width: 100%;
+    padding: $space-2 $space-4;
+    border: 0;
+    border-left: 4px solid transparent;
+    background: none;
+    line-height: 1.25;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    &:hover {
+      border-color: $color-soft;
+    }
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+    &[aria-current='true'] {
+      border-color: $color-hero;
+      background: $color-panel;
+    }
+    span {
+      color: $color-soft;
+    }
+  }
+  p {
+    padding: $space-1 $space-4;
+  }
+}
+h3 {
+  color: $color-soft;
+  font: 700 #{$text-md}/#{1.4} $font-body;
+}
+article {
+  display: grid;
+  align-content: start;
+  align-self: start;
+  justify-items: start;
+  gap: $space-4;
+  max-height: 100%;
+  padding: $space-6 $space-8 $space-8;
+  background: $color-panel;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: $title-md;
+}
+.text {
+  max-width: 46rem;
+  font-size: $text-lg;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+img {
+  max-width: 100%;
+  max-height: 50dvh;
+}
+.nothing {
+  max-width: 40rem;
+  font-size: $text-lg;
+}
+@media (max-width: $medium) {
+  .columns {
+    grid-template-columns: 1fr;
+    gap: $space-4;
+    align-content: start;
+    overflow-y: auto;
+  }
+  nav,
+  article {
+    overflow: visible;
+  }
+  article {
+    max-height: none;
+    order: -1;
+  }
+}

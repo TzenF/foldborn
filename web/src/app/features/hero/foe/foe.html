@@ -159,8 +159,8 @@
     @if (!isFoe()) {
       <ng-container [ngTemplateOutlet]="play" />
     }
-    <app-attacks />
-    <section>
+    <app-attacks appPlace="sheet:attack" />
+    <section appPlace="sheet:features">
       <h2 id="abilities-title">{{ t().foe.abilities }}</h2>
       <textarea
         class="quiet"
@@ -174,7 +174,7 @@
     @if (isFoe()) {
       <ng-container [ngTemplateOutlet]="play" />
     }
-    <section class="secret">
+    <section class="secret" appPlace="sheet:notes">
       <h2 id="secret-title">{{ t().foe.secret }}</h2>
       <textarea
         class="quiet"
@@ -192,7 +192,7 @@
   <section class="play">
     <h2>{{ t().cast.toPlay }}</h2>
     @for (trait of traits; track trait) {
-      <label>
+      <label [appPlace]="'sheet:' + trait">
         <strong>{{ t().cast.traits[trait] }}</strong>
         <textarea
           class="quiet"

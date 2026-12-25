@@ -1,4 +1,5 @@
 import type { Campaign, CombatMap, Creature } from '@rules/campaign';
+import { NO_COINS } from '@rules/loot';
 import { NEW_PAWN } from '@rules/map-state';
 import { EMPTY_SHEET } from '@rules/sheet';
 import type { Handout } from '@rules/handouts';
@@ -119,4 +120,8 @@ export const MILL: Campaign = {
   maps: [CRYPT],
   creatures: [BRANN, SKELETON],
   chapters: [MILLER, BELOW, VILLAGE],
+  stateTexts: {},
+  names: { lists: [], own: [], thrown: [] },
+  loot: [],
+  purse: { coins: NO_COINS, share: null },
 };

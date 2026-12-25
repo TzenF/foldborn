@@ -34,7 +34,7 @@
           (click)="show('master')"
         >
           {{ t().fight.forMaster }}
-          @if (view() === 'players' && store.notices().length) {
+          @if (view() === 'players' && store.isWaiting()) {
             <span class="unread" role="img" [attr.aria-label]="t().fight.unread"></span>
           }
         </button>

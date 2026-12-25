@@ -3,6 +3,9 @@
 :host {
   display: grid;
   gap: $space-2;
+  > .link {
+    justify-self: start;
+  }
 }
 .who {
   display: flex;
@@ -125,8 +128,10 @@ form {
 }
 .state {
   border-bottom: $line solid $color-ground;
-  strong {
+  .name {
     flex: 1;
+    line-height: 1.15;
+    text-align: left;
     overflow-wrap: anywhere;
   }
 }

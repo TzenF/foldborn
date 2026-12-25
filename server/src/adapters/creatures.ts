@@ -10,6 +10,7 @@ import {
 import { type Noted, addNote } from '../../../rules/src/cast.ts';
 import { MAX_TEXT } from '../../../rules/src/limits.ts';
 import { completeSheet } from '../../../rules/src/sheet.ts';
+import { MAX_CAST } from '../../../rules/src/story.ts';
 import { inTransaction } from './database.ts';
 import { type SaveResult, replace, touch } from './saved.ts';
 
@@ -28,7 +29,7 @@ export async function listCreatures(pool: pg.Pool, campaignId: string): Promise<
 
 /** Adds a character or an enemy to a campaign; returns nothing when the campaign does not exist. */
 export async function addCreature(
-  pool: pg.Pool,
+  pool: pg.Pool | pg.PoolClient,
   campaignId: string,
   { side, name, figure, imageId, sheet }: NewCreature,
 ): Promise<Creature | undefined> {
@@ -52,6 +53,31 @@ export async function addCreature(
     ],
   );
   return { ...rows[0]!, sheet: completeSheet(rows[0]!.sheet) };
+}
+
+/** Adds someone to a campaign and to one of its chapters; answers the version the chapter now has. */
+export async function addToChapter(
+  pool: pg.Pool,
+  chapterId: string,
+  person: NewCreature,
+): Promise<{ creature: Creature; version: number } | 'missing' | 'full'> {
+  return inTransaction(pool, async (client) => {
+    const { rows } = await client.query<{ campaign: string; count: number }>(
+      `SELECT h.campaign_id AS campaign, cardinality(h.creature_ids) AS count
+         FROM chapters h JOIN campaigns c ON c.id = h.campaign_id
+        WHERE h.id = $1 AND h.deleted_at IS NULL AND c.deleted_at IS NULL FOR UPDATE OF h`,
+      [chapterId],
+    );
+    if (!rows[0]) return 'missing';
+    if (rows[0].count >= MAX_CAST) return 'full';
+    const creature = (await addCreature(client, rows[0].campaign, person))!;
+    const saved = await client.query<{ version: number }>(
+      `UPDATE chapters SET version = version + 1, creature_ids = creature_ids || $2::uuid
+        WHERE id = $1 RETURNING version`,
+      [chapterId, creature.id],
+    );
+    return { creature, version: saved.rows[0]!.version };
+  });
 }
 
 /** Saves a creature with its sheet. A file of another campaign is refused by the database. */

@@ -1,4 +1,13 @@
-import { Component, DestroyRef, computed, effect, inject, input, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   type Campaign,
@@ -19,10 +28,12 @@ import { CreatureDialog } from '../../shared/creature-dialog';
 import { CreatureToken } from '../../shared/creature-token';
 import { TextField } from '../../shared/fields';
 import { LanguageSwitch } from '../../shared/language-switch';
+import { Place } from '../../shared/place';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
 import { tokensOf } from '../../shared/tokens';
 import { pictureOf } from '../../shared/worlds';
+import { CampaignSearch } from '../search/campaign-search';
 import { stateOf } from '../story/state';
 
 /** A campaign: its players first, then its story, its maps and the enemies planned. */
@@ -31,9 +42,11 @@ import { stateOf } from '../story/state';
   imports: [
     RouterLink,
     BoardView,
+    CampaignSearch,
     CreatureDialog,
     CreatureToken,
     LanguageSwitch,
+    Place,
     Problem,
     SaveStatusLine,
     TextField,
@@ -53,6 +66,10 @@ export class CampaignPage {
   protected readonly heroes = computed(() => this.creatures('hero'));
   protected readonly foes = computed(() => this.creatures('foe'));
   protected readonly others = computed(() => this.creatures('other'));
+  /** How many things nobody carries yet. */
+  protected readonly waiting = computed(
+    () => this.campaign.value()?.loot.filter(({ heroId }) => !heroId).length ?? 0,
+  );
   /** The fight that was left before its end, if any. */
   protected readonly played = computed(() => {
     const campaign = this.campaign.value();
@@ -75,6 +92,7 @@ export class CampaignPage {
   protected readonly opening = computed(
     () => this.chapter()?.passages.find(({ text }) => text.trim())?.text ?? '',
   );
+  protected readonly search = viewChild(CampaignSearch);
   private readonly api = inject(Api);
   protected readonly save = new CampaignSave(this.api, {
     name: '',

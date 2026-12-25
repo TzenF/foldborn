@@ -18,11 +18,12 @@ import { type FileProblem, Files } from '../../core/files';
 import { Invitations } from '../../core/invitations';
 import { Language } from '../../core/language';
 import { Paper } from '../../shared/paper';
+import { Place } from '../../shared/place';
 
 /** The pictures and the letters of a chapter: one click opens them, a second one shows them to the players. */
 @Component({
   selector: 'app-chapter-handouts',
-  imports: [Paper],
+  imports: [Paper, Place],
   templateUrl: './chapter-handouts.html',
   styleUrl: './chapter-handouts.scss',
 })

@@ -44,6 +44,14 @@ turn. That is why one undo gives back a spell that hit six skeletons. `rules/src
 diagonals cost one cell, difficult ground two, nobody cuts the corner of a wall, and a large creature needs its whole
 width. The game master is never held back: they drop any pawn anywhere, and only a move inside the gold cells is counted.
 
+The fifteen conditions of the 2024 rules are in `rules/src/conditions.ts`: which ones hold a pawn in place, and which ones
+end a spell. A held pawn has no gold cell left, unless the game master gives some back (`freed`); its own number of cells is
+never overwritten, so it returns with the condition gone. Their texts are in `core/state-texts.ts`; those of invented
+states belong to the campaign (`state_texts`).
+
+A pawn keeps the name of the **spell** its creature concentrates on, and the blows that still ask for a roll (`blows`): one
+roll for each blow. Both live on the pawn, so undoing a wound also undoes the reminder. The players' view receives neither.
+
 ### What the players see
 
 `playersView` (`rules/src/players-view.ts`) builds what the players may know **from nothing**, field by field. The page
@@ -132,6 +140,11 @@ grows the version of the sheet: nothing is replaced, so the page needs no versio
 sheet without the note is refused as usual. During a fight the hit points are saved on that same sheet, so `FightNotes`
 makes notes and saves wait for each other.
 
+**Someone unexpected** (`features/names/stranger.ts`) draws names from `rules/src/names.ts`: first names that really exist,
+sorted by ambience, and those of the reader. The choice is kept in the campaign (`names`). A name already carried by
+someone in the campaign, in the trash or not, is not offered again. From a map or a fight, one request creates the
+character and links them to the chapter.
+
 ### What the players discover
 
 A chapter also has **clues** (`clues`): one sentence each, tied to no place and nobody. A clue keeps the chapter it was
@@ -145,6 +158,20 @@ conflicts with a text being written.
 **Last time** (`features/story/last-time.ts`) gathers the summary of the chapter before, the decision, the clues found and
 the notes of that day. Nothing is stored for it. A note taken before five in the morning belongs to the day before. The
 page also holds secrets, in a red frame: it is made to be read by the game master, not to be shown.
+
+### What the group found
+
+`loot` holds the items: a name, what it hides, the chapter where it was found, and who carries it. The **common purse**
+is on the campaign, with the last share. Giving an item writes a line in the equipment of the sheet, in the same
+transaction, and taking it back removes that line. Coins go in and out as differences, never as a total, so two windows
+cannot erase each other. What an item hides (`hides`) follows it on the sheet, and never reaches the players' view.
+
+### Searching
+
+The page already holds the whole campaign, so it searches by itself, without the server: `entriesOf` lists what can be
+found, `prepare` cuts it into words once, `search` compares them (`rules/src/search.ts`). `words.ts` forgets accents,
+capitals and plurals; the elements of a map are found the same way. Opening an answer leads to its page, and `[appPlace]`
+scrolls to the exact spot. A new kind of text must be added to `entriesOf`, or it cannot be found.
 
 ## A sheet
 

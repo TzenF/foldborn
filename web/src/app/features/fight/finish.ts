@@ -2,18 +2,20 @@ import { Component, computed, inject, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { endFight, healthOf } from '@rules/fight';
 import { type Pawn, isOut } from '@rules/map-state';
+import { chapterOn } from '@rules/story';
 import { Api } from '../../core/api';
-import { Language } from '../../core/language';
+import { Language, today } from '../../core/language';
 import { BoardView } from '../../shared/board-view';
 import { CreatureToken } from '../../shared/creature-token';
 import { SaveStatusLine } from '../../shared/save-status';
 import { tokensOf } from '../../shared/tokens';
+import { NoteLoot } from '../loot/note-loot';
 import { FightStore } from './fight-store';
 
 /** The end of a fight: how everyone leaves it, what becomes of the map, then a copy of the database. */
 @Component({
   selector: 'app-fight-finish',
-  imports: [RouterLink, BoardView, CreatureToken, SaveStatusLine],
+  imports: [RouterLink, BoardView, CreatureToken, NoteLoot, SaveStatusLine],
   templateUrl: './finish.html',
   styleUrl: './finish.scss',
 })
@@ -48,6 +50,12 @@ export class Finish {
     const map = scene.fight ? endFight(scene, creatures, this.keep()) : scene;
     return { map, tokens: tokensOf(map.pawns, creatures) };
   });
+  /** The chapter that was being played: what they find now was found there. */
+  protected readonly chapterId = computed(
+    () =>
+      chapterOn(this.store.mapId(), this.store.campaign.value()?.chapters ?? [], today())?.id ??
+      null,
+  );
   private readonly api = inject(Api);
 
   /** Tells how a player is doing. */
@@ -57,7 +65,7 @@ export class Finish {
 
   /** Ends the fight, waits until it is saved, then copies the database. */
   protected async end(): Promise<void> {
-    this.store.act((scene, creatures) => endFight(scene, creatures, this.keep()));
+    this.store.act((scene, creatures) => endFight(scene, creatures, this.keep()), true);
     this.store.forget();
     this.isOver.set(true);
     await this.makeCopy();

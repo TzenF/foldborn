@@ -6,6 +6,11 @@
     <nav class="trail">
       <a data-testid="back" [routerLink]="['/campaigns', id()]">{{ campaign.name }}</a>
       <a [routerLink]="['/campaigns', id(), 'universe']">{{ t().tale.universe }}</a>
+      @if (!draft()) {
+        <button type="button" class="link" data-testid="open-search" (click)="search()?.open()">
+          {{ t().search.open }}
+        </button>
+      }
     </nav>
     <div class="title">
       <h1>{{ t().story }}</h1>
@@ -73,5 +78,8 @@
       </button>
     </div>
   }
+}
+@if (campaign.value(); as campaign) {
+  <app-search [campaign]="campaign" />
 }
 <app-import-dialog #importer [campaignId]="id()" (added)="load()" />

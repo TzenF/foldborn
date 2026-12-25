@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { EMPTY_SHEET } from '@rules/sheet';
+import { EMPTY_SHEET, NEW_LINES } from '@rules/sheet';
 import { openHero } from '../../../testing/hero';
-import { byId } from '../../../testing/page';
+import { byId, type } from '../../../testing/page';
 import { WREN } from '../../../testing/samples';
 import { SheetPage } from './sheet';
 
@@ -96,6 +96,20 @@ describe('SheetPage', () => {
     click('add-attack');
     click('secret');
     expect((await saved()).sheet.attacks[0]!.secret).toBe(true);
+  });
+
+  it('keeps what an item hides, and shows it on the sheet', async () => {
+    const items = [{ ...NEW_LINES.items, name: 'Ring', hides: 'Cursed' }];
+    const { root, saved } = await openHero(SheetPage, [
+      { ...WREN, sheet: { ...WREN.sheet, items } },
+    ]);
+    const field = byId<HTMLInputElement>(root, 'item-hides');
+    expect(field.value).toBe('Cursed');
+    type(field, 'Calls the drowned');
+    expect((await saved()).sheet.items[0]).toMatchObject({
+      name: 'Ring',
+      hides: 'Calls the drowned',
+    });
   });
 
   it('leads back to the fight when the reader comes from it', async () => {

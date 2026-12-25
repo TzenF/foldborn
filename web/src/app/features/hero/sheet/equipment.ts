@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { MAX_HIDES } from '@rules/loot';
 import {
   COINS,
   type Coin,
@@ -72,6 +73,19 @@ import { HeroStore } from '../hero-store';
         >
           ×
         </button>
+        @if (item.hides || item.magic || item.secret || written() === $index) {
+          <input
+            class="quiet hides"
+            data-testid="item-hides"
+            [max]="longest"
+            [placeholder]="t().sheet.hides"
+            [attr.aria-label]="t().sheet.hides"
+            [appText]="item.hides"
+            (appTextChange)="store.setLine('items', $index, { hides: $event })"
+            (focus)="written.set($index)"
+            (blur)="written.set(null)"
+          />
+        }
       </div>
     }
     <button type="button" class="button" data-testid="add-item" (click)="add()">
@@ -102,6 +116,9 @@ export class Equipment {
   protected readonly coins = COINS;
   protected readonly quantities = [0, MAX_QUANTITY] as const;
   protected readonly purse = [0, MAX_COINS] as const;
+  protected readonly longest = MAX_HIDES;
+  /** The line whose secret is being written: it stays there even once emptied. */
+  protected readonly written = signal<number | null>(null);
   protected readonly weight = computed(() => totalWeight(this.store.sheet()));
 
   /** Adds an empty line. */

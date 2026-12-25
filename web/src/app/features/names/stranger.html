@@ -1,0 +1,100 @@
+<dialog
+  #dialog
+  aria-labelledby="stranger-title"
+  data-testid="stranger"
+  (keydown)="$event.stopPropagation()"
+>
+  @if (isChoosing()) {
+    <form (submit)="keepLists($event, own.value)">
+      <h2 id="stranger-title">{{ t().names.listsTitle }}</h2>
+      <p class="soft">{{ t().names.listsHelp }}</p>
+      <div class="lists">
+        @for (list of lists; track list) {
+          <label class="check">
+            <input
+              type="checkbox"
+              data-testid="list"
+              [checked]="chosen().includes(list)"
+              (change)="toggle(list)"
+            />
+            <span>
+              {{ t().names.lists[list] }}
+              <span class="soft">{{ examples[list] }}</span>
+            </span>
+          </label>
+        }
+      </div>
+      <label>
+        {{ t().names.own }}
+        <textarea #own rows="4" data-testid="own-names" [value]="written()"></textarea>
+      </label>
+      @if (hasFailed()) {
+        <p class="error" role="alert">{{ t().names.failed }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="button" (click)="isChoosing.set(false)">
+          {{ t().names.back }}
+        </button>
+        <button type="submit" class="button button-main" data-testid="keep-lists">
+          {{ t().names.keep }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <form (submit)="add($event)">
+      <h2 id="stranger-title">{{ t().names.title }}</h2>
+      <div class="names" role="group" [attr.aria-label]="t().names.offered">
+        @for (name of offered(); track $index) {
+          <button
+            type="button"
+            data-testid="name"
+            [attr.aria-pressed]="name === picked()"
+            (click)="picked.set(name)"
+          >
+            {{ name }}
+          </button>
+        } @empty {
+          <p>{{ t().names.none }}</p>
+        }
+      </div>
+      <div class="ways">
+        @if (offered().length) {
+          <button type="button" class="link" data-testid="other-names" (click)="draw()">
+            {{ t().names.others }}
+          </button>
+        }
+        <button type="button" class="link" data-testid="choose-lists" (click)="chooseLists()">
+          {{ t().names.choose }}
+        </button>
+      </div>
+      <label>
+        {{ t().names.about }}
+        <input
+          type="text"
+          autocomplete="off"
+          data-testid="about"
+          [maxLength]="longest"
+          [value]="about()"
+          (input)="about.set($any($event.target).value)"
+        />
+      </label>
+      <p class="soft">
+        {{ isInChapter() || chapter() ? t().names.joinsChapter : t().names.joinsCampaign }}
+      </p>
+      @if (hasFailed()) {
+        <p class="error" role="alert">{{ t().names.failed }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="button" (click)="close()">{{ t().cast.close }}</button>
+        <button
+          type="submit"
+          class="button button-main"
+          data-testid="add-stranger"
+          [disabled]="!picked() || isBusy()"
+        >
+          {{ t().names.add(picked()) }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>

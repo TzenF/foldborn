@@ -9,6 +9,10 @@ import type { DocumentProblem, Lost } from './documents';
 import { CAST_EN, CAST_FR } from './cast-texts';
 import { CLUES_EN, CLUES_FR, HANDOUTS_EN, HANDOUTS_FR, LAST_EN, LAST_FR } from './clue-texts';
 import { FIGHT_EN, FIGHT_FR } from './fight-texts';
+import { LOOT_EN, LOOT_FR } from './loot-texts';
+import { NAMES_EN, NAMES_FR } from './name-texts';
+import { SEARCH_EN, SEARCH_FR } from './search-texts';
+import { STATES_EN, STATES_FR } from './state-texts';
 import { TABLE_EN, TABLE_FR } from './table-texts';
 import type { FileProblem } from './files';
 
@@ -19,6 +23,10 @@ export const EN = {
   handouts: HANDOUTS_EN,
   last: LAST_EN,
   fight: FIGHT_EN,
+  states: STATES_EN,
+  names: NAMES_EN,
+  loot: LOOT_EN,
+  search: SEARCH_EN,
   table: TABLE_EN,
   tagline: 'Every campaign has its own world',
   pitch:
@@ -790,6 +798,7 @@ export const EN = {
       notes: 'Your notes, never shown',
     } satisfies Record<SheetText, string>,
     item: 'Item',
+    hides: 'What it hides, for you alone',
     quantity: 'Quantity',
     weight: 'Weight',
     magic: 'Magic',
@@ -878,6 +887,10 @@ export const FR: Texts = {
   handouts: HANDOUTS_FR,
   last: LAST_FR,
   fight: FIGHT_FR,
+  states: STATES_FR,
+  names: NAMES_FR,
+  loot: LOOT_FR,
+  search: SEARCH_FR,
   table: TABLE_FR,
   tagline: 'Chaque campagne a son monde',
   pitch:
@@ -1663,6 +1676,7 @@ export const FR: Texts = {
       notes: 'Tes notes, jamais montrées',
     },
     item: 'Objet',
+    hides: 'Ce que ça cache, pour toi seul',
     quantity: 'Quantité',
     weight: 'Poids',
     magic: 'Magique',

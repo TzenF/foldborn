@@ -4,7 +4,13 @@
   <header class="banner">
     <img [src]="pictureOf(campaign.value()!)" alt="" />
     <nav class="trail">
+      @if (map(); as mapId) {
+        <app-way-back [campaignId]="id()" [map]="mapId" [fight]="fight()" [pawn]="pawn()" />
+      }
       <a data-testid="back" [routerLink]="['/campaigns', id(), 'story']">{{ t().tale.back }}</a>
+      <button type="button" class="link" data-testid="open-search" (click)="search()?.open()">
+        {{ t().search.open }}
+      </button>
       <app-save-status [saves]="[save()!]" (reload)="load()" />
     </nav>
     <h1>
@@ -62,13 +68,14 @@
       (picked)="known.set($event === known() ? null : $event)"
       (changed)="change({ creatureIds: $event })"
       (created)="addCreature($event)"
+      (chose)="update($event)"
     />
     @if (kept(); as kept) {
       <app-chapter-handouts [campaignId]="id()" [chapter]="kept" (saved)="hang($event)" />
     }
     <div class="passages">
       @for (passage of chapter.passages; track $index) {
-        <section data-testid="passage">
+        <section data-testid="passage" [appPlace]="'passage:' + $index">
           <div class="head">
             <h2>
               <input
@@ -158,6 +165,10 @@
             [chapterId]="chapter.id"
             (saved)="hang($event)"
           />
+        </section>
+        <section>
+          <h2>{{ t().loot.open }}</h2>
+          <app-note-loot [campaignId]="id()" [chapterId]="chapter.id" (saved)="update($event)" />
         </section>
         <section>
           <h2>{{ t().tale.session }}</h2>
@@ -302,4 +313,10 @@
       }
     </aside>
   </main>
+}
+@if (written(); as written) {
+  <app-search
+    [campaign]="written"
+    [from]="{ map: map(), fight: fight(), pawn: pawn(), chapter: chapterId() }"
+  />
 }

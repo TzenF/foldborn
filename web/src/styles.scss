@@ -311,8 +311,22 @@ textarea {
     flex: none;
     width: 1.625rem;
     height: 1.625rem;
+    display: grid;
     margin: 0;
-    accent-color: $color-hero;
+    border: $line solid $color-soft;
+    background: $color-black;
+    appearance: none;
+    cursor: pointer;
+    &:checked {
+      border-color: $color-hero;
+      background: $color-hero;
+    }
+    &:checked::before {
+      content: '';
+      margin: 0.2rem;
+      background: $color-ink;
+      clip-path: polygon(8% 50%, 22% 36%, 40% 56%, 78% 14%, 92% 28%, 40% 84%);
+    }
   }
 }
 .soft {
@@ -325,4 +339,15 @@ textarea {
 }
 .error {
   color: $color-error;
+}
+// What the reader was looking for, for a moment after the page has opened on it.
+.found-place {
+  outline: 3px solid $color-hero;
+  outline-offset: $space-2;
+  animation: found-place 3s 1.5s forwards;
+}
+@keyframes found-place {
+  to {
+    outline-color: transparent;
+  }
 }

@@ -13,6 +13,8 @@ describe('MapEditor', () => {
     saveMap: vi.fn<Api['saveMap']>(),
     renameMap: vi.fn(),
     throwAway: vi.fn(),
+    addToChapter: vi.fn<Api['addToChapter']>(),
+    addLoot: vi.fn<Api['addLoot']>(),
     ...fakeInvitations(OPENED),
   };
 
@@ -215,7 +217,7 @@ describe('MapEditor', () => {
   });
 
   it('brings enemies into the fight that is under way, and leaves the others out of it', async () => {
-    const order = [{ pawnId: 'p1', initiative: 12, cells: null }];
+    const order = [{ pawnId: 'p1', initiative: 12, cells: null, freed: null }];
     const { ground, things, pawns, marks } = CRYPT;
     const before = { ground, things, pawns, marks };
     const fight = { round: 2, active: 'p1', order, moved: 0, whole: false, before };
@@ -347,6 +349,37 @@ describe('MapEditor', () => {
       fixture.detectChanges();
       expect(byId(root, 'problem').textContent).toContain('does not exist');
     });
+  });
+
+  it('names someone unexpected, who joins the chapter and is ready to be placed', async () => {
+    const { fixture, root, click } = await open('crypt', undefined, 'below');
+    api.addToChapter.mockResolvedValue({ creature: MIRA, version: 2 });
+    click('tab-pawns');
+    click('open-stranger');
+    click('choose-lists');
+    expect(byId(root, 'own-names')).toBeTruthy();
+    byId(root, 'stranger').querySelector<HTMLElement>('.dialog-actions button')!.click();
+    fixture.detectChanges();
+    byId(root, 'stranger').querySelector<HTMLElement>('.names button')!.click();
+    fixture.detectChanges();
+    click('add-stranger');
+    await settle(fixture);
+    expect(api.addToChapter.mock.lastCall![0]).toBe('below');
+    expect(byId(root, 'chosen').textContent).toContain('Mira');
+    expect(root.querySelector('app-map-tale')!.querySelector('app-faces')!.textContent).toContain(
+      'Mira',
+    );
+  });
+
+  it('notes what is found beside the clues of the chapter', async () => {
+    const { fixture, root, click } = await open('crypt', undefined, 'below');
+    api.addLoot.mockResolvedValue({ loot: [], purse: MILL.purse });
+    click('part-clues');
+    type(byId<HTMLInputElement>(root, 'new-loot'), 'Ring');
+    fixture.detectChanges();
+    click('note-loot');
+    await settle(fixture);
+    expect(api.addLoot.mock.lastCall![1]).toEqual({ name: 'Ring', hides: '', chapterId: 'below' });
   });
 
   it('reminds that the players see this map while it is on the table', async () => {

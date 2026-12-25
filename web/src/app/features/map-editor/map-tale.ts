@@ -13,11 +13,13 @@ import { type Params, RouterLink } from '@angular/router';
 import type { Campaign } from '@rules/campaign';
 import { type Noted, castOf } from '@rules/cast';
 import type { Extras } from '@rules/clues';
-import { type Chapter, currentChapter } from '@rules/story';
+import type { Treasure } from '@rules/loot';
+import { type Chapter, chapterOn } from '@rules/story';
 import { Language, today } from '../../core/language';
 import { Faces } from '../cast/faces';
 import { Portrait } from '../cast/portrait';
 import { ClueList } from '../clues/clue-list';
+import { NoteLoot } from '../loot/note-loot';
 import { HandoutList } from '../handouts/handout-list';
 
 /** What can be read beside a map: the text, the clues to tick, or what can be shown to the players. */
@@ -27,7 +29,7 @@ const PARTS: readonly TalePart[] = ['text', 'clues', 'handouts'];
 /** The text of a chapter beside the map it happens on, to read while playing. Only the game master has it. */
 @Component({
   selector: 'app-map-tale',
-  imports: [ClueList, Faces, HandoutList, Portrait, RouterLink],
+  imports: [ClueList, Faces, HandoutList, NoteLoot, Portrait, RouterLink],
   template: `
     @if (chapters().length > 1) {
       <select
@@ -71,6 +73,11 @@ const PARTS: readonly TalePart[] = ['text', 'clues', 'handouts'];
           [campaign]="campaign()"
           [chapterId]="chapter.id"
           (saved)="saved.emit($event)"
+        />
+        <app-note-loot
+          [campaignId]="campaign().id"
+          [chapterId]="chapter.id"
+          (saved)="found.emit($event)"
         />
       } @else if (part() === 'handouts') {
         <app-handout-list [campaignId]="campaign().id" [chapter]="chapter" />
@@ -165,13 +172,14 @@ export class MapTale {
   readonly noted = output<Noted>();
   /** What hangs on a chapter, after a clue was ticked or written. */
   readonly saved = output<Extras>();
+  /** What the group has, after something was noted. */
+  readonly found = output<Treasure>();
   protected readonly parts = PARTS;
   protected readonly t = inject(Language).texts;
   /** The chapter being played, when it happens on this map. */
-  private readonly current = computed(() => {
-    const id = currentChapter(this.campaign().chapters, today())?.id;
-    return (this.chapters().find((chapter) => chapter.id === id) ?? this.chapters()[0])?.id;
-  });
+  private readonly current = computed(
+    () => chapterOn(this.mapId(), this.campaign().chapters, today())?.id,
+  );
   protected readonly shown = linkedSignal(() => this.first() ?? this.current());
   protected readonly chapter = computed(
     () => this.chapters().find(({ id }) => id === this.shown()) ?? this.chapters()[0],

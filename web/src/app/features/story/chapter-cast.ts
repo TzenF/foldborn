@@ -5,11 +5,12 @@ import { type Chapter, MAX_CAST } from '@rules/story';
 import { Language } from '../../core/language';
 import { CreatureDialog } from '../../shared/creature-dialog';
 import { Faces } from '../cast/faces';
+import { Stranger } from '../names/stranger';
 
 /** The characters of a chapter: the players, and those the reader expects there, even without a map. */
 @Component({
   selector: 'app-chapter-cast',
-  imports: [CreatureDialog, Faces],
+  imports: [CreatureDialog, Faces, Stranger],
   template: `
     <h2>{{ t().cast.title }}</h2>
     <app-faces [creatures]="cast()" [chosen]="who()" (picked)="picked.emit($event.id)">
@@ -22,6 +23,9 @@ import { Faces } from '../cast/faces';
           (click)="add()"
         >
           {{ choosing() ? t().cast.noAdd : t().cast.add }}
+        </button>
+        <button type="button" class="button" data-testid="open-stranger" (click)="stranger.open()">
+          {{ t().names.open }}
         </button>
       }
     </app-faces>
@@ -36,6 +40,13 @@ import { Faces } from '../cast/faces';
       </section>
     }
     <app-creature-dialog #dialog (added)="keep($event)" />
+    <app-stranger
+      #stranger
+      isInChapter
+      [campaign]="campaign()"
+      (added)="keep($event.creature)"
+      (chose)="chose.emit($event)"
+    />
   `,
   styles: `
     @use 'tokens' as *;
@@ -70,6 +81,8 @@ export class ChapterCast {
   readonly changed = output<readonly string[]>();
   /** Someone who did not exist before. */
   readonly created = output<Creature>();
+  /** Where names come from, after it was chosen. */
+  readonly chose = output<Pick<Campaign, 'names'>>();
   protected readonly t = inject(Language).texts;
   protected readonly choosing = signal(false);
   protected readonly cast = computed(() => castOf(this.chapter(), this.campaign()));

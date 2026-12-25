@@ -16,6 +16,9 @@
       </button>
     </div>
   }
+  @if (store.owed()[0]; as caster) {
+    <app-spell-roll class="notices" [pawn]="caster" />
+  }
   @if (invitations.showing().handout && !isShowing()) {
     <app-shown-now class="notices" />
   }
@@ -68,6 +71,7 @@
           [(part)]="store.part"
           (noted)="store.noted($event)"
           (saved)="store.hang($event)"
+          (found)="store.update($event)"
         />
       } @else if (store.panel() === 'who') {
         <app-portrait
@@ -119,6 +123,9 @@
           }}
         }
       </p>
+      @if (holding(); as state) {
+        <p data-testid="held">{{ t().states.held(state) }}</p>
+      }
       <dl>
         <div class="cells">
           <dt>{{ t().fight.cells }}</dt>
@@ -175,6 +182,16 @@
           </li>
         }
         <li>
+          <button type="button" class="link" data-testid="open-search" (click)="search.open()">
+            {{ t().search.openWhole }}
+          </button>
+        </li>
+        <li>
+          <button type="button" class="link" data-testid="open-stranger" (click)="stranger.open()">
+            {{ t().names.open }}
+          </button>
+        </li>
+        <li>
           <button type="button" class="link" data-testid="order" (click)="open('order')">
             {{ t().fight.changeOrder }}
           </button>
@@ -217,6 +234,18 @@
     }
   }
 </div>
+<app-search
+  #search
+  [campaign]="store.campaign.value()!"
+  [from]="{ map: store.mapId(), fight: 1, pawn: pawn?.id }"
+/>
+<app-stranger
+  #stranger
+  [campaign]="store.campaign.value()!"
+  [chapter]="played()"
+  (added)="store.welcome($event)"
+  (chose)="store.update($event)"
+/>
 <footer [hidden]="store.panel() === 'invite'" [class.brief]="store.panel() === 'linked'">
   <app-save-status [saves]="[store.save]" (reload)="reload.emit()" />
   <div>

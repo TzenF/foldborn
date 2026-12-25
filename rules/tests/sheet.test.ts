@@ -130,7 +130,7 @@ describe('what changes on a sheet', () => {
   });
 
   it('weighs what is carried', () => {
-    const item = { name: 'Bolts', magic: false, secret: false };
+    const item = { name: 'Bolts', magic: false, secret: false, hides: '' };
     const items = [
       { ...item, quantity: 20, weight: 0.1 },
       { ...item, quantity: null, weight: 1.5 },

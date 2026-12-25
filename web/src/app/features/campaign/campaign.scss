@@ -84,6 +84,13 @@ ul {
     margin: 0 auto $space-3;
   }
 }
+.players .loot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3 $space-4;
+  margin-top: $space-6;
+}
 .texts {
   display: grid;
   grid-template-columns: 3fr 2fr;

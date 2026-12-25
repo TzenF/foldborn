@@ -13,6 +13,9 @@ Personal project, at its sixth step. What works today:
 - who each character is, from the chapter, the map or the fight, and dated notes taken in one sentence;
 - clues, one sentence each, that the players can discover anywhere: tick them during the game, and those that remain
   follow into the next chapter;
+- a name for someone nobody had planned, in two clicks, from ten lists of names or your own;
+- a search over the whole campaign, whose answer is read without leaving the page or the fight;
+- what the group finds, given to a player with one click, and a common purse shared in equal parts;
 - a page to tell what happened last time: the summary, what the players chose, what they learned;
 - a picture or a letter shown to the players in two clicks, on their screens or full screen on yours;
 - the maps of each chapter on its page, one click away, and the text of the chapter beside them, for the game master only;
@@ -27,6 +30,7 @@ Personal project, at its sixth step. What works today:
   one says whether you can walk on it;
 - a whole fight: groups of enemies placed in one click, some of them hidden, traps and notes, the order of the turns, how
   far each one can go, hit points, states that end by themselves, doors that open and walls that break, with an undo;
+- the fifteen conditions of the 2024 rules explained in a few lines, and the roll that keeps a spell never forgotten;
 - a view for the players, on the same screen or in a second window, that never receives a secret;
 - the same view on the players' own phones, tablets or computers: they scan a QR code on the same Wi-Fi and install
   nothing, and you choose which map they see;
@@ -55,6 +59,6 @@ TypeScript functions that both sides share. See [docs/architecture.md](docs/arch
 
 The fonts are Germania One and Alegreya Sans (SIL Open Font License), served with the project so that it works offline.
 
-The enemies ready to use include material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast
+The enemies ready to use and the texts of the conditions include material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast
 LLC, available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0
 International License, available at <https://creativecommons.org/licenses/by/4.0/legalcode>.

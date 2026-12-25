@@ -7,6 +7,9 @@
     <nav class="trail">
       <a routerLink="/">{{ t().allCampaigns }}</a>
       <a routerLink="universe" data-testid="edit">{{ t().editCampaign }}</a>
+      <button type="button" class="link" data-testid="open-search" (click)="search()?.open()">
+        {{ t().search.open }}
+      </button>
       <app-language-switch />
       <app-save-status [saves]="[save]" (reload)="load()" />
     </nav>
@@ -56,6 +59,12 @@
           </a>
         </li>
       </ul>
+      <p class="loot">
+        <a class="button" routerLink="loot" data-testid="loot">{{ t().loot.open }}</a>
+        @if (waiting()) {
+          <span class="soft">{{ t().loot.waiting(waiting()) }}</span>
+        }
+      </p>
     </section>
     <div class="texts">
       <section>
@@ -80,6 +89,7 @@
         <textarea
           class="quiet"
           rows="3"
+          appPlace="universe"
           data-testid="universe"
           aria-labelledby="universe-title"
           [placeholder]="t().universeEmpty"
@@ -157,3 +167,6 @@
   </main>
 }
 <app-creature-dialog #creatureDialog (added)="addCreature($event)" />
+@if (campaign.value(); as campaign) {
+  <app-search [campaign]="campaign" />
+}

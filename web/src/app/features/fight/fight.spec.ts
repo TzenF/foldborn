@@ -51,6 +51,8 @@ describe('FightPage', () => {
     saveMap: vi.fn<Api['saveMap']>(),
     makeBackup: vi.fn(),
     addNote: vi.fn<Api['addNote']>(),
+    addLoot: vi.fn<Api['addLoot']>(),
+    writeStateText: vi.fn<Api['writeStateText']>(),
     ...fakeInvitations(),
   };
 
@@ -312,6 +314,132 @@ describe('FightPage', () => {
       expect((await saved()).state.pawns[0]!.states).toEqual([]);
     });
 
+    /** Gives a state to the pawn that was chosen. */
+    function give(page: Awaited<ReturnType<typeof fight>>, name: string) {
+      page.click('add-state');
+      byId<HTMLInputElement>(page.root, 'state-name').value = name;
+      page.click('give-state');
+    }
+
+    /** Lets the pawn that was chosen keep a spell going. */
+    function cast(page: Awaited<ReturnType<typeof fight>>, name: string) {
+      page.click('cast');
+      byId<HTMLInputElement>(page.root, 'spell-name').value = name;
+      page.click('keep-spell');
+    }
+
+    it('says what a state changes, and nothing until it is asked', async () => {
+      const page = await fight();
+      page.pick(1, 1);
+      give(page, 'Prone');
+      expect(page.has('effect')).toBe(false);
+      page.click('explain-state');
+      expect(page.read('effect')).toContain('Standing up costs half their movement');
+      expect(page.read('effect')).toContain('Against Brann: advantage from one cell away');
+      expect(page.has('own-effect')).toBe(false);
+      page.click('explain-state');
+      expect(page.has('effect')).toBe(false);
+    });
+
+    it('remembers for the whole campaign what an invented state changes', async () => {
+      const page = await fight();
+      page.pick(1, 1);
+      give(page, 'Frozen');
+      page.click('explain-state');
+      api.writeStateText.mockRejectedValueOnce(new Error('No connection'));
+      page.write('own-effect', 'Cannot run.');
+      page.click('keep-effect');
+      await settle(page.fixture);
+      expect(page.root.querySelector('app-state-effect .error')).toBeTruthy();
+      api.writeStateText.mockResolvedValueOnce({ stateTexts: { frozen: 'Cannot run.' } });
+      page.click('keep-effect');
+      await settle(page.fixture);
+      expect(api.writeStateText).toHaveBeenLastCalledWith('mill', 'Frozen', 'Cannot run.');
+      page.pick(3, 1);
+      give(page, 'frozen');
+      page.click('explain-state');
+      expect(page.read('effect')).toContain('Cannot run.');
+    });
+
+    it('leaves no gold cell to a pawn that is held, unless some are given back', async () => {
+      const page = await fight();
+      const cells = () => page.root.querySelectorAll('[data-testid="zone"]').length;
+      page.pick(1, 1);
+      give(page, 'Grappled');
+      page.click('close');
+      expect(page.read('left')).toBe('0 ft left to move, or 0 cells');
+      expect(page.read('held')).toContain('Grappled: no movement');
+      expect(cells()).toBe(0);
+      page.root.querySelector<HTMLElement>('app-stepper button:last-child')!.click();
+      page.fixture.detectChanges();
+      expect(page.read('left')).toBe('5 ft left to move, or 1 cell');
+      page.pick(1, 1);
+      page.click('remove-state');
+      page.click('close');
+      expect(page.read('left')).toBe('30 ft left to move, or 6 cells');
+      expect(page.has('held')).toBe(false);
+    });
+
+    it('asks for the roll that keeps a spell, then ends it when the roll is missed', async () => {
+      const page = await fight();
+      page.pick(1, 1);
+      cast(page, 'Fog Cloud');
+      expect(page.read('spell')).toBe('Fog Cloud');
+      expect(page.has('spell-roll')).toBe(false);
+      page.write('points', '30');
+      page.click('hurt');
+      expect(page.read('spell-roll')).toContain('Does Brann keep their spell?');
+      expect(page.read('spell-roll')).toContain('just took 30 points of damage');
+      expect(page.read('reach')).toBe('15');
+      expect(page.read('spell-roll')).toContain('not on their sheet');
+      page.click('missed');
+      expect(page.has('spell-roll')).toBe(false);
+      expect((await page.saved()).state.pawns[0]).toMatchObject({ spell: '', blows: [] });
+      expect(page.has('notices')).toBe(false);
+      page.click('undo');
+      expect(page.read('reach')).toBe('15');
+      page.click('passed');
+      expect(page.read('spell')).toBe('Fog Cloud');
+      page.click('undo');
+      page.click('undo');
+      expect(page.has('spell-roll')).toBe(false);
+      expect((await page.saved()).heroes).toMatchObject([{ hp: 41 }]);
+    });
+
+    it('reminds of one roll for each caster hurt by the same blow', async () => {
+      const page = await fight();
+      page.pick(1, 1);
+      cast(page, 'Fog Cloud');
+      page.pick(3, 1);
+      cast(page, 'Web');
+      page.pick(1, 1, true);
+      page.write('total', '5');
+      page.click('hurt-all');
+      expect(page.read('spell-roll')).toContain('Fog Cloud');
+      expect(page.read('more-rolls')).toBe('One more roll after this one.');
+      page.click('passed');
+      expect(page.read('spell-roll')).toContain('Web');
+      expect(page.has('more-rolls')).toBe(false);
+      page.press('v');
+      expect(page.root.querySelector('.unread')).toBeTruthy();
+      expect(page.root.textContent).not.toContain('Web');
+    });
+
+    it('says that a spell ends when its caster falls or can no longer act', async () => {
+      const page = await fight();
+      page.pick(1, 1);
+      cast(page, 'Fog Cloud');
+      give(page, 'Stunned');
+      expect(page.read('notices')).toContain('Brann loses their concentration: “Fog Cloud” ends.');
+      expect(page.has('spell')).toBe(false);
+      page.pick(3, 1);
+      cast(page, 'Web');
+      page.write('points', '13');
+      page.click('hurt');
+      expect(page.read('notices')).toContain('Skeleton 1 loses their concentration');
+      expect(page.has('spell-roll')).toBe(false);
+    });
+
     it('hides a pawn, gives it another word, and takes a defeated one out', async () => {
       const { pick, click, write, saved } = await fight();
       pick(3, 1);
@@ -371,6 +499,21 @@ describe('FightPage', () => {
     });
   });
 
+  it('is searched by the game master alone, and Escape changes nothing to the fight', async () => {
+    const { root, click, write, has, pick, read } = await fight();
+    pick(1, 1);
+    click('close');
+    click('open-search');
+    write('typed', 'skeleton');
+    expect(read('reading')).toContain('Three skeletons sleep.');
+    byId(root, 'typed').dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }));
+    expect(has('active')).toBe(true);
+    click('close-search');
+    click('view-players');
+    expect(has('open-search')).toBe(false);
+    expect(has('search')).toBe(false);
+  });
+
   describe('at the end', () => {
     it('puts the map back, keeps the hit points of the players, and makes a copy', async () => {
       const { pick, write, click, saved, read, drag, press } = await fight();
@@ -389,6 +532,16 @@ describe('FightPage', () => {
       expect(read('hero')).toContain('31');
       expect(api.makeBackup).toHaveBeenCalledOnce();
       expect(read('copy')).toContain('Safety copy made');
+    });
+
+    it('notes what the group finds on the defeated', async () => {
+      const { click, write } = await fight();
+      api.addLoot.mockResolvedValue({ loot: [], purse: MILL.purse });
+      click('finish');
+      click('end');
+      write('new-loot', '3 potions');
+      click('note-loot');
+      expect(api.addLoot.mock.lastCall![1]).toMatchObject({ name: '3 potions', hides: '' });
     });
 
     it('says when the copy failed, and tries again', async () => {

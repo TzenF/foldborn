@@ -1,0 +1,134 @@
+@if (campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (campaign.value(); as campaign) {
+  <header class="banner">
+    <img [src]="pictureOf(campaign)" alt="" />
+    <nav class="trail">
+      @if (map(); as mapId) {
+        <app-way-back [campaignId]="id()" [map]="mapId" [fight]="fight()" [pawn]="pawn()" />
+      }
+      <a data-testid="back" [routerLink]="['/campaigns', id()]">{{ t().loot.back }}</a>
+    </nav>
+    <h1>{{ t().loot.title }}</h1>
+    <p>{{ t().loot.help }}</p>
+  </header>
+  <main>
+    <div class="found">
+      <app-note-loot isOnPage [campaignId]="id()" (saved)="show($event)" />
+      @if (hasFailed()) {
+        <p class="error" role="alert">{{ t().loot.failed }}</p>
+      }
+      <section>
+        <h2>{{ t().loot.toGive }}</h2>
+        @for (one of waiting(); track one.id) {
+          <div class="row" data-testid="to-give" [appPlace]="'loot:' + one.id">
+            @if (corrected() === one.id) {
+              <form (submit)="keep($event, one, name.value, hides.value)">
+                <label class="field">
+                  {{ t().loot.item }}
+                  <input
+                    #name
+                    type="text"
+                    required
+                    autocomplete="off"
+                    data-testid="name"
+                    [maxLength]="limits.name"
+                    [value]="one.name"
+                  />
+                </label>
+                <label class="field">
+                  {{ t().loot.hides }}
+                  <input
+                    #hides
+                    type="text"
+                    autocomplete="off"
+                    data-testid="hides"
+                    [maxLength]="limits.hides"
+                    [value]="one.hides"
+                  />
+                </label>
+                <div class="ways">
+                  <button type="submit" class="button" data-testid="keep">
+                    {{ t().loot.keep }}
+                  </button>
+                  <button type="button" class="link" (click)="corrected.set(null)">
+                    {{ t().loot.cancel }}
+                  </button>
+                  <button type="button" class="link" data-testid="remove" (click)="remove(one)">
+                    {{ t().loot.remove }}
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <div class="what">
+                <strong>{{ one.name }}</strong>
+                @if (one.hides) {
+                  <span class="secret">{{ t().loot.forYou(one.hides) }}</span>
+                }
+                @if (chapterOf(one); as chapter) {
+                  <span class="soft">{{ t().loot.foundIn(chapter) }}</span>
+                }
+              </div>
+              <button
+                type="button"
+                class="link"
+                data-testid="correct"
+                [attr.aria-label]="t().loot.correctItem(one.name)"
+                (click)="corrected.set(one.id)"
+              >
+                {{ t().loot.correct }}
+              </button>
+              @if (heroes().length) {
+                <div class="heroes">
+                  <span class="soft">{{ t().loot.giveTo }}</span>
+                  @for (hero of heroes(); track hero.id) {
+                    <button
+                      type="button"
+                      data-testid="give"
+                      [attr.aria-label]="t().loot.give(one.name, hero.name)"
+                      [title]="hero.name"
+                      (click)="give(one, hero.id)"
+                    >
+                      <app-creature-token [look]="hero" />
+                    </button>
+                  }
+                </div>
+              }
+            }
+          </div>
+        } @empty {
+          <p class="soft">{{ t().loot.empty }}</p>
+        }
+        @if (!heroes().length) {
+          <p class="soft">{{ t().loot.noHero }}</p>
+        }
+      </section>
+      @if (given().length) {
+        <section>
+          <h2>{{ t().loot.given }}</h2>
+          @for (one of given(); track one.loot.id) {
+            <div class="given" data-testid="given" [appPlace]="'loot:' + one.loot.id">
+              <app-creature-token [look]="one.hero" />
+              <p>
+                <a [routerLink]="['/campaigns', id(), 'heroes', one.hero.id]">{{
+                  one.hero.name
+                }}</a>
+                {{ t().loot.carries }}&ngsp;<strong>{{ one.loot.name }}</strong>
+              </p>
+              <button
+                type="button"
+                class="link"
+                data-testid="take-back"
+                [attr.aria-label]="t().loot.takeBackItem(one.loot.name, one.hero.name)"
+                (click)="give(one.loot, null)"
+              >
+                {{ t().loot.takeBack }}
+              </button>
+            </div>
+          }
+        </section>
+      }
+    </div>
+    <app-purse [campaignId]="id()" [purse]="campaign.purse" [heroes]="heroes()" [act]="act" />
+  </main>
+}

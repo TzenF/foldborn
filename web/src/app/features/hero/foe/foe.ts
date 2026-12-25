@@ -6,6 +6,7 @@ import { NUMBERS } from '@rules/sheet';
 import { Api } from '../../../core/api';
 import { CreatureToken } from '../../../shared/creature-token';
 import { NumberField, TextField } from '../../../shared/fields';
+import { Place } from '../../../shared/place';
 import { Problem } from '../../../shared/problem';
 import { SaveStatusLine } from '../../../shared/save-status';
 import { pictureOf } from '../../../shared/worlds';
@@ -27,6 +28,7 @@ import { Attacks } from '../sheet/attacks';
     Corrected,
     CreatureToken,
     NumberField,
+    Place,
     Problem,
     SaveStatusLine,
     TextField,

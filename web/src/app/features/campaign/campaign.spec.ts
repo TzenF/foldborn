@@ -10,10 +10,10 @@ describe('CampaignPage', () => {
   const api = { campaign: vi.fn(), saveCampaign: vi.fn() };
 
   /** Opens the page of the campaign. */
-  async function open(creatures = MILL.creatures, maps = MILL.maps) {
+  async function open(creatures = MILL.creatures, maps = MILL.maps, loot = MILL.loot) {
     supportDialogs();
     localStorage.setItem('foldborn-language', 'en');
-    api.campaign.mockResolvedValue({ ...MILL, creatures, maps });
+    api.campaign.mockResolvedValue({ ...MILL, creatures, maps, loot });
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: Api, useValue: api }],
     });
@@ -47,6 +47,16 @@ describe('CampaignPage', () => {
     expect(chapter.textContent).toContain('The stairs are wet.');
     expect(chapter.getAttribute('href')).toBe('/chapters/below');
     expect(byId(root, 'story').textContent).toContain('Open the story');
+  });
+
+  it('leads to the loot of the group, and says how much waits there', async () => {
+    const loot = [
+      { id: 'a', name: 'Ring', hides: '', chapterId: null, heroId: null },
+      { id: 'b', name: 'Axe', hides: '', chapterId: null, heroId: 'brann' },
+    ];
+    const { root } = await open(MILL.creatures, MILL.maps, loot);
+    expect(byId(root, 'loot').getAttribute('href')).toBe('/loot');
+    expect(byId(root, 'loot').parentElement!.textContent).toContain('1 item to give');
   });
 
   it('leads to the sheet of an enemy', async () => {

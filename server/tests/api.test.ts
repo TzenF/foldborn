@@ -175,6 +175,170 @@ describe('campaigns', () => {
   });
 });
 
+describe('someone met on the way', () => {
+  const CHAPTER = '44444444-4444-4444-8444-444444444444';
+  const WENNA = {
+    side: 'other',
+    name: ' Wenna ',
+    figure: 'monk',
+    imageId: null,
+    sheet: { ...EMPTY_SHEET, personality: 'Sells ropes.' },
+  };
+
+  /** Creates a campaign with an empty chapter. */
+  async function story() {
+    const { id } = await campaign();
+    const chapters = [{ ...EMPTY_CHAPTER, id: CHAPTER, name: 'The harbour' }];
+    await call('POST', `/campaigns/${id}/chapters`, { chapters });
+    return id;
+  }
+
+  it('joins the campaign and the chapter being played, and an old window cannot send them away', async () => {
+    const id = await story();
+    const { status, json } = await call('POST', `/chapters/${CHAPTER}/creatures`, WENNA);
+    expect(status).toBe(200);
+    expect(json).toMatchObject({ version: 2, creature: { name: 'Wenna', side: 'other' } });
+    const read = (await call('GET', `/campaigns/${id}`)).json;
+    expect(read.chapters[0]).toMatchObject({ version: 2, creatureIds: [json.creature.id] });
+    expect(read.creatures.at(-1).sheet.personality).toBe('Sells ropes.');
+    const { id: _, ...content } = { ...EMPTY_CHAPTER, id: CHAPTER, name: 'Old' };
+    expect((await call('PUT', `/chapters/${CHAPTER}`, { version: 1, ...content })).status).toBe(
+      409,
+    );
+  });
+
+  it('joins nothing when the chapter is in the trash', async () => {
+    const id = await story();
+    await call('DELETE', `/chapters/${CHAPTER}`);
+    expect((await call('POST', `/chapters/${CHAPTER}/creatures`, WENNA)).status).toBe(404);
+    expect((await call('GET', `/campaigns/${id}`)).json.creatures).toHaveLength(1);
+  });
+
+  it('takes a name from the lists of the campaign, never the one of someone in the trash', async () => {
+    const { id, skeleton } = await campaign();
+    expect((await call('GET', `/campaigns/${id}`)).json.names).toEqual({
+      lists: [],
+      own: [],
+      thrown: [],
+    });
+    await call('DELETE', `/creatures/${skeleton.id}`);
+    const choice = { lists: ['north', 'mist'], own: ['Vex'] };
+    const { json } = await call('PUT', `/campaigns/${id}/names`, choice);
+    expect(json).toEqual({ names: { ...choice, thrown: ['Skeleton'] } });
+    expect((await call('GET', `/campaigns/${id}`)).json.names).toEqual(json.names);
+    const wrong = { lists: ['elves'], own: [] };
+    expect((await call('PUT', `/campaigns/${id}/names`, wrong)).status).toBe(400);
+  });
+});
+
+describe('what the group found', () => {
+  const COINS = { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
+  const RING = { name: ' Ring of the captain ', hides: ' It calls the drowned. ', chapterId: null };
+
+  /** Reads the sheet of a character. */
+  async function sheetOf(campaignId: string, id: string) {
+    const { json } = await call('GET', `/campaigns/${campaignId}`);
+    return json.creatures.find((creature: Creature) => creature.id === id) as Creature;
+  }
+
+  it('is noted, corrected and forgotten', async () => {
+    const { id } = await campaign();
+    const { json } = await call('POST', `/campaigns/${id}/loot`, RING);
+    const [ring] = json.loot;
+    expect(ring).toMatchObject({
+      name: 'Ring of the captain',
+      hides: 'It calls the drowned.',
+      heroId: null,
+    });
+    const written = await call('PUT', `/loot/${ring.id}`, { name: 'Ring', hides: '' });
+    expect(written.json.loot).toEqual([{ ...ring, name: 'Ring', hides: '' }]);
+    expect((await call('GET', `/campaigns/${id}`)).json.loot).toEqual(written.json.loot);
+    expect((await call('DELETE', `/loot/${ring.id}`)).json.loot).toEqual([]);
+    expect((await call('DELETE', `/loot/${ring.id}`)).status).toBe(404);
+    expect((await call('POST', `/campaigns/${id}/loot`, { ...RING, name: ' ' })).status).toBe(400);
+  });
+
+  it('goes on the sheet of a character, and comes back', async () => {
+    const { id, skeleton } = await campaign();
+    const wren = await hero(id);
+    const oda = await hero(id, 'Oda');
+    const [ring] = (await call('POST', `/campaigns/${id}/loot`, RING)).json.loot;
+    const given = await call('PUT', `/loot/${ring.id}/hero`, { heroId: wren.id });
+    expect(given.json.loot[0].heroId).toBe(wren.id);
+    const after = await sheetOf(id, wren.id);
+    expect(after.version).toBe(2);
+    expect(after.sheet.items).toMatchObject([
+      { name: 'Ring of the captain', hides: 'It calls the drowned.', quantity: 1 },
+    ]);
+    // An old window cannot erase it, and it cannot be corrected or forgotten here while someone has it.
+    const old = changed(wren, {});
+    expect((await call('PUT', `/creatures/${wren.id}`, old)).status).toBe(409);
+    expect((await call('DELETE', `/loot/${ring.id}`)).status).toBe(404);
+
+    await call('PUT', `/loot/${ring.id}/hero`, { heroId: oda.id });
+    expect((await sheetOf(id, wren.id)).sheet.items).toEqual([]);
+    expect((await sheetOf(id, oda.id)).sheet.items).toHaveLength(1);
+    const back = await call('PUT', `/loot/${ring.id}/hero`, { heroId: null });
+    expect(back.json.loot[0].heroId).toBeNull();
+    expect((await sheetOf(id, oda.id)).sheet.items).toEqual([]);
+    expect((await call('PUT', `/loot/${ring.id}/hero`, { heroId: skeleton.id })).status).toBe(404);
+  });
+
+  it('never goes to someone of another campaign', async () => {
+    const { id } = await campaign();
+    const stranger = await hero((await campaign('Elsewhere')).id);
+    const [ring] = (await call('POST', `/campaigns/${id}/loot`, RING)).json.loot;
+    expect((await call('PUT', `/loot/${ring.id}/hero`, { heroId: stranger.id })).status).toBe(404);
+  });
+
+  it('is shared when it is money, and the share can be undone', async () => {
+    const { id } = await campaign();
+    const heroes = [await hero(id, 'Brann'), await hero(id, 'Isolde'), await hero(id, 'Oda')];
+    expect((await call('POST', `/campaigns/${id}/share`)).status).toBe(400);
+    await call('POST', `/campaigns/${id}/purse`, { coins: { ...COINS, gp: 140 } });
+    const spent = await call('POST', `/campaigns/${id}/purse`, { coins: { ...COINS, gp: -10 } });
+    expect(spent.json.purse).toEqual({ coins: { ...COINS, gp: 130 }, share: null });
+
+    const shared = await call('POST', `/campaigns/${id}/share`);
+    expect(shared.json.purse).toEqual({
+      coins: { ...COINS, gp: 1 },
+      share: { coins: { ...COINS, gp: 43 }, heroIds: heroes.map((one) => one.id) },
+    });
+    for (const one of heroes) expect((await sheetOf(id, one.id)).sheet.coins.gp).toBe(43);
+
+    // Brann has already spent three coins: only forty come back.
+    const brann = await sheetOf(id, heroes[0]!.id);
+    const poorer = { ...brann.sheet, coins: { ...brann.sheet.coins, gp: 40 } };
+    await call('PUT', `/creatures/${brann.id}`, changed(brann, { sheet: poorer }));
+    const undone = await call('DELETE', `/campaigns/${id}/share`);
+    expect(undone.json.purse).toEqual({ coins: { ...COINS, gp: 127 }, share: null });
+    for (const one of heroes) expect((await sheetOf(id, one.id)).sheet.coins.gp).toBe(0);
+    expect((await call('DELETE', `/campaigns/${id}/share`)).status).toBe(404);
+  });
+});
+
+describe('what an invented state changes', () => {
+  it('is kept for the whole campaign, whatever the page of the campaign saves', async () => {
+    const { id } = await campaign();
+    const write = (name: string, text: string) =>
+      call('PUT', `/campaigns/${id}/states`, { name, text });
+    expect((await write('Gelée', ' Ne court plus. ')).json).toEqual({
+      stateTexts: { gel: 'Ne court plus.' },
+    });
+    await write('Cursed', 'Loses 1 HP per round.');
+    expect((await call('PUT', `/campaigns/${id}`, { ...NEW, version: 1 })).status).toBe(200);
+    expect((await call('GET', `/campaigns/${id}`)).json.stateTexts).toEqual({
+      gel: 'Ne court plus.',
+      cursed: 'Loses 1 HP per round.',
+    });
+    expect((await write('gelé', '')).json.stateTexts).toEqual({ cursed: 'Loses 1 HP per round.' });
+    expect((await write(' ', 'x')).status).toBe(400);
+    expect((await call('PUT', `/campaigns/${NOBODY}/states`, { name: 'a', text: '' })).status).toBe(
+      404,
+    );
+  });
+});
+
 describe('the state of a map', () => {
   it('is found again exactly as it was saved', async () => {
     const { id, map, skeleton } = await campaign();
@@ -588,6 +752,8 @@ describe('a fight', () => {
       hp: 3,
       states: [{ name: 'Poisoned', rounds: 2 }],
       word: 'furious',
+      spell: 'Fog Cloud',
+      blows: [22, 5],
     });
     const { heroes, ...ready } = poisoned;
     const { maxHp: _, ...vitals } = heroes[wren.id]!;

@@ -8,6 +8,7 @@ import {
   linkedSignal,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -52,12 +53,12 @@ import {
 } from '@rules/map-state';
 import { sizeOf } from '@rules/moves';
 import { MAP_PLACES } from '@rules/places';
-import { type Noted, withNote } from '@rules/cast';
+import { type Noted, withNote, withPerson } from '@rules/cast';
 import { type Extras, withExtras } from '@rules/clues';
-import { chaptersOn } from '@rules/story';
+import { chapterOn, chaptersOn } from '@rules/story';
 import { Api } from '../../core/api';
 import { canLeave } from '../../core/autosave';
-import { Language } from '../../core/language';
+import { Language, today } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { BoardView } from '../../shared/board-view';
 import { CreatureDialog } from '../../shared/creature-dialog';
@@ -69,6 +70,9 @@ import { SaveStatusLine } from '../../shared/save-status';
 import { Stepper } from '../../shared/stepper';
 import { cellAt } from '../../shared/cell-at';
 import { OnTable } from '../invite/on-table';
+import { NoteLoot } from '../loot/note-loot';
+import { type Added, Stranger } from '../names/stranger';
+import { CampaignSearch } from '../search/campaign-search';
 import { MapStore } from './map-store';
 import { MapTale, type TalePart } from './map-tale';
 import { Palette } from './palette';
@@ -99,16 +103,19 @@ const ARROWS: Record<string, Cell> = {
     NgTemplateOutlet,
     RouterLink,
     BoardView,
+    CampaignSearch,
     CreatureDialog,
     CreatureToken,
     ElementIcon,
     MapTale,
     MarkForm,
+    NoteLoot,
     OnTable,
     Palette,
     Problem,
     SaveStatusLine,
     Stepper,
+    Stranger,
   ],
   providers: [MapStore],
   templateUrl: './map-editor.html',
@@ -135,6 +142,14 @@ export class MapEditor {
   protected readonly tales = computed(() =>
     chaptersOn(this.mapId(), this.campaign.value()?.chapters ?? []),
   );
+  /** The chapter being played here: whoever is met joins it. */
+  protected readonly played = computed(
+    () =>
+      this.tales().find(({ id }) => id === this.chapter()) ??
+      chapterOn(this.mapId(), this.campaign.value()?.chapters ?? [], today()),
+  );
+  protected readonly stranger = viewChild(Stranger);
+  protected readonly search = viewChild(CampaignSearch);
   protected readonly reading = signal(false);
   /** What is read beside the map. */
   protected readonly part = signal<TalePart>('text');
@@ -371,6 +386,17 @@ export class MapEditor {
       campaign ? { ...campaign, creatures: [...campaign.creatures, creature] } : campaign,
     );
     this.use({ kind: 'place', creatureId: creature.id });
+  }
+
+  /** Shows someone met on the way, in their chapter too, and gets ready to place them. */
+  protected welcome({ creature, into }: Added): void {
+    this.campaign.value.update((campaign) => campaign && withPerson(campaign, creature, into));
+    this.use({ kind: 'place', creatureId: creature.id });
+  }
+
+  /** Shows something of the whole campaign as it was just saved. */
+  protected update(part: Partial<Campaign>): void {
+    this.campaign.value.update((campaign) => campaign && { ...campaign, ...part });
   }
 
   /** Starts an action on the cell under the pointer. */

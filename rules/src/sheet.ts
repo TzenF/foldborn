@@ -83,6 +83,8 @@ export interface Item extends Carried {
   readonly quantity: number | null;
   readonly weight: number | null;
   readonly magic: boolean;
+  /** What it hides, for the game master alone. */
+  readonly hides: string;
 }
 
 /** A line the reader adds for what the sheet does not foresee: oxygen, sanity, reputation… */
@@ -188,7 +190,14 @@ export const NEW_LINES = {
     description: '',
     secret: false,
   } as Spell,
-  items: { name: '', quantity: 1, weight: null, magic: false, secret: false } as Item,
+  items: {
+    name: '',
+    quantity: 1,
+    weight: null,
+    magic: false,
+    secret: false,
+    hides: '',
+  } as Item,
   extras: { name: '', value: '' } as Extra,
 };
 export type Lines = keyof typeof NEW_LINES;

@@ -79,6 +79,11 @@
       }
     </div>
     @let campaign = store.campaign.value()!;
+    <app-note-loot
+      [campaignId]="campaign.id"
+      [chapterId]="chapterId()"
+      (saved)="store.update($event)"
+    />
     <div class="actions">
       <a
         class="button button-main"

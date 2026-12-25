@@ -16,6 +16,11 @@ h2 {
     text-align: center;
   }
 }
+.line .hides {
+  grid-column: 2 / -1;
+  color: $color-error;
+  font-size: $text-sm;
+}
 .weight {
   display: flex;
   align-items: center;

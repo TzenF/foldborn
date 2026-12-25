@@ -16,6 +16,7 @@ describe('ChapterPage', () => {
     throwAway: vi.fn(),
     addNote: vi.fn<Api['addNote']>(),
     addCreature: vi.fn(),
+    addLoot: vi.fn<Api['addLoot']>(),
     addClue: vi.fn<Api['addClue']>(),
     findClue: vi.fn<Api['findClue']>(),
     addHandout: vi.fn<Api['addHandout']>(),
@@ -221,6 +222,56 @@ describe('ChapterPage', () => {
     expect(api.addCreature.mock.lastCall![1]).toMatchObject({ side: 'other', name: 'Mira' });
     expect((await saved()).creatureIds).toEqual(['mira']);
     expect(byId(root, 'portrait').textContent).toBe('Mira');
+  });
+
+  it('names someone unexpected, who joins the chapter with its next save', async () => {
+    const { fixture, root, click, saved } = await open();
+    api.addCreature.mockResolvedValue(MIRA);
+    click('open-stranger');
+    byId(root, 'stranger').querySelector<HTMLElement>('[data-testid="name"]')!.click();
+    fixture.detectChanges();
+    click('add-stranger');
+    await settle(fixture);
+    expect(api.addCreature).toHaveBeenCalledTimes(1);
+    expect((await saved()).creatureIds).toEqual(['mira']);
+  });
+
+  it('notes what they find in this chapter, and what it hides', async () => {
+    const { fixture, root, click } = await open();
+    const loot = { id: 'l', name: 'Ring', hides: '', chapterId: 'below', heroId: null };
+    api.addLoot.mockResolvedValue({ loot: [loot], purse: MILL.purse });
+    type(byId<HTMLInputElement>(root, 'new-loot'), ' Ring ');
+    fixture.detectChanges();
+    type(byId<HTMLInputElement>(root, 'new-hides'), 'Cursed');
+    click('note-loot');
+    await settle(fixture);
+    expect(api.addLoot).toHaveBeenCalledWith('mill', {
+      name: 'Ring',
+      hides: 'Cursed',
+      chapterId: 'below',
+    });
+    expect(byId(root, 'noted').textContent).toContain('“Ring” is in the loot of the group.');
+  });
+
+  it('finds what was just written, before it is even saved', async () => {
+    const { fixture, root, click } = await open();
+    type(byId<HTMLTextAreaElement>(root, 'text'), 'A lantern burns.');
+    fixture.detectChanges();
+    click('open-search');
+    type(byId<HTMLInputElement>(root, 'typed'), 'lanterns');
+    fixture.detectChanges();
+    expect(byId(root, 'reading').textContent).toContain('A lantern burns.');
+  });
+
+  it('leads back to the fight that the reader left to look something up', async () => {
+    const { fixture, root } = await open();
+    expect(root.querySelector('[data-testid="way-back"]')).toBeNull();
+    fixture.componentRef.setInput('map', 'crypt');
+    fixture.componentRef.setInput('fight', '1');
+    fixture.componentRef.setInput('pawn', 'p1');
+    fixture.detectChanges();
+    const back = byId<HTMLAnchorElement>(root, 'way-back');
+    expect(back.getAttribute('href')).toBe('/campaigns/mill/maps/crypt/fight?pawn=p1');
   });
 
   it('leads to a new map, drawn for this chapter', async () => {

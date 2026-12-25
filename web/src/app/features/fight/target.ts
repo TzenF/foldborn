@@ -20,11 +20,13 @@ import { CreatureToken } from '../../shared/creature-token';
 import { NumberField, TextField } from '../../shared/fields';
 import { Pips } from '../../shared/pips';
 import { FightStore } from './fight-store';
+import { SpellKept } from './spell-kept';
+import { StateEffect } from './state-effect';
 
 /** What the game master can do to one pawn: hurt it, heal it, give it a state, hide it. */
 @Component({
   selector: 'app-fight-target',
-  imports: [RouterLink, CreatureToken, NumberField, Pips, TextField],
+  imports: [RouterLink, CreatureToken, NumberField, Pips, SpellKept, StateEffect, TextField],
   templateUrl: './target.html',
   styleUrl: './target.scss',
 })
@@ -47,6 +49,11 @@ export class Target {
     computation: () => null,
   });
   protected readonly isAdding = linkedSignal({ source: this.pawnId, computation: () => false });
+  /** The state whose effect is being read. */
+  protected readonly explained = linkedSignal<string, string | null>({
+    source: this.pawnId,
+    computation: () => null,
+  });
   protected readonly rounds = signal<number | null>(null);
   protected readonly creature = computed(() => this.store.creatureOf(this.pawn()));
   protected readonly isOut = computed(() => isOut(this.pawn()));

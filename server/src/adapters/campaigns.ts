@@ -1,13 +1,21 @@
 import type pg from 'pg';
 import type { Campaign, CampaignContent, CampaignSummary } from '../../../rules/src/campaign.ts';
+import { type StateTexts, plainState } from '../../../rules/src/conditions.ts';
+import type { NameChoice, Names } from '../../../rules/src/names.ts';
 import type { World } from '../../../rules/src/worlds.ts';
 import { listChapters } from './chapters.ts';
 import { listCreatures } from './creatures.ts';
+import { readTreasure } from './loot.ts';
 import { listMaps } from './maps.ts';
 import { type SaveResult, replace } from './saved.ts';
 
 const COLUMNS = `c.id, c.name, c.universe, c.world, c.image_id AS "imageId", c.use_image AS "useImage", c.ready,
   c.updated_at AS "updatedAt"`;
+
+/** Where the names of a campaign `c` come from, with those of the people in its trash. */
+const NAMES = `json_build_object('lists', c.name_lists, 'own', c.own_names, 'thrown',
+  coalesce((SELECT json_agg(r.name) FROM creatures r
+             WHERE r.campaign_id = c.id AND r.deleted_at IS NOT NULL), '[]'))`;
 
 /** Lists every campaign, the latest played first. */
 export async function listCampaigns(pool: pg.Pool): Promise<CampaignSummary[]> {
@@ -35,19 +43,21 @@ export async function addCampaign(
   return rows[0]!;
 }
 
-/** Reads a campaign with its maps, its creatures and its chapters. */
+/** Reads a campaign with its maps, its creatures, its chapters and its treasure. */
 export async function findCampaign(pool: pg.Pool, id: string): Promise<Campaign | undefined> {
-  const [campaigns, maps, creatures, chapters] = await Promise.all([
+  const [campaigns, maps, creatures, chapters, treasure] = await Promise.all([
     pool.query(
-      `SELECT ${COLUMNS}, c.version FROM campaigns c WHERE c.id = $1 AND c.deleted_at IS NULL`,
+      `SELECT ${COLUMNS}, c.version, c.state_texts AS "stateTexts", ${NAMES} AS names
+         FROM campaigns c WHERE c.id = $1 AND c.deleted_at IS NULL`,
       [id],
     ),
     listMaps(pool, id),
     listCreatures(pool, id),
     listChapters(pool, id),
+    readTreasure(pool, id),
   ]);
   const campaign = campaigns.rows[0];
-  return campaign && { ...campaign, maps, creatures, chapters };
+  return campaign && { ...campaign, maps, creatures, chapters, ...treasure };
 }
 
 /** Finds the landscape of a campaign, which gives its colours. */
@@ -73,4 +83,35 @@ export async function saveCampaign(
       [id, name, universe, world, imageId, useImage, ready],
     );
   });
+}
+
+/** Remembers what an invented state changes, or forgets it when the text is empty; answers all of them. */
+export async function writeStateText(
+  pool: pg.Pool,
+  id: string,
+  name: string,
+  text: string,
+): Promise<{ stateTexts: StateTexts } | undefined> {
+  const { rows } = await pool.query<{ stateTexts: StateTexts }>(
+    `UPDATE campaigns SET updated_at = now(),
+            state_texts = CASE WHEN $3 = '' THEN state_texts - $2
+                               ELSE state_texts || jsonb_build_object($2::text, $3::text) END
+      WHERE id = $1 AND deleted_at IS NULL RETURNING state_texts AS "stateTexts"`,
+    [id, plainState(name), text],
+  );
+  return rows[0];
+}
+
+/** Chooses where the names of a campaign come from. */
+export async function chooseNames(
+  pool: pg.Pool,
+  id: string,
+  { lists, own }: NameChoice,
+): Promise<{ names: Names } | undefined> {
+  const { rows } = await pool.query<{ names: Names }>(
+    `UPDATE campaigns c SET updated_at = now(), name_lists = $2, own_names = $3
+      WHERE c.id = $1 AND c.deleted_at IS NULL RETURNING ${NAMES} AS names`,
+    [id, lists, own],
+  );
+  return rows[0];
 }

@@ -3,7 +3,16 @@ import { COLORS, FIGURES, MAX_NAME, MAX_TEXT, MAX_WORDS, SIDES } from '../../rul
 import { MAX_CLUE } from '../../rules/src/clues.ts';
 import { MAX_LETTER } from '../../rules/src/handouts.ts';
 import { MAX_NOTE } from '../../rules/src/cast.ts';
-import { MAX_NUMBER, MAX_ROUNDS, MAX_SIZE, MAX_STATES } from '../../rules/src/map-state.ts';
+import { MAX_EFFECT } from '../../rules/src/conditions.ts';
+import { MAX_HIDES } from '../../rules/src/loot.ts';
+import {
+  MAX_BLOWS,
+  MAX_NUMBER,
+  MAX_ROUNDS,
+  MAX_SIZE,
+  MAX_STATES,
+} from '../../rules/src/map-state.ts';
+import { MAX_OWN_NAMES, NAME_LISTS } from '../../rules/src/names.ts';
 import { MAP_PLACE_NAMES } from '../../rules/src/places.ts';
 import {
   ABILITIES,
@@ -35,6 +44,8 @@ type Shape = Record<string, object>;
 
 const NAME = { type: 'string', maxLength: MAX_NAME, pattern: '\\S' };
 const SHORT = { type: 'string', maxLength: MAX_WORDS };
+const SHORT_SECRET = { type: 'string', maxLength: MAX_HIDES };
+const SHORT_NAME = { ...SHORT, pattern: '\\S' };
 const TEXT = { type: 'string', maxLength: MAX_TEXT };
 const UUID = { type: 'string', format: 'uuid' };
 const NO_UUID = { type: ['string', 'null'], format: 'uuid' };
@@ -115,6 +126,7 @@ const SHEET = object({
     weight: { type: ['number', 'null'], minimum: 0, maximum: MAX_QUANTITY },
     magic: YES_NO,
     secret: YES_NO,
+    hides: SHORT_SECRET,
   }),
   coins: object(each(COINS, maybe(MAX_COINS))),
   extras: lines({ name: SHORT, value: SHORT }),
@@ -167,6 +179,8 @@ const SETTING: Shape = {
       hp: maybe(NUMBERS.hp[1]),
       states: lines({ name: NAME, rounds: maybe(MAX_ROUNDS, 1) }, MAX_STATES),
       word: SHORT,
+      spell: SHORT,
+      blows: { type: 'array', maxItems: MAX_BLOWS, items: whole(1, NUMBERS.hp[1]) },
     },
     MAX_SIDE * MAX_SIDE,
   ),
@@ -179,7 +193,12 @@ const FIGHT = object({
   round: whole(1, 99_999),
   active: UUID,
   order: lines(
-    { pawnId: UUID, initiative: whole(-MAX_BONUS, 999), cells: maybe(MAX_SIDE) },
+    {
+      pawnId: UUID,
+      initiative: whole(-MAX_BONUS, 999),
+      cells: maybe(MAX_SIDE),
+      freed: maybe(MAX_SIDE),
+    },
     MAX_SIDE * MAX_SIDE,
   ),
   moved: whole(0, 999),
@@ -194,7 +213,10 @@ export const BY_KIND = object({
 });
 export const FILE_NAME = object({ name: { type: 'string', minLength: 1, maxLength: MAX_WORDS } });
 
+const FOUND: Shape = { name: SHORT_NAME, hides: SHORT_SECRET };
+
 export const NEW = {
+  loot: object({ ...FOUND, chapterId: NO_UUID }),
   note: object({
     day: { type: 'string', minLength: 1, maxLength: 40, pattern: '^[^\\n]+$' },
     text: { type: 'string', maxLength: MAX_NOTE, pattern: '\\S' },
@@ -233,6 +255,14 @@ export const CHANGED = {
     pdfId: NO_UUID,
     sheet: SHEET,
   }),
+  loot: object(FOUND),
+  carrier: object({ heroId: NO_UUID }),
+  purse: object({ coins: object(each(COINS, whole(-MAX_COINS, MAX_COINS))) }),
+  names: object({
+    lists: { type: 'array', uniqueItems: true, items: { enum: NAME_LISTS } },
+    own: { type: 'array', maxItems: MAX_OWN_NAMES, items: NAME },
+  }),
+  stateText: object({ name: NAME, text: { type: 'string', maxLength: MAX_EFFECT } }),
   clue: object({ found: YES_NO, foundIn: NO_UUID }),
   handout: object({ name: NAME, text: LETTER }),
   showing: object({ handoutId: UUID }),

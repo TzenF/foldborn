@@ -113,7 +113,15 @@
   </div>
   @for (state of one.states; track state.name) {
     <div class="row state" data-testid="state">
-      <strong>{{ state.name }}</strong>
+      <button
+        type="button"
+        class="link name"
+        data-testid="explain-state"
+        [attr.aria-expanded]="explained() === state.name"
+        (click)="explained.set(explained() === state.name ? null : state.name)"
+      >
+        {{ state.name }}
+      </button>
       <span class="soft">{{
         state.rounds === null ? '' : t().fight.roundsLeft(state.rounds)
       }}</span>
@@ -126,6 +134,9 @@
         {{ t().fight.removeState }}
       </button>
     </div>
+    @if (explained() === state.name) {
+      <app-state-effect [state]="state.name" [who]="store.nameOf(one)" />
+    }
   }
   @if (isAdding()) {
     <form class="adding" (submit)="addState($event, name.value)">
@@ -160,6 +171,7 @@
       <button type="button" class="button" (click)="isAdding.set(false)">{{ t().cancel }}</button>
     </form>
   }
+  <app-spell-kept [pawn]="one" />
 }
 <div class="pair">
   <button type="button" class="button" data-testid="hide" (click)="set({ hidden: !one.hidden })">

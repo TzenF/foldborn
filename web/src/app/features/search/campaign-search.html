@@ -1,0 +1,101 @@
+<dialog
+  #dialog
+  data-testid="search"
+  [class.secret]="isFight()"
+  [attr.aria-label]="t().search.openWhole"
+  (keydown)="$event.stopPropagation()"
+  (close)="isOpen.set(false)"
+>
+  @if (isOpen()) {
+    <div class="top">
+      <input
+        #field
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        data-testid="typed"
+        [attr.aria-label]="t().search.field"
+        [placeholder]="t().search.field"
+        [value]="typed()"
+        (input)="typed.set($any($event.target).value)"
+        (keydown)="press($event)"
+      />
+      <button type="button" class="button" data-testid="close-search" (click)="close()">
+        {{ t().search.close }}
+      </button>
+    </div>
+    @if (groups().length) {
+      <div class="columns">
+        <nav [attr.aria-label]="t().search.results">
+          @for (group of groups(); track group.name) {
+            <section>
+              <h3>{{ t().search.groups[group.name] }}</h3>
+              @for (answer of group.answers; track answer) {
+                <button
+                  type="button"
+                  data-testid="answer"
+                  [attr.aria-current]="answer === chosen()"
+                  (click)="chosen.set(answer)"
+                >
+                  <strong>
+                    @if (answer.entry.title) {
+                      <app-marked [text]="answer.entry.title" [spans]="answer.title" />
+                    } @else {
+                      {{ t().search.untitled }}
+                    }
+                  </strong>
+                  <span>
+                    @if (partOf(answer); as part) {
+                      <app-marked isShort [text]="part.text" [spans]="part.spans" />
+                    } @else {
+                      {{ whereIs(answer.entry) }}
+                    }
+                  </span>
+                </button>
+              }
+              @if (group.more) {
+                <p class="soft">{{ t().search.more(group.more) }}</p>
+              }
+            </section>
+          }
+        </nav>
+        @if (chosen(); as answer) {
+          <article #reading data-testid="reading">
+            <p class="soft">{{ whereIs(answer.entry) }}</p>
+            <h2>
+              @if (answer.entry.title) {
+                <app-marked [text]="answer.entry.title" [spans]="answer.title" />
+              } @else {
+                {{ t().search.untitled }}
+              }
+            </h2>
+            @if (pictureOf(answer.entry); as id) {
+              <img [src]="fileUrl(id)" alt="" />
+            }
+            @for (part of answer.parts; track $index) {
+              <section>
+                @if (nameOf(part.kind); as name) {
+                  <h3>{{ name }}</h3>
+                }
+                <p class="text"><app-marked [text]="part.text" [spans]="part.spans" /></p>
+              </section>
+            }
+            @if (!answer.parts.length && openingOf(answer.entry); as opening) {
+              <p class="text">{{ opening }}</p>
+            }
+            <button type="button" class="button button-main" data-testid="go" (click)="go(answer)">
+              {{ t().search.go[answer.entry.kind] }}
+            </button>
+          </article>
+        }
+      </div>
+    } @else if (typed().trim()) {
+      <div class="nothing" role="status" data-testid="nothing">
+        <p>{{ t().search.none(typed().trim()) }}</p>
+        <p class="soft">{{ t().search.noneHelp }}</p>
+      </div>
+    } @else {
+      <p class="nothing soft">{{ t().search.help }}</p>
+    }
+  }
+</dialog>

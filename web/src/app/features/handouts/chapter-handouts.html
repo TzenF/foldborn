@@ -5,6 +5,7 @@
       type="button"
       class="tile"
       data-testid="handout"
+      [appPlace]="'handout:' + handout.id"
       [class.shown]="handout.id === shownId()"
       (click)="open(handout)"
     >

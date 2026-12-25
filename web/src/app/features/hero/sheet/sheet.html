@@ -107,8 +107,8 @@
   <main>
     <app-skills />
     <div class="column">
-      <app-attacks />
-      <section>
+      <app-attacks appPlace="sheet:attack" />
+      <section appPlace="sheet:spell">
         <div class="line">
           <h2>{{ t().sheet.spells }}</h2>
           <a class="button" routerLink="spells" queryParamsHandling="preserve" data-testid="spells">
@@ -122,7 +122,7 @@
       <section>
         <h2>{{ t().sheet.capacities }}</h2>
         @for (part of capacities; track part) {
-          <label>
+          <label [appPlace]="'sheet:' + part">
             <strong>{{ t().sheet.parts[part] }}</strong>
             <textarea
               class="quiet"
@@ -134,10 +134,10 @@
           </label>
         }
       </section>
-      <app-equipment />
+      <app-equipment appPlace="sheet:item" />
     </div>
     <div class="column">
-      <section class="secret">
+      <section class="secret" appPlace="sheet:notes">
         <h2 id="notes-title">{{ t().sheet.parts.notes }}</h2>
         <textarea
           class="quiet"
@@ -148,7 +148,7 @@
           (appTextChange)="store.set({ notes: $event })"
         ></textarea>
       </section>
-      <app-extras />
+      <app-extras appPlace="sheet:extra" />
       <section>
         <h2>{{ t().sheet.received }}</h2>
         @if (hero.pdfName; as name) {
@@ -169,7 +169,7 @@
       <section>
         <h2>{{ t().sheet.storyTitle }}</h2>
         @for (part of story; track part) {
-          <label>
+          <label [appPlace]="'sheet:' + part">
             <strong>{{ t().sheet.parts[part] }}</strong>
             <textarea
               class="quiet"

@@ -31,6 +31,10 @@ export interface Pawn extends Cell {
   readonly states: readonly Condition[];
   /** What the players read about it, when the game master wrote it. */
   readonly word: string;
+  /** The spell it keeps going by concentrating, or nothing. */
+  readonly spell: string;
+  /** The blows taken since, each of which still asks for a roll to keep that spell. */
+  readonly blows: readonly number[];
 }
 
 /** A trap or a note that only the game master sees. */
@@ -48,6 +52,8 @@ export interface Turn {
   readonly initiative: number;
   /** How many cells it can cross, when the sheet does not say or the game master decides otherwise. */
   readonly cells: number | null;
+  /** The cells that the game master leaves it although a state holds it; null when it stays where it is. */
+  readonly freed: number | null;
 }
 
 /** Everything on a map except the fight itself. */
@@ -77,11 +83,21 @@ export interface MapState extends Setting {
 
 export const MAX_SIZE = 4;
 export const MAX_STATES = 20;
+/** How many blows can wait for their roll. */
+export const MAX_BLOWS = 20;
 export const MAX_ROUNDS = 99;
 export const MAX_NUMBER = 999;
 
 /** What a pawn has when it arrives. */
-export const NEW_PAWN = { size: 1, hidden: false, hp: null, states: [], word: '' } as const;
+export const NEW_PAWN = {
+  size: 1,
+  hidden: false,
+  hp: null,
+  states: [],
+  word: '',
+  spell: '',
+  blows: [],
+} as const;
 
 export interface NewPawn extends Partial<Pick<Pawn, 'size' | 'hidden'>> {
   readonly id: string;

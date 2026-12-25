@@ -1,13 +1,15 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { type Cell, thingAt } from '@rules/board';
 import { type Campaign, type CombatMap, type Creature, creatureOf, nameOf } from '@rules/campaign';
-import { type Noted, withNote } from '@rules/cast';
+import { type Noted, withNote, withPerson } from '@rules/cast';
 import { type Extras, withExtras } from '@rules/clues';
 import {
   type Scene,
   type Vitals,
+  lostSpells,
   movesOf,
   nextTurn,
+  owedRolls,
   pawnOf,
   sceneOf,
   vitalsOf,
@@ -20,6 +22,7 @@ import { History } from '../../core/history';
 import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { Notes } from '../../core/notes';
+import type { Added } from '../names/stranger';
 import type { TalePart } from '../map-editor/map-tale';
 
 const NO_SCENE: Scene = { ground: [], things: [], pawns: [], marks: [], fight: null, heroes: {} };
@@ -143,9 +146,18 @@ export class FightStore {
     } else if (!this.campaign.problem()) this.campaign.problem.set('notFound');
   }
 
-  /** Changes the fight with one of its rules, in one action to undo. */
-  act(change: (scene: Scene, creatures: readonly Creature[]) => Scene): void {
-    this.history.commit(change(this.scene(), this.creatures()));
+  /** The pawns that must still roll to keep their spell. */
+  readonly owed = computed(() => owedRolls(this.scene()));
+  /** Something waits to be read or answered in the view of the game master. */
+  readonly isWaiting = computed(() => this.notices().length > 0 || this.owed().length > 0);
+
+  /** Changes the fight with one of its rules, in one action to undo. Says which spells it ended, unless it was asked. */
+  act(change: (scene: Scene, creatures: readonly Creature[]) => Scene, isAsked = false): void {
+    const before = this.scene();
+    this.history.commit(change(before, this.creatures()));
+    if (isAsked) return;
+    for (const pawn of lostSpells(before, this.scene()))
+      this.warn(this.t().states.lost(this.nameOf(pawn), pawn.spell));
   }
 
   /** Goes back one action. */
@@ -244,6 +256,18 @@ export class FightStore {
   /** Shows a note that was just kept. */
   noted(note: Noted): void {
     this.campaign.value.update((campaign) => campaign && withNote(campaign, note));
+  }
+
+  /** Shows something of the whole campaign as it was just saved. */
+  update(part: Partial<Campaign>): void {
+    this.campaign.value.update((campaign) => campaign && { ...campaign, ...part });
+  }
+
+  /** Shows someone met during the fight, and who they are. */
+  welcome({ creature, into }: Added): void {
+    this.campaign.value.update((campaign) => campaign && withPerson(campaign, creature, into));
+    if (into) this.panel.set('tale');
+    else this.warn(this.t().names.added(creature.name));
   }
 
   /** Shows the clues of a chapter as they were just saved. */

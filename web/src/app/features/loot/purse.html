@@ -1,0 +1,68 @@
+<h2>{{ t().loot.purse }}</h2>
+<dl data-testid="purse">
+  @for (coin of shown(); track coin) {
+    <div>
+      <dd>{{ purse().coins[coin] }}</dd>
+      <dt>{{ t().sheet.coins[coin] }}</dt>
+    </div>
+  }
+</dl>
+@if (isOpen()) {
+  <form (submit)="$event.preventDefault(); fill(false)">
+    @for (coin of coins; track coin) {
+      <label class="field">
+        {{ t().sheet.coins[coin] }}
+        <input
+          type="text"
+          [attr.data-testid]="'amount-' + coin"
+          [limits]="limits"
+          [appNumber]="amount()[coin] || null"
+          (appNumberChange)="set(coin, $event)"
+        />
+      </label>
+    }
+    <div class="ways">
+      <button type="submit" class="button" data-testid="add-coins" [disabled]="!hasAmount()">
+        {{ t().loot.add }}
+      </button>
+      <button
+        type="button"
+        class="button"
+        data-testid="spend-coins"
+        [disabled]="!hasAmount() || !canSpend()"
+        (click)="fill(true)"
+      >
+        {{ t().loot.spend }}
+      </button>
+      <button type="button" class="link" data-testid="close-purse" (click)="toggle()">
+        {{ t().loot.cancel }}
+      </button>
+    </div>
+    @if (hasAmount() && !canSpend()) {
+      <p class="soft">{{ t().loot.tooMuch }}</p>
+    }
+  </form>
+} @else {
+  <button type="button" class="button" data-testid="change-purse" (click)="toggle()">
+    {{ t().loot.change }}
+  </button>
+  @if (heroes().length && share(); as share) {
+    <button type="button" class="button button-main" data-testid="share" (click)="shareIt(false)">
+      {{ t().loot.share(heroes().length) }}
+    </button>
+    <p class="soft" data-testid="each">
+      {{ t().loot.each(share.each) }}
+      @if (share.left) {
+        {{ t().loot.left(share.left) }}
+      }
+    </p>
+  } @else if (heroes().length && !isEmpty() && !received()) {
+    <p class="soft">{{ t().loot.tooFew }}</p>
+  }
+  @if (received(); as coins) {
+    <p role="status" data-testid="received">{{ t().loot.received(coins) }}</p>
+    <button type="button" class="link" data-testid="undo-share" (click)="shareIt(true)">
+      {{ t().loot.undoShare }}
+    </button>
+  }
+}

@@ -4,12 +4,13 @@ import { type Clue, type Extras, MAX_CLUE, leftoversOf } from '@rules/clues';
 import { Api } from '../../core/api';
 import { Language, today } from '../../core/language';
 import { Drafts } from '../../core/notes';
+import { Place } from '../../shared/place';
 import { ClueRow } from './clue-row';
 
 /** The clues of a chapter, with those the players missed before it. One click says that they found one. */
 @Component({
   selector: 'app-clue-list',
-  imports: [ClueRow],
+  imports: [ClueRow, Place],
   template: `
     <form (submit)="add($event)">
       <label class="field">
@@ -32,18 +33,33 @@ import { ClueRow } from './clue-row';
       <p class="soft">{{ t().clues.empty }}</p>
     }
     @for (clue of open(); track clue.id) {
-      <app-clue-row [clue]="clue" [act]="act" [chapterId]="chapterId()" />
+      <app-clue-row
+        [appPlace]="'clue:' + clue.id"
+        [clue]="clue"
+        [act]="act"
+        [chapterId]="chapterId()"
+      />
     }
     @for (from of leftovers(); track from.chapter.id) {
       <h3 data-testid="left">{{ t().clues.left(from.chapter.name) }}</h3>
       @for (clue of from.clues; track clue.id) {
-        <app-clue-row [clue]="clue" [act]="act" [chapterId]="chapterId()" />
+        <app-clue-row
+          [appPlace]="'clue:' + clue.id"
+          [clue]="clue"
+          [act]="act"
+          [chapterId]="chapterId()"
+        />
       }
     }
     @if (found().length) {
       <h3>{{ t().clues.found }}</h3>
       @for (clue of found(); track clue.id) {
-        <app-clue-row [clue]="clue" [act]="act" [chapterId]="chapterId()" />
+        <app-clue-row
+          [appPlace]="'clue:' + clue.id"
+          [clue]="clue"
+          [act]="act"
+          [chapterId]="chapterId()"
+        />
       }
     }
   `,

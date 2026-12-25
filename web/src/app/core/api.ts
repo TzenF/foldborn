@@ -18,7 +18,9 @@ import type { Extras } from '@rules/clues';
 import type { Handout, NewHandout, Showing } from '@rules/handouts';
 import type { Noted } from '@rules/cast';
 import type { Invitation, TableView } from '@rules/invitation';
+import type { Coins, NewLoot, Treasure } from '@rules/loot';
 import type { MapState } from '@rules/map-state';
+import type { NameChoice } from '@rules/names';
 import type { PlayersView } from '@rules/players-view';
 import type { ChapterContent, NewChapter } from '@rules/story';
 import { type Observable, firstValueFrom, timeout } from 'rxjs';
@@ -59,6 +61,70 @@ export class Api {
   /** Saves what the reader wrote about a campaign. */
   saveCampaign(id: string, version: number, content: CampaignContent): Promise<Versioned> {
     return this.put(`/api/campaigns/${id}`, { version, ...this.campaignBody(content) });
+  }
+
+  /** Remembers what an invented state changes. */
+  writeStateText(
+    campaignId: string,
+    name: string,
+    text: string,
+  ): Promise<Pick<Campaign, 'stateTexts'>> {
+    return this.put(`/api/campaigns/${campaignId}/states`, { name, text });
+  }
+
+  /** Chooses where the names of a campaign come from. */
+  chooseNames(campaignId: string, choice: NameChoice): Promise<Pick<Campaign, 'names'>> {
+    return this.put(`/api/campaigns/${campaignId}/names`, choice);
+  }
+
+  /** Adds someone to a campaign and to one of its chapters, which then has a new version. */
+  addToChapter(
+    chapterId: string,
+    creature: NewCreature,
+  ): Promise<Versioned & { creature: Creature }> {
+    return firstValueFrom(
+      this.http.post<Versioned & { creature: Creature }>(
+        `/api/chapters/${chapterId}/creatures`,
+        creature,
+      ),
+    );
+  }
+
+  /** Notes something the group found. */
+  addLoot(campaignId: string, loot: NewLoot): Promise<Treasure> {
+    return firstValueFrom(this.http.post<Treasure>(`/api/campaigns/${campaignId}/loot`, loot));
+  }
+
+  /** Corrects something the group found. */
+  writeLoot(id: string, { name, hides }: Pick<NewLoot, 'name' | 'hides'>): Promise<Treasure> {
+    return this.put(`/api/loot/${id}`, { name, hides });
+  }
+
+  /** Forgets something the group found. */
+  dropLoot(id: string): Promise<Treasure> {
+    return firstValueFrom(this.http.delete<Treasure>(`/api/loot/${id}`));
+  }
+
+  /** Puts something on the sheet of a character, or takes it back when there is none. */
+  giveLoot(id: string, heroId: string | null): Promise<Treasure> {
+    return this.put(`/api/loot/${id}/hero`, { heroId });
+  }
+
+  /** Adds coins to the purse of the group, or takes some out when they are negative. */
+  fillPurse(campaignId: string, coins: Coins): Promise<Treasure> {
+    return firstValueFrom(
+      this.http.post<Treasure>(`/api/campaigns/${campaignId}/purse`, { coins }),
+    );
+  }
+
+  /** Shares the purse between the players' characters. */
+  sharePurse(campaignId: string): Promise<Treasure> {
+    return firstValueFrom(this.http.post<Treasure>(`/api/campaigns/${campaignId}/share`, null));
+  }
+
+  /** Undoes the last share. */
+  undoShare(campaignId: string): Promise<Treasure> {
+    return firstValueFrom(this.http.delete<Treasure>(`/api/campaigns/${campaignId}/share`));
   }
 
   /** Adds a map to a campaign: a model, a copy or just a ground. */

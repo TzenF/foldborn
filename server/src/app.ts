@@ -11,12 +11,21 @@ import {
   type TrashKind,
 } from '../../rules/src/campaign.ts';
 import type { NewHandout } from '../../rules/src/handouts.ts';
+import type { Coins, NewLoot } from '../../rules/src/loot.ts';
 import { type MapState, isMapState } from '../../rules/src/map-state.ts';
+import type { NameChoice } from '../../rules/src/names.ts';
 import { type ChapterContent, MAX_IMPORT_BYTES, type NewChapter } from '../../rules/src/story.ts';
 import { lastBackup, makeBackup } from './adapters/backups.ts';
-import { addCampaign, findCampaign, listCampaigns, saveCampaign } from './adapters/campaigns.ts';
+import {
+  addCampaign,
+  findCampaign,
+  listCampaigns,
+  saveCampaign,
+  chooseNames,
+  writeStateText,
+} from './adapters/campaigns.ts';
 import { addChapters, saveChapter } from './adapters/chapters.ts';
-import { addCreature, noteCreature, saveCreature } from './adapters/creatures.ts';
+import { addCreature, addToChapter, noteCreature, saveCreature } from './adapters/creatures.ts';
 import {
   addClue,
   addHandout,
@@ -27,6 +36,15 @@ import {
   writeHandout,
 } from './adapters/extras.ts';
 import { addFile, findFile, typeOf } from './adapters/files.ts';
+import {
+  addLoot,
+  dropLoot,
+  fillPurse,
+  giveLoot,
+  sharePurse,
+  undoShare,
+  writeLoot,
+} from './adapters/loot.ts';
 import { addMap, renameMap, saveMap } from './adapters/maps.ts';
 import { listTrash, move } from './adapters/trash.ts';
 import type { Gate } from './gate.ts';
@@ -58,6 +76,11 @@ function saved(reply: FastifyReply, result: object | string): FastifyReply {
 /** Removes the spaces around a name. */
 function trimmed<T extends { readonly name: string }>(content: T): T {
   return { ...content, name: content.name.trim() };
+}
+
+/** Removes the spaces around what is written about something found. */
+function noted<T extends Pick<NewLoot, 'name' | 'hides'>>(content: T): T {
+  return { ...trimmed(content), hides: content.hides.trim() };
 }
 
 /** Builds the API. It only checks and translates: the rules and the SQL live elsewhere. */
@@ -93,6 +116,20 @@ export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
       const { version, ...content } = trimmed(request.body);
       return saved(reply, await saveCampaign(pool, request.params.id, version, content));
     },
+  );
+
+  // What belongs to the whole campaign is saved piece by piece too, outside the version of its page.
+  app.put<ById & { Body: { name: string; text: string } }>(
+    '/api/campaigns/:id/states',
+    { schema: { params: BY_ID, body: CHANGED.stateText } },
+    async ({ params, body }, reply) =>
+      found(reply, await writeStateText(pool, params.id, body.name, body.text.trim())),
+  );
+
+  app.put<ById & { Body: NameChoice }>(
+    '/api/campaigns/:id/names',
+    { schema: { params: BY_ID, body: CHANGED.names } },
+    async ({ params, body }, reply) => found(reply, await chooseNames(pool, params.id, body)),
   );
 
   app.post<ById & { Body: NewMap }>(
@@ -194,6 +231,14 @@ export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
     },
   );
 
+  // Someone met on the way joins the chapter being played, from a page where its text is only read.
+  app.post<ById & { Body: NewCreature }>(
+    '/api/chapters/:id/creatures',
+    { schema: { params: BY_ID, body: NEW.creature } },
+    async ({ params, body }, reply) =>
+      saved(reply, await addToChapter(pool, params.id, trimmed(body))),
+  );
+
   // What hangs on a chapter is saved piece by piece: a clue ticked during a fight never crosses the text being written.
   app.post<ById & { Body: { text: string } }>(
     '/api/chapters/:id/clues',
@@ -233,6 +278,41 @@ export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
   );
   app.delete<ById>('/api/handouts/:id', { schema: { params: BY_ID } }, async ({ params }, reply) =>
     found(reply, await dropHandout(pool, params.id)),
+  );
+
+  // What the group found: giving it writes on the sheet of a character, and every answer holds the whole treasure.
+  app.post<ById & { Body: NewLoot }>(
+    '/api/campaigns/:id/loot',
+    { schema: { params: BY_ID, body: NEW.loot } },
+    async ({ params, body }, reply) => saved(reply, await addLoot(pool, params.id, noted(body))),
+  );
+  app.put<ById & { Body: Pick<NewLoot, 'name' | 'hides'> }>(
+    '/api/loot/:id',
+    { schema: { params: BY_ID, body: CHANGED.loot } },
+    async ({ params, body }, reply) => saved(reply, await writeLoot(pool, params.id, noted(body))),
+  );
+  app.delete<ById>('/api/loot/:id', { schema: { params: BY_ID } }, async ({ params }, reply) =>
+    saved(reply, await dropLoot(pool, params.id)),
+  );
+  app.put<ById & { Body: { heroId: string | null } }>(
+    '/api/loot/:id/hero',
+    { schema: { params: BY_ID, body: CHANGED.carrier } },
+    async ({ params, body }, reply) => saved(reply, await giveLoot(pool, params.id, body.heroId)),
+  );
+  app.post<ById & { Body: { coins: Coins } }>(
+    '/api/campaigns/:id/purse',
+    { schema: { params: BY_ID, body: CHANGED.purse } },
+    async ({ params, body }, reply) => saved(reply, await fillPurse(pool, params.id, body.coins)),
+  );
+  app.post<ById>(
+    '/api/campaigns/:id/share',
+    { schema: { params: BY_ID } },
+    async ({ params }, reply) => saved(reply, await sharePurse(pool, params.id)),
+  );
+  app.delete<ById>(
+    '/api/campaigns/:id/share',
+    { schema: { params: BY_ID } },
+    async ({ params }, reply) => saved(reply, await undoShare(pool, params.id)),
   );
 
   // What every screen of the players shows in place of the map, chosen from this computer only.

@@ -2,10 +2,11 @@ import { Component, DestroyRef, computed, inject, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MAX_SIDE } from '@rules/board';
 import { allowance, cellsLeft, changeFight, healthOf, setCells } from '@rules/fight';
+import { isHeld } from '@rules/conditions';
 import { removeMark } from '@rules/map-state';
-import { chaptersOn } from '@rules/story';
+import { chapterOn, chaptersOn } from '@rules/story';
 import { Invitations } from '../../core/invitations';
-import { Language } from '../../core/language';
+import { Language, today } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
 import { MarkForm } from '../../shared/mark-form';
 import { SaveStatusLine } from '../../shared/save-status';
@@ -15,9 +16,12 @@ import { Linked } from '../invite/linked';
 import { Portrait } from '../cast/portrait';
 import { ShownNow } from '../handouts/shown-now';
 import { MapTale } from '../map-editor/map-tale';
+import { CampaignSearch } from '../search/campaign-search';
+import { Stranger } from '../names/stranger';
 import { FightStore } from './fight-store';
 import { Group } from './group';
 import { Order } from './order';
+import { SpellRoll } from './spell-roll';
 import { Target } from './target';
 import { ThingPanel } from './thing';
 
@@ -26,6 +30,7 @@ import { ThingPanel } from './thing';
   selector: 'app-fight-master',
   imports: [
     RouterLink,
+    CampaignSearch,
     CreatureToken,
     Group,
     Invite,
@@ -36,7 +41,9 @@ import { ThingPanel } from './thing';
     Portrait,
     SaveStatusLine,
     ShownNow,
+    SpellRoll,
     Stepper,
+    Stranger,
     Target,
     ThingPanel,
   ],
@@ -67,6 +74,10 @@ export class Master {
   /** How many cells the active pawn can cross in all, and how many are left. */
   protected readonly all = computed(() => allowance(this.store.scene(), this.store.creatures()));
   protected readonly left = computed(() => cellsLeft(this.store.scene(), this.store.creatures()));
+  /** The state that keeps the active pawn where it is, if any. */
+  protected readonly holding = computed(
+    () => this.store.active()?.states.find((state) => isHeld({ states: [state] }))?.name,
+  );
   /** Something was chosen: the one who plays is only reminded above it. */
   protected readonly isBusy = computed(
     () =>
@@ -81,6 +92,10 @@ export class Master {
     chaptersOn(this.store.mapId(), this.store.campaign.value()?.chapters ?? []),
   );
 
+  /** The chapter being played: whoever is met joins it. */
+  protected readonly played = computed(() =>
+    chapterOn(this.store.mapId(), this.store.campaign.value()?.chapters ?? [], today()),
+  );
   /** True when a chapter of this map has something to show to the players. */
   protected readonly canShow = computed(() => this.tales().some(({ handouts }) => handouts.length));
 
