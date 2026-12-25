@@ -143,8 +143,8 @@ export class Api {
 
   /** Saves a chapter. */
   saveChapter(id: string, version: number, content: ChapterContent): Promise<Versioned> {
-    const { name, passages, dates, summary, question, choices, ending } = content;
-    const body = { version, name, passages, dates, summary, question, choices, ending };
+    const { name, passages, mapIds, dates, summary, question, choices, ending } = content;
+    const body = { version, name, passages, mapIds, dates, summary, question, choices, ending };
     return this.put(`/api/chapters/${id}`, body);
   }
 

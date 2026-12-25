@@ -8,6 +8,7 @@ import {
   linkedSignal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import type { CombatMap } from '@rules/campaign';
 import type { Chapter } from '@rules/story';
 import { Language } from '../../core/language';
 
@@ -29,8 +30,21 @@ import { Language } from '../../core/language';
     }
     @if (chapter(); as chapter) {
       <h2>{{ chapter.name }}</h2>
+      @if (others().length) {
+        <nav aria-labelledby="others">
+          <span id="others">{{ t().tale.otherMaps(others().length) }}</span>
+          @for (map of others(); track map.id) {
+            <a
+              data-testid="other-map"
+              [routerLink]="['/campaigns', campaignId(), 'maps', map.id]"
+              [queryParams]="{ chapter: chapter.id }"
+              >{{ map.name }}</a
+            >
+          }
+        </nav>
+      }
       @for (passage of chapter.passages; track $index) {
-        <section [class.here]="passage.mapId === mapId()">
+        <section>
           @if (passage.title) {
             <h3>{{ passage.title }}</h3>
           }
@@ -71,12 +85,10 @@ import { Language } from '../../core/language';
       margin-bottom: $space-2;
       font-size: $title-sm;
     }
-    section {
-      padding-left: $space-4;
-      border-left: 5px solid transparent;
-    }
-    .here {
-      border-left-color: $color-hero;
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $space-1 $space-4;
     }
     p {
       line-height: 1.5;
@@ -92,6 +104,8 @@ export class MapTale {
   readonly campaignId = input.required<string>();
   readonly mapId = input.required<string>();
   readonly chapters = input.required<readonly Chapter[]>();
+  /** Every map of the campaign. */
+  readonly maps = input.required<readonly CombatMap[]>();
   /** The chapter to show first. */
   readonly first = input<string>();
   protected readonly t = inject(Language).texts;
@@ -100,14 +114,19 @@ export class MapTale {
     () => this.chapters().find(({ id }) => id === this.shown()) ?? this.chapters()[0],
   );
 
-  /** Opens the text where this map comes in. */
+  /** The other places of the chapter, one click away. */
+  protected readonly others = computed(() =>
+    (this.chapter()?.mapIds ?? []).flatMap((id) =>
+      id === this.mapId() ? [] : (this.maps().find((map) => map.id === id) ?? []),
+    ),
+  );
+
+  /** Reads each chapter from its beginning. */
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     afterRenderEffect(() => {
-      this.chapter();
-      const here = host.querySelector<HTMLElement>('.here');
-      const first = host.querySelector('section');
-      host.scrollTop = here && here !== first ? here.offsetTop - host.offsetTop - 16 : 0;
+      this.shown();
+      host.scrollTop = 0;
     });
   }
 }

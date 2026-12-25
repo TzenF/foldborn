@@ -258,9 +258,14 @@ export const EN = {
     linkTo: 'It comes after…',
     passage: 'Title of this passage, if you want one',
     text: 'What happens here? Only you read it.',
-    map: 'The map of this passage',
-    noMap: 'No map',
-    openMap: 'Open the map',
+    maps: 'The maps of this chapter',
+    linkMap: 'Link a map',
+    noLink: 'Link nothing',
+    whichMap: 'Which map does it happen on?',
+    drawMap: 'Draw a new map',
+    unlinkMap: (name: string) => `Take “${name}” out of this chapter`,
+    otherMaps: (count: number): string =>
+      count === 1 ? 'Other map of this chapter:' : 'Other maps of this chapter:',
     foesOn: (count: number) =>
       count === 0
         ? 'Map, no enemy yet'
@@ -1104,9 +1109,14 @@ export const FR: Texts = {
     linkTo: 'Il vient après…',
     passage: 'Titre de ce passage, si tu veux',
     text: 'Que se passe-t-il ici ? Toi seul le lis.',
-    map: 'La carte de ce passage',
-    noMap: 'Pas de carte',
-    openMap: 'Ouvrir la carte',
+    maps: 'Les cartes de ce chapitre',
+    linkMap: 'Relier une carte',
+    noLink: 'Ne rien relier',
+    whichMap: 'Sur quelle carte se passe-t-il ?',
+    drawMap: 'Dessiner une nouvelle carte',
+    unlinkMap: (name) => `Retirer « ${name} » de ce chapitre`,
+    otherMaps: (count) =>
+      count === 1 ? 'Autre carte du chapitre :' : 'Autres cartes du chapitre :',
     foesOn: (count) =>
       count === 0
         ? 'Carte, pas encore d’ennemi'

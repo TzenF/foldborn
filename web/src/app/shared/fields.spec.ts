@@ -60,6 +60,28 @@ describe('fields', () => {
     expect(host.bonus()).toBe(9);
   });
 
+  it('grow again when the page changes its width', async () => {
+    let resized = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        /** Keeps what must be called when the size changes. */
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe = () => undefined;
+        disconnect = () => undefined;
+      },
+    );
+    const { fields } = await open();
+    vi.unstubAllGlobals();
+    const field = fields[2] as HTMLTextAreaElement;
+    Object.defineProperty(field, 'clientWidth', { value: 300 });
+    Object.defineProperty(field, 'scrollHeight', { value: 96 });
+    resized();
+    expect(field.style.height).toBe('100px');
+  });
+
   it('keep a text as it is typed', async () => {
     const { host, fields, type } = await open();
     expect(fields[2].maxLength).toBe(20_000);

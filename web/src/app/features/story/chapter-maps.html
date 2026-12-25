@@ -1,0 +1,61 @@
+<h2>{{ t().tale.maps }}</h2>
+<div class="maps">
+  @for (map of linked(); track map.id) {
+    <div class="card">
+      <a
+        data-testid="map"
+        [routerLink]="['/campaigns', campaign().id, 'maps', map.id]"
+        [queryParams]="{ chapter: chapter().id }"
+      >
+        <app-board-view [board]="map" [pawns]="map.pawns" [creatures]="campaign().creatures" />
+        <strong>{{ map.name }}</strong>
+        <span>{{ t().tale.foesOn(foesOn(map)) }}</span>
+      </a>
+      <button
+        type="button"
+        class="out"
+        data-testid="unlink"
+        [attr.aria-label]="t().tale.unlinkMap(map.name)"
+        [title]="t().tale.unlinkMap(map.name)"
+        (click)="unlink(map.id)"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16" /></svg>
+      </button>
+    </div>
+  }
+  @if (!isFull()) {
+    <div class="add">
+      @if (others().length) {
+        <button
+          type="button"
+          class="button"
+          data-testid="link-map"
+          [attr.aria-expanded]="choosing()"
+          (click)="choosing.set(!choosing())"
+        >
+          {{ choosing() ? t().tale.noLink : t().tale.linkMap }}
+        </button>
+      }
+      <a
+        class="button"
+        data-testid="draw-map"
+        [routerLink]="['/campaigns', campaign().id, 'maps', 'new']"
+        [queryParams]="{ chapter: chapter().id }"
+        >{{ t().tale.drawMap }}</a
+      >
+    </div>
+  }
+</div>
+@if (choosing() && others().length) {
+  <section [attr.aria-label]="t().tale.linkMap">
+    <p>{{ t().tale.whichMap }}</p>
+    <div class="maps">
+      @for (map of others(); track map.id) {
+        <button type="button" class="pick" data-testid="pick-map" (click)="link(map.id)">
+          <app-board-view [board]="map" [pawns]="map.pawns" [creatures]="campaign().creatures" />
+          <strong>{{ map.name }}</strong>
+        </button>
+      }
+    </div>
+  </section>
+}

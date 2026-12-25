@@ -80,7 +80,7 @@ export const MILLER: Chapter = {
   id: 'miller',
   version: 1,
   name: 'The miller is gone',
-  passages: [{ title: '', text: 'Nobody has seen him for nine days.', mapId: null }],
+  passages: [{ title: '', text: 'Nobody has seen him for nine days.' }],
   dates: ['2026-12-04'],
   choices: [
     { text: 'They go down', to: 'below', taken: false },
@@ -93,9 +93,10 @@ export const BELOW: Chapter = {
   version: 1,
   name: 'Below the mill',
   passages: [
-    { title: '', text: 'The stairs are wet.', mapId: null },
-    { title: 'The crypt', text: 'Three skeletons sleep.', mapId: 'crypt' },
+    { title: '', text: 'The stairs are wet.' },
+    { title: 'The crypt', text: 'Three skeletons sleep.' },
   ],
+  mapIds: ['crypt'],
 };
 export const VILLAGE: Chapter = {
   ...EMPTY_CHAPTER,

@@ -330,7 +330,8 @@ describe('the chapters', () => {
     const { id, map } = await campaign();
     const chapters = [
       chapter(TWO, {
-        passages: [{ title: 'Le sas', text: 'Quatre Noyés — « tiède ».\nSuite', mapId: map.id }],
+        passages: [{ title: 'Le sas', text: 'Quatre Noyés — « tiède ».\nSuite' }],
+        mapIds: [map.id],
         choices: [{ text: 'Ils gardent la clé', to: ONE, taken: true }],
         dates: ['2027-01-08', '2027-01-22'],
         summary: 'Wren a la clé.',
@@ -368,7 +369,6 @@ describe('the chapters', () => {
     const page = {
       title: '',
       text: 'Une phrase de sept mots, pas plus. '.repeat(400),
-      mapId: null,
     };
     const long = chapter(ONE, { passages: Array.from({ length: 100 }, () => page) });
     expect(JSON.stringify(long).length).toBeGreaterThan(1_000_000);
@@ -382,7 +382,8 @@ describe('the chapters', () => {
   it.each([
     ['a blank name', { name: ' ' }],
     ['a date that does not exist', { dates: ['2027-02-30'] }],
-    ['a map that is not one', { passages: [{ title: '', text: '', mapId: 'crypt' }] }],
+    ['a map that is not one', { mapIds: ['crypt'] }],
+    ['the same map twice', { mapIds: [ONE, ONE] }],
   ])('refuse %s', async (_, part) => {
     const { id } = await campaign();
     const chapters = [chapter(ONE, part)];
@@ -391,8 +392,10 @@ describe('the chapters', () => {
 
   it('keep their text when a map is thrown away, and wait in the trash like the rest', async () => {
     const { id, map } = await campaign();
-    const passages = [{ title: 'Le sas', text: 'Noyé', mapId: map.id }];
-    await call('POST', `/campaigns/${id}/chapters`, { chapters: [chapter(ONE, { passages })] });
+    const passages = [{ title: 'Le sas', text: 'Noyé' }];
+    await call('POST', `/campaigns/${id}/chapters`, {
+      chapters: [chapter(ONE, { passages, mapIds: [map.id] })],
+    });
     const before = (await call('GET', `/campaigns/${id}`)).json.chapters;
     await call('DELETE', `/maps/${map.id}`);
     expect((await call('GET', `/campaigns/${id}`)).json.chapters).toEqual(before);
@@ -713,6 +716,28 @@ describe('migrations', () => {
          SELECT id, 'Crypt', $1, now() FROM campaigns WHERE name = 'Mill'`,
         [['####', '#.+.', '~~o:', '....']],
       );
+      const [one, two] = [NOBODY, NOBODY.replace(/^./, 'a')];
+      const linked = [two, null, one, two].map((mapId, at) => ({
+        title: `${at}`,
+        text: '',
+        mapId,
+      }));
+      await client.query(
+        `INSERT INTO chapters (id, campaign_id, name, passages) SELECT gen_random_uuid(), id, 'Linked', $1 FROM campaigns WHERE name = 'Mill'`,
+        [JSON.stringify(linked)],
+      );
+      await client.query(await readFile(new URL('008_chapter_maps.sql', files), 'utf8'));
+      const moved = await client.query(
+        'SELECT name, passages, map_ids::text[] AS maps FROM chapters ORDER BY name',
+      );
+      expect(moved.rows).toEqual([
+        { name: 'Chapitre 1', passages: [{ title: '', text: story }], maps: [] },
+        {
+          name: 'Linked',
+          passages: linked.map(({ title, text }) => ({ title, text })),
+          maps: [two, one],
+        },
+      ]);
       await client.query(await readFile(new URL('005_scenery.sql', files), 'utf8'));
       const maps = await client.query('SELECT place, ground, things FROM maps');
       expect(maps.rows).toEqual([

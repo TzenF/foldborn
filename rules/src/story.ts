@@ -1,11 +1,9 @@
 import { MAX_NAME, MAX_TEXT, MAX_WORDS } from './limits.ts';
 
-/** A piece of a chapter: what is written there, and the map it happens on. */
+/** A piece of a chapter: what is written there. */
 export interface Passage {
   readonly title: string;
   readonly text: string;
-  /** A map in the trash keeps its place here: the link works again if the map comes back. */
-  readonly mapId: string | null;
 }
 
 /** A way out of a chapter. */
@@ -22,6 +20,8 @@ export interface Choice {
 export interface ChapterContent {
   readonly name: string;
   readonly passages: readonly Passage[];
+  /** The maps it happens on. One in the trash keeps its place: the link works again if it comes back. */
+  readonly mapIds: readonly string[];
   /** When it is played, as YYYY-MM-DD. A session that overflows gives it a second date. */
   readonly dates: readonly string[];
   readonly summary: string;
@@ -41,9 +41,10 @@ export interface Chapter extends ChapterContent {
 /** A chapter to add. The page chooses the id, so that chapters added together can lead to each other. */
 export type NewChapter = ChapterContent & Pick<Chapter, 'id'>;
 
-export const EMPTY_PASSAGE: Passage = { title: '', text: '', mapId: null };
+export const EMPTY_PASSAGE: Passage = { title: '', text: '' };
 export const EMPTY_CHAPTER: Omit<ChapterContent, 'name'> = {
   passages: [EMPTY_PASSAGE],
+  mapIds: [],
   dates: [],
   summary: '',
   question: '',
@@ -51,6 +52,7 @@ export const EMPTY_CHAPTER: Omit<ChapterContent, 'name'> = {
   ending: false,
 };
 export const MAX_PASSAGES = 200;
+export const MAX_MAPS = 100;
 export const MAX_CHOICES = 12;
 export const MAX_DATES = 12;
 /** How many chapters can be added at once, by importing a text. */
@@ -239,6 +241,11 @@ export function dateOf({ dates }: ChapterContent, today: string): string | null 
 
 const WORDS_PER_PAGE = 450;
 
+/** Lists the chapters that happen on a map. */
+export function chaptersOn(mapId: string, chapters: readonly Chapter[]): Chapter[] {
+  return chapters.filter(({ mapIds }) => mapIds.includes(mapId));
+}
+
 /** Counts the pages of a chapter, as they would be printed; zero when nothing is written. */
 export function pagesOf({ passages }: ChapterContent): number {
   const words = passages.flatMap(({ text }) => text.split(/\s+/u).filter(Boolean)).length;
@@ -315,7 +322,7 @@ export function chaptersFrom(
       .map(({ title, lines: own }) => ({ title, text: own.join('\n').trim() }))
       .filter(({ title, text }, at) => title || text || (at === 0 && passages.length === 1))
       .flatMap(({ title, text }) =>
-        cut(text).map((piece, at) => ({ title: at ? '' : title, text: piece, mapId: null })),
+        cut(text).map((piece, at) => ({ title: at ? '' : title, text: piece })),
       );
     const parts: NewChapter[] = [];
     for (let at = 0; at < whole.length; at += MAX_PASSAGES) {

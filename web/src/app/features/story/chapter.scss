@@ -82,32 +82,6 @@ h2 {
     stroke-width: 3;
   }
 }
-.map {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: $space-4;
-  padding: $space-3;
-  background: $color-ground;
-  text-decoration: none;
-  app-board-view {
-    width: 11rem;
-    height: 6.5rem;
-    background: $color-black;
-  }
-  > span:not(.button) {
-    display: grid;
-    flex: 1;
-    gap: $space-1;
-  }
-  strong {
-    font: 400 #{$title-sm}/#{1.1} $font-title;
-    overflow-wrap: anywhere;
-  }
-  &:hover .button {
-    border-color: $color-hero;
-  }
-}
 select {
   max-width: 100%;
   min-height: $control;
@@ -115,20 +89,8 @@ select {
   border: $line solid $color-soft;
   background: $color-black;
 }
-.choose {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: $space-2 $space-3;
-  color: $color-soft;
-  font-size: $text-sm;
-  select {
-    padding: 0;
-    border-width: 0 0 $line;
-    border-bottom-style: dashed;
-    background: transparent;
-    color-scheme: dark;
-  }
+app-chapter-maps {
+  grid-column: 1 / -1;
 }
 aside {
   h2 {

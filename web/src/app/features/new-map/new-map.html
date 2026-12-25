@@ -4,7 +4,13 @@
 @if (campaign.value(); as campaign) {
   <header>
     <h1>{{ t().newMap }}</h1>
-    <a [routerLink]="['/campaigns', id()]" data-testid="back">{{ campaign.name }}</a>
+    @if (chapter()) {
+      <a [routerLink]="['/campaigns', id(), 'chapters', chapter()]" data-testid="back">{{
+        t().backToChapter
+      }}</a>
+    } @else {
+      <a [routerLink]="['/campaigns', id()]" data-testid="back">{{ campaign.name }}</a>
+    }
   </header>
   <main>
     <nav aria-labelledby="where">

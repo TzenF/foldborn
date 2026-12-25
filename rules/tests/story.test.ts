@@ -181,8 +181,8 @@ describe('an imported text', () => {
     expect(chapters.map(({ name }) => name)).toEqual(['Les pompes s’arrêtent', 'L’épave']);
     expect(chapters[0]!.choices).toEqual([{ text: '', to: '2', taken: false }]);
     expect(chapters[1]!.passages).toEqual([
-      { title: '', text: 'Trois cents brasses.', mapId: null },
-      { title: 'Le sas', text: 'Quatre Noyés dorment.', mapId: null },
+      { title: '', text: 'Trois cents brasses.' },
+      { title: 'Le sas', text: 'Quatre Noyés dorment.' },
     ]);
   });
 

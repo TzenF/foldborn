@@ -42,6 +42,11 @@
     }
   </header>
   <main>
+    <app-chapter-maps
+      [campaign]="campaign.value()!"
+      [chapter]="chapter"
+      (changed)="change({ mapIds: $event })"
+    />
     <div class="passages">
       @for (passage of chapter.passages; track $index) {
         <section data-testid="passage">
@@ -91,25 +96,6 @@
               </button>
             </div>
           </div>
-          @if (mapOf(passage.mapId); as map) {
-            <a
-              class="map"
-              data-testid="map"
-              [routerLink]="['/campaigns', id(), 'maps', map.id]"
-              [queryParams]="{ chapter: chapterId() }"
-            >
-              <app-board-view
-                [board]="map"
-                [pawns]="map.pawns"
-                [creatures]="campaign.value()!.creatures"
-              />
-              <span>
-                <strong>{{ map.name }}</strong>
-                <span class="soft">{{ t().tale.foesOn(foesOn(map)) }}</span>
-              </span>
-              <span class="button">{{ t().tale.openMap }}</span>
-            </a>
-          }
           <textarea
             class="quiet"
             rows="2"
@@ -119,22 +105,6 @@
             [appText]="passage.text"
             (appTextChange)="setPassage($index, { text: $event })"
           ></textarea>
-          @if (maps().length) {
-            <label class="choose">
-              {{ t().tale.map }}
-              <select
-                data-testid="choose-map"
-                (change)="setPassage($index, { mapId: $any($event.target).value || null })"
-              >
-                <option value="" [selected]="!mapOf(passage.mapId)">{{ t().tale.noMap }}</option>
-                @for (map of maps(); track map.id) {
-                  <option [value]="map.id" [selected]="map.id === passage.mapId">
-                    {{ map.name }}
-                  </option>
-                }
-              </select>
-            </label>
-          }
         </section>
       }
       <button

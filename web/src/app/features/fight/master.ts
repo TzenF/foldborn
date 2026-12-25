@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { MAX_SIDE } from '@rules/board';
 import { allowance, cellsLeft, changeFight, healthOf, setCells } from '@rules/fight';
 import { removeMark } from '@rules/map-state';
+import { chaptersOn } from '@rules/story';
 import { Invitations } from '../../core/invitations';
 import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
@@ -67,13 +68,8 @@ export class Master {
       !!this.store.thing(),
   );
   /** The chapters that happen on this map. */
-  protected readonly tales = computed(
-    () =>
-      this.store.campaign
-        .value()
-        ?.chapters.filter(({ passages }) =>
-          passages.some(({ mapId }) => mapId === this.store.mapId()),
-        ) ?? [],
+  protected readonly tales = computed(() =>
+    chaptersOn(this.store.mapId(), this.store.campaign.value()?.chapters ?? []),
   );
 
   /** Follows the screens of the players for as long as this panel is open. */

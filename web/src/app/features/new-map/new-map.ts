@@ -43,6 +43,8 @@ const EMPTY = { width: 24, height: 15 };
 })
 export class NewMapPage {
   readonly id = input.required<string>();
+  /** The chapter the map is drawn for, if any. */
+  readonly chapter = input<string>();
   protected readonly t = inject(Language).texts;
   protected readonly campaign = new Loaded<Campaign>();
   protected readonly limits = { name: MAX_NAME, min: MIN_SIDE, max: MAX_SIDE };
@@ -75,6 +77,8 @@ export class NewMapPage {
   protected readonly heightOf = heightOf;
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
+  /** The map already added, when only its link with the chapter failed. */
+  private made: string | null = null;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 
@@ -117,13 +121,27 @@ export class NewMapPage {
     this.failed.set(false);
     const { place } = this.start();
     try {
-      const map = await this.api.addMap(this.id(), { name: name.trim(), place, ...this.board() });
-      await this.router.navigate(['/campaigns', this.id(), 'maps', map.id]);
+      this.made ??= (
+        await this.api.addMap(this.id(), { name: name.trim(), place, ...this.board() })
+      ).id;
+      await this.link(this.made);
+      const queryParams = { chapter: this.chapter() };
+      await this.router.navigate(['/campaigns', this.id(), 'maps', this.made], { queryParams });
     } catch {
       this.failed.set(true);
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Links the new map to the chapter it was drawn for, as that chapter is written now. */
+  private async link(mapId: string): Promise<void> {
+    if (!this.chapter()) return;
+    const { chapters } = await this.api.campaign(this.id());
+    const chapter = chapters.find(({ id }) => id === this.chapter());
+    if (!chapter || chapter.mapIds.includes(mapId)) return;
+    const mapIds = [...chapter.mapIds, mapId];
+    await this.api.saveChapter(chapter.id, chapter.version, { ...chapter, mapIds });
   }
 
   /** Lists what a place offers, or the maps that can be copied. */

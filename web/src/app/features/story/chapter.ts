@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { type Campaign, type CombatMap, type Creature, MAX_NAME } from '@rules/campaign';
+import { type Campaign, MAX_NAME } from '@rules/campaign';
 import {
   type Chapter,
   type Choice,
@@ -27,12 +27,12 @@ import { Api } from '../../core/api';
 import { ChapterSave, canLeave } from '../../core/autosave';
 import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
-import { BoardView } from '../../shared/board-view';
 import { CreatureToken } from '../../shared/creature-token';
 import { TextField } from '../../shared/fields';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
 import { pictureOf } from '../../shared/worlds';
+import { ChapterMaps } from './chapter-maps';
 
 /** The value of the choice « a new chapter » in the list of destinations. */
 const NEW = 'new';
@@ -40,7 +40,7 @@ const NEW = 'new';
 /** A chapter, ready for the session: its text, its maps, its enemies, and where it can lead. */
 @Component({
   selector: 'app-chapter',
-  imports: [RouterLink, BoardView, CreatureToken, Problem, SaveStatusLine, TextField],
+  imports: [RouterLink, ChapterMaps, CreatureToken, Problem, SaveStatusLine, TextField],
   templateUrl: './chapter.html',
   styleUrl: './chapter.scss',
   host: { '[attr.data-world]': 'campaign.value()?.world' },
@@ -88,14 +88,11 @@ export class ChapterPage {
         followersOf(id, chapters).some((follower) => follower.id === mine),
     );
   });
-  protected readonly maps = computed(() => this.campaign.value()?.maps ?? []);
   /** The enemies waiting on the maps of this chapter. */
   protected readonly foes = computed(() => {
-    const ids = new Set(
-      this.chapter()?.passages.flatMap(
-        ({ mapId }) => this.mapOf(mapId)?.pawns.map(({ creatureId }) => creatureId) ?? [],
-      ),
-    );
+    const mapIds = this.chapter()?.mapIds ?? [];
+    const maps = this.campaign.value()?.maps.filter(({ id }) => mapIds.includes(id)) ?? [];
+    const ids = new Set(maps.flatMap(({ pawns }) => pawns.map(({ creatureId }) => creatureId)));
     return (this.campaign.value()?.creatures ?? []).filter(
       ({ id, side }) => side === 'foe' && ids.has(id),
     );
@@ -132,18 +129,6 @@ export class ChapterPage {
   /** Changes a part of the chapter. */
   protected change(part: Partial<Chapter>): void {
     this.save()?.change(part);
-  }
-
-  /** Finds a map that still exists. */
-  protected mapOf(id: string | null): CombatMap | undefined {
-    return this.maps().find((map) => map.id === id);
-  }
-
-  /** Counts the enemies on a map. */
-  protected foesOn({ pawns }: CombatMap): number {
-    const foes = this.campaign.value()?.creatures.filter(({ side }) => side === 'foe') ?? [];
-    return pawns.filter(({ creatureId }) => foes.some(({ id }: Creature) => id === creatureId))
-      .length;
   }
 
   /** Changes a part of one passage. */

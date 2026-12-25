@@ -51,6 +51,7 @@ import {
 } from '@rules/map-state';
 import { sizeOf } from '@rules/moves';
 import { MAP_PLACES } from '@rules/places';
+import { chaptersOn } from '@rules/story';
 import { Api } from '../../core/api';
 import { canLeave } from '../../core/autosave';
 import { Language } from '../../core/language';
@@ -128,12 +129,8 @@ export class MapEditor {
     this.campaign.value()?.maps.find(({ id }) => id === this.mapId()),
   );
   /** The chapters that happen on this map. */
-  protected readonly tales = computed(
-    () =>
-      this.campaign
-        .value()
-        ?.chapters.filter(({ passages }) => passages.some(({ mapId }) => mapId === this.mapId())) ??
-      [],
+  protected readonly tales = computed(() =>
+    chaptersOn(this.mapId(), this.campaign.value()?.chapters ?? []),
   );
   protected readonly reading = signal(false);
   protected readonly creatures = computed(() => this.campaign.value()?.creatures ?? []);

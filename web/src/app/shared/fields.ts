@@ -1,4 +1,5 @@
 import {
+  DestroyRef,
   Directive,
   ElementRef,
   Injector,
@@ -37,9 +38,24 @@ export class TextField {
     if (!this.isLong) return;
     afterRenderEffect(() => {
       this.appText();
-      this.field.style.height = 'auto';
-      this.field.style.height = `${this.field.scrollHeight + 4}px`;
+      this.fit();
     });
+    void document.fonts?.ready.then(() => this.fit());
+    if (!('ResizeObserver' in globalThis)) return;
+    let width = 0;
+    const observer = new ResizeObserver(() => {
+      if (this.field.clientWidth === width) return; // only the height changed: that is our own doing
+      width = this.field.clientWidth;
+      this.fit();
+    });
+    observer.observe(this.field);
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
+  }
+
+  /** Makes a long field as high as its text. */
+  private fit(): void {
+    this.field.style.height = 'auto';
+    this.field.style.height = `${this.field.scrollHeight + 4}px`;
   }
 
   /** Tells what was just typed. */

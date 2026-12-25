@@ -89,7 +89,8 @@ last thirty are kept; those made by `make backup` are never deleted.
 
 ## The story
 
-A campaign has **chapters**, usually one per session. A chapter holds passages (a title, a text, a map or none), dates,
+A campaign has **chapters**, usually one per session. A chapter holds passages (a title and a text), the maps it
+happens on (`map_ids`, in the order they were linked), dates,
 a summary, a **question** and **choices**. The question is what the players have to decide at the end; each choice has a
 text and the id of the chapter it leads to, or nothing yet. A single choice without any word is no decision: the story
 simply goes on (`decides`, in `rules/src/story.ts`). The tree is never stored. `treeOf` works it out from the choices each
@@ -97,7 +98,7 @@ time: a chapter stands one step after the last chapter that leads to it, so two 
 not break it.
 
 When a choice is taken, the chapters that can no longer be reached recede; nothing is deleted. A choice towards a chapter
-that is in the trash, or a passage whose map is, keeps its id: everything is linked again if it is restored.
+that is in the trash, or a chapter whose map is, keeps its id: everything is linked again if it is restored.
 
 `features/story/layout.ts` places the decision tree, as a pure function: chapters and the room there is, in; cards,
 labels and lines, out. A branch that passes a row takes a place in it, so it goes around the chapters. The order of each

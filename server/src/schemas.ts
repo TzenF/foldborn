@@ -18,7 +18,13 @@ import {
   TEXTS,
   WORDS,
 } from '../../rules/src/sheet.ts';
-import { MAX_CHOICES, MAX_DATES, MAX_IMPORT, MAX_PASSAGES } from '../../rules/src/story.ts';
+import {
+  MAX_CHOICES,
+  MAX_DATES,
+  MAX_IMPORT,
+  MAX_MAPS,
+  MAX_PASSAGES,
+} from '../../rules/src/story.ts';
 import { WORLDS } from '../../rules/src/worlds.ts';
 
 type Shape = Record<string, object>;
@@ -121,7 +127,8 @@ const CAMPAIGN: Shape = {
 
 const CHAPTER: Shape = {
   name: NAME,
-  passages: lines({ title: SHORT, text: TEXT, mapId: NO_UUID }, MAX_PASSAGES),
+  passages: lines({ title: SHORT, text: TEXT }, MAX_PASSAGES),
+  mapIds: { type: 'array', maxItems: MAX_MAPS, uniqueItems: true, items: UUID },
   dates: { type: 'array', maxItems: MAX_DATES, items: { type: 'string', format: 'date' } },
   summary: TEXT,
   question: SHORT,

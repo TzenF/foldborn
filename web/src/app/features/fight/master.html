@@ -57,7 +57,12 @@
           (closed)="store.panel.set(null)"
         />
       } @else if (store.panel() === 'tale') {
-        <app-map-tale [campaignId]="campaignId()" [mapId]="store.mapId()" [chapters]="tales()" />
+        <app-map-tale
+          [campaignId]="campaignId()"
+          [mapId]="store.mapId()"
+          [chapters]="tales()"
+          [maps]="store.campaign.value()!.maps"
+        />
       } @else if (store.several()) {
         <app-fight-group />
       } @else if (store.chosen()[0]; as target) {

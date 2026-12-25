@@ -9,10 +9,10 @@ import { CRYPT, MILL } from '../../testing/samples';
 import { NewMapPage } from './new-map';
 
 describe('NewMapPage', () => {
-  const api = { campaign: vi.fn(), addMap: vi.fn<Api['addMap']>() };
+  const api = { campaign: vi.fn(), addMap: vi.fn<Api['addMap']>(), saveChapter: vi.fn() };
 
   /** Opens the page for a campaign of some world. */
-  async function open(world: World = 'medieval', maps = MILL.maps) {
+  async function open(world: World = 'medieval', maps = MILL.maps, chapter?: string) {
     localStorage.setItem('foldborn-language', 'en');
     api.campaign.mockResolvedValue({ ...MILL, world, maps });
     api.addMap.mockReset().mockResolvedValue(CRYPT);
@@ -22,6 +22,7 @@ describe('NewMapPage', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(NewMapPage);
     fixture.componentRef.setInput('id', 'mill');
+    fixture.componentRef.setInput('chapter', chapter);
     fixture.detectChanges();
     await settle(fixture);
     const root = fixture.nativeElement as HTMLElement;
@@ -49,6 +50,20 @@ describe('NewMapPage', () => {
     ...root.querySelectorAll<HTMLElement>('[data-testid="other"]'),
   ];
 
+  it('links the map to the chapter it is drawn for, and never adds it twice', async () => {
+    const { root, take, navigate } = await open('medieval', [], 'miller');
+    expect(byId(root, 'back').getAttribute('href')).toBe('/campaigns/mill/chapters/miller');
+    api.saveChapter.mockReset().mockRejectedValueOnce(new Error('cut'));
+    await take();
+    expect(navigate).not.toHaveBeenCalled();
+    await take();
+    expect(api.addMap).toHaveBeenCalledTimes(1);
+    expect(api.saveChapter.mock.lastCall).toMatchObject(['miller', 1, { mapIds: ['crypt'] }]);
+    expect(navigate).toHaveBeenCalledWith(['/campaigns', 'mill', 'maps', 'crypt'], {
+      queryParams: { chapter: 'miller' },
+    });
+  });
+
   it('opens on the place of the campaign, and still offers the fifteen others', async () => {
     const { root } = await open('plain-town-night');
     const places = [...root.querySelectorAll('[data-testid^="place-"]')];
@@ -62,7 +77,9 @@ describe('NewMapPage', () => {
     const { take, navigate } = await open();
     const { ground, things } = MODELS.throneRoom;
     expect(await take()).toEqual({ name: 'The throne room', place: 'castle', ground, things });
-    expect(navigate).toHaveBeenCalledWith(['/campaigns', 'mill', 'maps', 'crypt']);
+    expect(navigate).toHaveBeenCalledWith(['/campaigns', 'mill', 'maps', 'crypt'], {
+      queryParams: {},
+    });
   });
 
   it('gives just the ground of the place, at the size asked', async () => {

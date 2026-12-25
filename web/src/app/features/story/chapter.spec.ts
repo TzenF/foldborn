@@ -4,7 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import type { Chapter } from '@rules/story';
 import { Api } from '../../core/api';
 import { byId, settle, type } from '../../testing/page';
-import { MILL } from '../../testing/samples';
+import { CRYPT, MILL } from '../../testing/samples';
 import { ChapterPage } from './chapter';
 
 describe('ChapterPage', () => {
@@ -76,6 +76,27 @@ describe('ChapterPage', () => {
     expect(all<HTMLTextAreaElement>('text')[1]!.value).toBe('Three skeletons sleep.');
   });
 
+  it('links another map, or takes one out, without leaving the chapter', async () => {
+    const tower = { ...CRYPT, id: 'tower', name: 'The tower', pawns: [] };
+    const { root, all, click, saved } = await open('below', MILL.chapters, [CRYPT, tower]);
+    click('link-map');
+    expect(all('pick-map').map(({ textContent }) => textContent!.trim())).toEqual(['The tower']);
+    click('pick-map');
+    expect((await saved()).mapIds).toEqual(['crypt', 'tower']);
+    expect(all('map')).toHaveLength(2);
+    expect(root.querySelector('[data-testid="link-map"]')).toBeNull();
+    click('unlink');
+    expect((await saved()).mapIds).toEqual(['tower']);
+    expect(all('map')[0]!.textContent).toContain('no enemy yet');
+  });
+
+  it('leads to a new map, drawn for this chapter', async () => {
+    const { root } = await open();
+    expect(byId(root, 'draw-map').getAttribute('href')).toBe(
+      '/campaigns/mill/maps/new?chapter=below',
+    );
+  });
+
   it('saves the title, the text and the summary, and nothing of the other chapters', async () => {
     const { root, all, saved } = await open();
     type(byId(root, 'name'), 'The drowned stairs');
@@ -85,7 +106,8 @@ describe('ChapterPage', () => {
       id: 'below',
       name: 'The drowned stairs',
       summary: 'Brann kept the key.',
-      passages: [{ text: 'Water everywhere.' }, { title: 'The crypt', mapId: 'crypt' }],
+      passages: [{ text: 'Water everywhere.' }, { title: 'The crypt' }],
+      mapIds: ['crypt'],
     });
     expect(new Set(api.saveChapter.mock.calls.map(([id]) => id))).toEqual(new Set(['below']));
   });

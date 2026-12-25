@@ -3,7 +3,7 @@ import type { Chapter, ChapterContent, NewChapter } from '../../../rules/src/sto
 import { inTransaction } from './database.ts';
 import { type SaveResult, replace, touch } from './saved.ts';
 
-const COLUMNS = `h.id, h.version, h.name, h.passages, h.dates, h.summary, h.question, h.choices, h.ending`;
+const COLUMNS = `h.id, h.version, h.name, h.passages, h.map_ids AS "mapIds", h.dates, h.summary, h.question, h.choices, h.ending`;
 
 /** Lists the chapters of a campaign, the oldest first. */
 export async function listChapters(pool: pg.Pool, campaignId: string): Promise<Chapter[]> {
@@ -23,10 +23,12 @@ export async function addChapters(
 ): Promise<boolean> {
   return inTransaction(pool, async (client) => {
     if (!(await touch(client, campaignId))) return false;
-    for (const { id, name, passages, dates, summary, question, choices, ending } of chapters) {
+    for (const chapter of chapters) {
+      const { id, name, passages, mapIds, dates, summary, question, choices, ending } = chapter;
       await client.query(
-        `INSERT INTO chapters (id, campaign_id, name, passages, dates, summary, question, choices, ending)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        `INSERT INTO chapters (id, campaign_id, name, passages, dates, summary, question, choices, ending,
+           map_ids)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [
           id,
           campaignId,
@@ -37,6 +39,7 @@ export async function addChapters(
           question,
           JSON.stringify(choices),
           ending,
+          mapIds,
         ],
       );
     }
@@ -52,10 +55,11 @@ export async function saveChapter(
   content: ChapterContent,
 ): Promise<SaveResult> {
   return replace(pool, 'chapters', id, version, async (client) => {
-    const { name, passages, dates, summary, question, choices, ending } = content;
+    const { name, passages, mapIds, dates, summary, question, choices, ending } = content;
     await client.query(
       `UPDATE chapters SET version = version + 1, name = $2, passages = $3, dates = $4, summary = $5,
-              choices = $6, ending = $7, question = $8 WHERE id = $1`,
+              choices = $6, ending = $7, question = $8, map_ids = $9
+        WHERE id = $1`,
       [
         id,
         name,
@@ -65,6 +69,7 @@ export async function saveChapter(
         JSON.stringify(choices),
         ending,
         question,
+        mapIds,
       ],
     );
   });

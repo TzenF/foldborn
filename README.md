@@ -10,7 +10,7 @@ Personal project, at its sixth step. What works today:
 - the story as a decision tree: chapters, one per session, and what the players have to decide between them. A decision
   is added from the tree, paths can meet again, several endings are possible, and the path taken stays marked;
 - Word and text files turned into chapters, with a list of what could not be kept;
-- the text of the chapter beside its map, for the game master only;
+- the maps of each chapter on its page, one click away, and the text of the chapter beside them, for the game master only;
 - enemies with a short sheet that fits on one screen, twelve of them ready to use;
 - players created with the campaign, each with a full fifth edition sheet: bonuses work themselves out and can be
   corrected by hand, and free fields hold whatever your universe counts;
