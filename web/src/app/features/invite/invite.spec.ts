@@ -7,7 +7,7 @@ import { Api } from '../../core/api';
 import { Invitations } from '../../core/invitations';
 import { OPENED, fakeInvitations } from '../../testing/invitation';
 import { byId, settle } from '../../testing/page';
-import { BRANN, CRYPT, MILL, SKELETON } from '../../testing/samples';
+import { BRANN, CRYPT, LETTER, MILL, SKELETON } from '../../testing/samples';
 import { Invite } from './invite';
 import { Linked } from './linked';
 import { OnTable } from './on-table';
@@ -132,6 +132,16 @@ describe('Linked', () => {
     expect(page.closed).toBe(true);
   });
 
+  it('previews the letter the players see, and takes it off', async () => {
+    const { invitations, fixture, root, click, has } = await open(LinkedHost, OPENED);
+    await invitations.show(LETTER);
+    await settle(fixture);
+    expect(byId(root, 'preview').textContent).toContain('Do not go down.');
+    expect(has('hide')).toBe(false);
+    await click('withdraw');
+    expect(has('hide')).toBe(true);
+  });
+
   it('stays open when the players could not be sent away', async () => {
     const { api, page, root, click } = await open(LinkedHost, OPENED);
     api.disconnect.mockRejectedValue(new Error('gone'));
@@ -164,5 +174,15 @@ describe('OnTable', () => {
     expect(text()).toBe('The players see this map. They see each change as you make it.');
     await click('table-hide');
     expect(text()).toBe('The players see the landscape. This map stays secret.');
+  });
+
+  it('says that a letter covers the map, and takes it off', async () => {
+    const { invitations, fixture, root, click, has } = await open(OnTableHost, OPENED);
+    await invitations.show(LETTER);
+    await settle(fixture);
+    expect(byId(root, 'shown-now').textContent).toContain('“The letter of the miller”');
+    expect(has('table-put')).toBe(false);
+    await click('withdraw-now');
+    expect(has('on-table')).toBe(true);
   });
 });

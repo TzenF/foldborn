@@ -4,11 +4,12 @@ import type pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createBoard } from '../../rules/src/board.ts';
 import type { CampaignContent, CombatMap, Creature, TrashItem } from '../../rules/src/campaign.ts';
+import { MAX_CLUES } from '../../rules/src/clues.ts';
 import { type MapState, NEW_PAWN, changePawn } from '../../rules/src/map-state.ts';
 import { hurt, sceneOf, startFight, vitalsOf } from '../../rules/src/fight.ts';
 import { MAX_TEXT } from '../../rules/src/limits.ts';
 import { EMPTY_SHEET, type Sheet, trainSkill } from '../../rules/src/sheet.ts';
-import { EMPTY_CHAPTER, type NewChapter } from '../../rules/src/story.ts';
+import { type Chapter, EMPTY_CHAPTER, type NewChapter, justAdded } from '../../rules/src/story.ts';
 import { connect, migrate } from '../src/adapters/database.ts';
 import { buildApp } from '../src/app.ts';
 import { Gate } from '../src/gate.ts';
@@ -377,7 +378,7 @@ describe('the chapters', () => {
     ];
     expect((await call('POST', `/campaigns/${id}/chapters`, { chapters })).status).toBe(201);
     const { json } = await call('GET', `/campaigns/${id}`);
-    expect(json.chapters).toEqual(chapters.map((added) => ({ ...added, version: 1 })));
+    expect(json.chapters).toEqual(chapters.map(justAdded));
   });
 
   it('are added all together or not at all', async () => {
@@ -425,6 +426,82 @@ describe('the chapters', () => {
     const { id } = await campaign();
     const chapters = [chapter(ONE, part)];
     expect((await call('POST', `/campaigns/${id}/chapters`, { chapters })).status).toBe(400);
+  });
+
+  it('hold clues, found wherever the players are, without crossing the text being written', async () => {
+    const { id } = await campaign();
+    await call('POST', `/campaigns/${id}/chapters`, { chapters: [chapter(ONE), chapter(TWO)] });
+    const added = await call('POST', `/chapters/${ONE}/clues`, { text: ' The rope is cut. ' });
+    const rope = { id: added.json.clues[0].id, text: 'The rope is cut.' };
+    expect(added).toEqual({
+      status: 200,
+      json: { id: ONE, clues: [{ ...rope, found: false, foundIn: null }], handouts: [] },
+    });
+    await call('POST', `/chapters/${ONE}/clues`, { text: 'The oil is gone.' });
+    const found = { ...rope, found: true, foundIn: TWO };
+    const ticked = await call('PUT', `/clues/${rope.id}/found`, { found: true, foundIn: TWO });
+    expect(ticked.json.clues[0]).toEqual(found);
+    const { id: _, ...content } = chapter(ONE);
+    expect((await call('PUT', `/chapters/${ONE}`, { version: 1, ...content })).status).toBe(200);
+    const read = async (): Promise<Chapter[]> =>
+      (await call('GET', `/campaigns/${id}`)).json.chapters;
+    expect((await read())[0]!.clues[0]).toEqual(found);
+    const back = await call('PUT', `/clues/${rope.id}/found`, { found: false, foundIn: TWO });
+    expect(back.json.clues[0]).toMatchObject({ found: false, foundIn: null });
+    await call('PUT', `/clues/${rope.id}`, { text: 'The rope was cut.' });
+    expect((await read())[0]!.clues.map(({ text }) => text)).toEqual([
+      'The rope was cut.',
+      'The oil is gone.',
+    ]);
+    expect((await call('DELETE', `/clues/${rope.id}`)).json.clues).toHaveLength(1);
+    expect((await call('DELETE', `/clues/${rope.id}`)).status).toBe(404);
+  });
+
+  it('never remember a chapter of another campaign, and refuse an empty clue or one too many', async () => {
+    const [mill, station] = [await campaign(), await campaign('Kepler Station')];
+    await call('POST', `/campaigns/${mill.id}/chapters`, { chapters: [chapter(ONE)] });
+    await call('POST', `/campaigns/${station.id}/chapters`, { chapters: [chapter(TWO)] });
+    const { json } = await call('POST', `/chapters/${ONE}/clues`, { text: 'A' });
+    const clue = `/clues/${json.clues[0].id}`;
+    const ticked = await call('PUT', `${clue}/found`, { found: true, foundIn: TWO });
+    expect(ticked.json.clues[0]).toMatchObject({ found: true, foundIn: null });
+    expect((await call('POST', `/chapters/${ONE}/clues`, { text: ' ' })).status).toBe(400);
+    expect((await call('POST', `/chapters/${NOBODY}/clues`, { text: 'A' })).status).toBe(404);
+    for (let at = 1; at < MAX_CLUES; at += 1)
+      await call('POST', `/chapters/${ONE}/clues`, { text: 'A' });
+    expect((await call('POST', `/chapters/${ONE}/clues`, { text: 'A' })).status).toBe(400);
+    await call('DELETE', `/chapters/${ONE}`);
+    expect((await call('PUT', clue, { text: 'B' })).status).toBe(404);
+  });
+
+  it('hold pictures and letters, whose files stay even while the chapter is in the trash', async () => {
+    const { id } = await campaign();
+    await call('POST', `/campaigns/${id}/chapters`, { chapters: [chapter(ONE)] });
+    const { json: image } = await upload(id, PNG);
+    const { json: unused } = await upload(id, PNG);
+    const add = (part: object) =>
+      call('POST', `/chapters/${ONE}/handouts`, { name: 'Map', text: '', imageId: null, ...part });
+    expect((await add({})).status).toBe(400);
+    expect((await add({ imageId: NOBODY })).status).toBe(400);
+    await add({ imageId: image.id });
+    const { json } = await add({ name: 'Letter', text: 'Come alone.' });
+    const [picture, letter] = json.handouts;
+    expect(picture).toMatchObject({ name: 'Map', imageId: image.id });
+    const changed = { name: 'The letter', text: 'Come at night.' };
+    expect((await call('PUT', `/handouts/${letter.id}`, changed)).json.handouts[1]).toEqual({
+      ...letter,
+      ...changed,
+    });
+    const renamed = await call('PUT', `/handouts/${picture.id}`, { name: 'Coast', text: 'x' });
+    expect(renamed.json.handouts[0]).toEqual({ ...picture, name: 'Coast' });
+    await call('DELETE', `/chapters/${ONE}`);
+    await pool.query(`UPDATE files SET created_at = now() - interval '2 days'`);
+    await upload(id, PNG);
+    const files = await pool.query('SELECT id FROM files');
+    expect(files.rows.map((row) => row.id)).toContain(image.id);
+    expect(files.rows.map((row) => row.id)).not.toContain(unused.id);
+    await call('POST', `/trash/chapters/${ONE}/restore`);
+    expect((await call('DELETE', `/handouts/${letter.id}`)).json.handouts).toHaveLength(1);
   });
 
   it('keep their text when a map is thrown away, and wait in the trash like the rest', async () => {

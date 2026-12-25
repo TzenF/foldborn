@@ -1,7 +1,8 @@
 import type { Campaign, CombatMap, Creature } from '@rules/campaign';
 import { NEW_PAWN } from '@rules/map-state';
 import { EMPTY_SHEET } from '@rules/sheet';
-import { type Chapter, EMPTY_CHAPTER } from '@rules/story';
+import type { Handout } from '@rules/handouts';
+import { type Chapter, EMPTY_CHAPTER, justAdded } from '@rules/story';
 
 /** Test data shared by the specs. */
 export const BRANN: Creature = {
@@ -74,12 +75,17 @@ export const CRYPT: CombatMap = {
   fight: null,
 };
 
+/** What the miller left behind. */
+export const LETTER: Handout = {
+  id: 'letter',
+  name: 'The letter of the miller',
+  text: 'Do not go down.',
+  imageId: null,
+};
+
 /** Three chapters: the first leads to the crypt, or to the village. */
 export const MILLER: Chapter = {
-  ...EMPTY_CHAPTER,
-  id: 'miller',
-  version: 1,
-  name: 'The miller is gone',
+  ...justAdded({ ...EMPTY_CHAPTER, id: 'miller', name: 'The miller is gone' }),
   passages: [{ title: '', text: 'Nobody has seen him for nine days.' }],
   dates: ['2026-12-04'],
   choices: [
@@ -88,10 +94,7 @@ export const MILLER: Chapter = {
   ],
 };
 export const BELOW: Chapter = {
-  ...EMPTY_CHAPTER,
-  id: 'below',
-  version: 1,
-  name: 'Below the mill',
+  ...justAdded({ ...EMPTY_CHAPTER, id: 'below', name: 'Below the mill' }),
   passages: [
     { title: '', text: 'The stairs are wet.' },
     { title: 'The crypt', text: 'Three skeletons sleep.' },
@@ -99,10 +102,7 @@ export const BELOW: Chapter = {
   mapIds: ['crypt'],
 };
 export const VILLAGE: Chapter = {
-  ...EMPTY_CHAPTER,
-  id: 'village',
-  version: 1,
-  name: 'The village',
+  ...justAdded({ ...EMPTY_CHAPTER, id: 'village', name: 'The village' }),
   choices: [{ text: '', to: null, taken: false }],
 };
 

@@ -1,3 +1,5 @@
+import type { Clue } from './clues.ts';
+import type { Handout } from './handouts.ts';
 import { MAX_NAME, MAX_TEXT, MAX_WORDS } from './limits.ts';
 
 /** A piece of a chapter: what is written there. */
@@ -38,10 +40,19 @@ export interface Chapter extends ChapterContent {
   readonly id: string;
   /** Grows at each save, so that an old window cannot erase newer work. */
   readonly version: number;
+  /** What the players can find out, in the order it was written. Saved apart from the rest, like the handouts. */
+  readonly clues: readonly Clue[];
+  /** What can be shown to them. */
+  readonly handouts: readonly Handout[];
 }
 
 /** A chapter to add. The page chooses the id, so that chapters added together can lead to each other. */
 export type NewChapter = ChapterContent & Pick<Chapter, 'id'>;
+
+/** Reads a chapter that was just added: nothing hangs on it yet. */
+export function justAdded(chapter: NewChapter): Chapter {
+  return { ...chapter, version: 1, clues: [], handouts: [] };
+}
 
 export const EMPTY_PASSAGE: Passage = { title: '', text: '' };
 export const EMPTY_CHAPTER: Omit<ChapterContent, 'name'> = {

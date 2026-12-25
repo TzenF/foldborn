@@ -16,6 +16,9 @@
       </button>
     </div>
   }
+  @if (invitations.showing().handout && !isShowing()) {
+    <app-shown-now class="notices" />
+  }
   @if (invitations.now()?.lost && store.panel() !== 'linked') {
     <p class="lost" role="status" data-testid="silent">
       {{ t().table.silent(invitations.now()!.lost) }}
@@ -62,7 +65,9 @@
           [mapId]="store.mapId()"
           [chapters]="tales()"
           [from]="{ map: store.mapId(), fight: 1 }"
+          [(part)]="store.part"
           (noted)="store.noted($event)"
+          (saved)="store.hang($event)"
         />
       } @else if (store.panel() === 'who') {
         <app-portrait
@@ -162,6 +167,13 @@
             {{ t().cast.whoIs }}
           </button>
         </li>
+        @if (canShow()) {
+          <li>
+            <button type="button" class="link" data-testid="to-show-open" (click)="prepareShow()">
+              {{ t().handouts.open }}
+            </button>
+          </li>
+        }
         <li>
           <button type="button" class="link" data-testid="order" (click)="open('order')">
             {{ t().fight.changeOrder }}

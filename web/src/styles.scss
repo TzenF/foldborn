@@ -256,6 +256,28 @@ textarea {
   font-size: $title-lg;
   line-height: 1;
 }
+// The ways to look at the same panel, side by side.
+.tabs {
+  display: flex;
+  button {
+    flex: 1;
+    min-height: $control;
+    padding: 0;
+    border: 0;
+    border-bottom: 4px solid $color-ground;
+    background: none;
+    color: $color-soft;
+    font: 400 #{$text-lg}/#{1} $font-title;
+    cursor: pointer;
+    &:hover {
+      color: $color-text;
+    }
+    &[aria-selected='true'] {
+      border-color: $color-hero;
+      color: $color-text;
+    }
+  }
+}
 .link {
   min-height: $control;
   padding: 0;

@@ -37,6 +37,14 @@
         </select>
       }
     }
+    @if (hasLast()) {
+      <a
+        class="button button-main"
+        data-testid="last-time"
+        [routerLink]="['/campaigns', id(), 'chapters', chapter.id, 'last-time']"
+        >{{ t().last.open }}</a
+      >
+    }
     @if (failed()) {
       <p class="error" role="alert">{{ t().failed }}</p>
     }
@@ -55,6 +63,9 @@
       (changed)="change({ creatureIds: $event })"
       (created)="addCreature($event)"
     />
+    @if (kept(); as kept) {
+      <app-chapter-handouts [campaignId]="id()" [chapter]="kept" (saved)="hang($event)" />
+    }
     <div class="passages">
       @for (passage of chapter.passages; track $index) {
         <section data-testid="passage">
@@ -140,6 +151,14 @@
           </button>
         }
       } @else {
+        <section>
+          <h2>{{ t().clues.title }}</h2>
+          <app-clue-list
+            [campaign]="campaign.value()!"
+            [chapterId]="chapter.id"
+            (saved)="hang($event)"
+          />
+        </section>
         <section>
           <h2>{{ t().tale.session }}</h2>
           @for (date of chapter.dates; track $index) {

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Language } from './language';
+import { Language, daysOf, sessionDay } from './language';
 import { EN, FR } from './texts';
 
 describe('Language', () => {
@@ -18,6 +18,17 @@ describe('Language', () => {
     TestBed.inject(Language).toggle();
     TestBed.resetTestingModule();
     expect(TestBed.inject(Language).code()).toBe('fr');
+  });
+
+  it('keeps a session that goes on after midnight on its day, until five', () => {
+    expect(sessionDay(new Date(2026, 11, 19, 0, 40))).toBe('2026-12-18');
+    expect(sessionDay(new Date(2026, 11, 19, 4, 59))).toBe('2026-12-18');
+    expect(sessionDay(new Date(2026, 11, 19, 5, 0))).toBe('2026-12-19');
+    expect(sessionDay(new Date(2027, 0, 1, 1, 0))).toBe('2026-12-31');
+  });
+
+  it('knows a day in both languages', () => {
+    expect(daysOf('2026-12-18')).toEqual(['December 18, 2026', '18 décembre 2026']);
   });
 
   it('writes plurals in both languages', () => {

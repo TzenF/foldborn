@@ -14,6 +14,7 @@ import type { PlayersView } from '@rules/players-view';
 import { Api } from '../../core/api';
 import { Invitations } from '../../core/invitations';
 import { Language } from '../../core/language';
+import { SeenHandoutView } from '../../shared/seen-handout';
 import { BoardView } from '../../shared/board-view';
 import { pictureOf } from '../../shared/worlds';
 import { seenSigns, seenTokens } from '../fight/seen';
@@ -21,9 +22,10 @@ import { seenSigns, seenTokens } from '../fight/seen';
 /** What the screens of the players show right now, and what the game master can change about it. */
 @Component({
   selector: 'app-linked',
-  imports: [BoardView],
+  imports: [BoardView, SeenHandoutView],
   template: `
     @let now = invitations.now();
+    @let handout = invitations.showing().handout;
     <h2>{{ t().table.following }}</h2>
     @if (now) {
       <p data-testid="screens">{{ t().table.allShow(now.screens) }}</p>
@@ -31,7 +33,9 @@ import { seenSigns, seenTokens } from '../fight/seen';
         <p class="lost" role="status" data-testid="silent">{{ t().table.silent(now.lost) }}</p>
       }
       <div class="preview" data-testid="preview">
-        @if (invitations.isShown() && view(); as seen) {
+        @if (handout) {
+          <app-seen-handout [handout]="handout" />
+        } @else if (invitations.isShown() && view(); as seen) {
           <app-board-view
             [board]="seen"
             [tokens]="tokens()"
@@ -45,14 +49,23 @@ import { seenSigns, seenTokens } from '../fight/seen';
         }
       </div>
       <p class="name">
-        {{ invitations.isShown() ? now.map!.name : t().table.hiddenNow }}
+        {{ handout ? handout.name : invitations.isShown() ? now.map!.name : t().table.hiddenNow }}
       </p>
       @if (now.map?.id !== mapId()) {
         <button type="button" class="button" data-testid="put" (click)="put(mapId(), false)">
           {{ t().table.putOnTable }}
         </button>
       }
-      @if (now.map; as map) {
+      @if (handout) {
+        <button
+          type="button"
+          class="button"
+          data-testid="withdraw"
+          (click)="invitations.withdraw()"
+        >
+          {{ t().handouts.withdraw }}
+        </button>
+      } @else if (now.map; as map) {
         <button type="button" class="button" data-testid="hide" (click)="put(map.id, !now.hidden)">
           {{ now.hidden ? t().table.show : t().table.hide }}
         </button>
@@ -89,6 +102,8 @@ import { seenSigns, seenTokens } from '../fight/seen';
       font-weight: 700;
     }
     .preview {
+      --letter: 1rem;
+      position: relative;
       height: clamp(8rem, 100dvh - 36rem, 15rem); // everything below stays in sight
       outline: $line solid $color-soft;
       background: $color-black;

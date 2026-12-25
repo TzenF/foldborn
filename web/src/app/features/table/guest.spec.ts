@@ -63,6 +63,29 @@ describe('Guest', () => {
     expect(root.textContent).toContain('It is their turn');
   });
 
+  it('shows a picture or a letter over the map, which waits behind as it was', async () => {
+    const { root, wait, has } = await open();
+    const map = byId(root, 'map');
+    api.table.mockResolvedValue({ kind: 'handout', handout: { text: '', imageId: 'coast' } });
+    await wait(500);
+    expect(byId(root, 'shown-picture').getAttribute('src')).toBe('/api/files/coast');
+    expect(root.querySelector('app-scene')!.hasAttribute('inert')).toBe(true);
+    api.table.mockResolvedValue({ kind: 'handout', handout: { text: 'Run.', imageId: null } });
+    await wait(500);
+    expect(byId(root, 'shown-letter').textContent).toBe('Run.');
+    api.table.mockResolvedValue(MAP);
+    await wait(500);
+    expect(has('shown-letter')).toBe(false);
+    expect(byId(root, 'map')).toBe(map);
+  });
+
+  it('shows a letter even before any map', async () => {
+    api.table.mockResolvedValue({ kind: 'handout', handout: { text: 'Run.', imageId: null } });
+    const { root, has } = await open();
+    expect(byId(root, 'shown-letter').textContent).toBe('Run.');
+    expect(has('map')).toBe(false);
+  });
+
   it('asks for the code when the address was typed by hand', async () => {
     api.table.mockRejectedValue(refusal(401));
     const { root, enter, has } = await open();

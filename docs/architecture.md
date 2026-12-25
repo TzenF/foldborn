@@ -69,6 +69,11 @@ a route added tomorrow is tried too.
 - Four digits can be guessed, so five wrong codes in a row close the entrance to newcomers for a minute.
 - **The table** shows one map, or the landscape of the campaign. A fight that begins puts its map there, in the same
   transaction as the fight. While a map is hidden or prepared, nothing of it is sent.
+- **A picture or a letter** (`handouts`) can take the place of the map. What is shown is one row (`showing`), ignored after
+  twelve hours. The gate sends its text or its picture and nothing else: never its name, and never one that is not shown.
+  A map put on the table, a fight that begins or an invitation that closes takes it off. If no screen is connected, the
+  page shows it on this computer, full screen (`features/handouts/shown-here.ts`). The second window counts as a screen
+  while it keeps asking, and for three seconds after.
 - All the screens share one answer, worked out five times a second at most, and an unchanged answer is not sent again
   (`ETag`): six screens cost hardly more than one.
 - **The page** is a build of its own (`src/table.ts`, the `table` project of `angular.json`), made by `make up` and read
@@ -126,6 +131,20 @@ A note is a request of its own, `POST /api/creatures/:id/notes`. The server adds
 grows the version of the sheet: nothing is replaced, so the page needs no version, but an old window that still has the
 sheet without the note is refused as usual. During a fight the hit points are saved on that same sheet, so `FightNotes`
 makes notes and saves wait for each other.
+
+### What the players discover
+
+A chapter also has **clues** (`clues`): one sentence each, tied to no place and nobody. A clue keeps the chapter it was
+written in and, once found, the chapter it was found in (`found_in`). Nothing is copied from a chapter to the next:
+`leftoversOf` (`rules/src/clues.ts`) works out, each time, the clues that remain from the chapters already played on the
+path taken. Ticking one anywhere therefore ticks it everywhere.
+
+Clues and handouts have requests of their own, outside the version of the chapter: ticking a clue during the game never
+conflicts with a text being written.
+
+**Last time** (`features/story/last-time.ts`) gathers the summary of the chapter before, the decision, the clues found and
+the notes of that day. Nothing is stored for it. A note taken before five in the morning belongs to the day before. The
+page also holds secrets, in a red frame: it is made to be read by the game master, not to be shown.
 
 ## A sheet
 

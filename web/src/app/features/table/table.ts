@@ -5,11 +5,14 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
-import type { PlayersView } from '@rules/players-view';
+import type { TableView } from '@rules/invitation';
 import { Api } from '../../core/api';
+import { SeenHandoutView } from '../../shared/seen-handout';
+import { mapBehind } from './behind';
 import { Lost } from './lost';
 import { Scene } from './scene';
 
@@ -23,13 +26,16 @@ const PATIENCE = 4;
  */
 @Component({
   selector: 'app-table',
-  imports: [Lost, Scene],
+  imports: [Lost, Scene, SeenHandoutView],
   template: `
     @if (view(); as seen) {
       <app-scene [view]="seen" />
     }
+    @if (handout(); as handout) {
+      <app-seen-handout class="cover" [handout]="handout" />
+    }
     @if (isLost()) {
-      <app-lost [hasPicture]="!!view()" />
+      <app-lost [hasPicture]="!!table()" />
     }
   `,
   styles: `
@@ -37,12 +43,21 @@ const PATIENCE = 4;
       display: block;
       height: 100dvh;
     }
+    .cover {
+      position: fixed;
+      inset: 0;
+    }
   `,
   host: { '[attr.data-world]': 'view()?.world' },
 })
 export class TablePage {
   readonly mapId = input.required<string>();
-  protected readonly view = signal<PlayersView | null>(null);
+  protected readonly table = signal<TableView | null>(null);
+  protected readonly view = linkedSignal({ source: this.table, computation: mapBehind });
+  protected readonly handout = computed(() => {
+    const table = this.table();
+    return table?.kind === 'handout' ? table.handout : null;
+  });
   private readonly failures = signal(0);
   protected readonly isLost = computed(() => this.failures() >= PATIENCE);
   private readonly api = inject(Api);
@@ -67,10 +82,10 @@ export class TablePage {
   /** Asks what the players see, draws it if it changed, then asks again a little later. */
   private async follow(mapId: string): Promise<void> {
     try {
-      const view = await this.api.playersView(mapId);
+      const table = await this.api.window(mapId);
       if (this.last === 'closed' || mapId !== this.mapId()) return;
-      const text = JSON.stringify(view);
-      if (text !== this.last) this.view.set(view);
+      const text = JSON.stringify(table);
+      if (text !== this.last) this.table.set(table);
       this.last = text;
       this.failures.set(0);
     } catch {

@@ -1,4 +1,4 @@
-import { type Chapter, EMPTY_CHAPTER } from '@rules/story';
+import { type Chapter, EMPTY_CHAPTER, justAdded } from '@rules/story';
 import { type Drawing, drawingOf } from './layout';
 
 /** What is left for the tree in a window of an ordinary laptop. */
@@ -7,7 +7,10 @@ const SCREEN = { width: 1310, height: 590 };
 /** Writes a chapter that leads to others, with a word on each branch. */
 function chapter(id: string, to: readonly string[] = [], part: Partial<Chapter> = {}): Chapter {
   const choices = to.map((name) => ({ text: `They choose ${name}`, to: name, taken: false }));
-  return { ...EMPTY_CHAPTER, id, version: 1, name: `The chapter ${id}`, choices, ...part };
+  return {
+    ...justAdded({ ...EMPTY_CHAPTER, id, name: `The chapter ${id}`, choices }),
+    ...part,
+  };
 }
 
 /** Twenty chapters whose paths part and meet again, with a dozen decisions. */

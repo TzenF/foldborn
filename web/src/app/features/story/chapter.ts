@@ -12,6 +12,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { type Campaign, type Creature, MAX_NAME } from '@rules/campaign';
 import { type Noted, withNote } from '@rules/cast';
+import { type Extras, lastTime, withExtras } from '@rules/clues';
 import {
   type Chapter,
   type Choice,
@@ -22,12 +23,13 @@ import {
   MAX_PASSAGES,
   type Passage,
   followersOf,
+  justAdded,
   leadTo,
   takeChoice,
 } from '@rules/story';
 import { Api } from '../../core/api';
 import { ChapterSave, canLeave } from '../../core/autosave';
-import { Language } from '../../core/language';
+import { Language, today } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { CreatureToken } from '../../shared/creature-token';
 import { TextField } from '../../shared/fields';
@@ -35,6 +37,8 @@ import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
 import { pictureOf } from '../../shared/worlds';
 import { Portrait } from '../cast/portrait';
+import { ClueList } from '../clues/clue-list';
+import { ChapterHandouts } from '../handouts/chapter-handouts';
 import { ChapterCast } from './chapter-cast';
 import { ChapterMaps } from './chapter-maps';
 
@@ -47,7 +51,9 @@ const NEW = 'new';
   imports: [
     RouterLink,
     ChapterCast,
+    ChapterHandouts,
     ChapterMaps,
+    ClueList,
     Portrait,
     CreatureToken,
     Problem,
@@ -89,6 +95,14 @@ export class ChapterPage {
         .filter(({ to }) => to === this.chapterId())
         .map(({ text }) => ({ id: from.id, name: from.name, text })),
     ),
+  );
+  /** True when a chapter leads here: there is something to tell again before starting. */
+  protected readonly hasLast = computed(
+    () => !!lastTime(this.chapterId(), this.chapters(), today()),
+  );
+  /** This chapter with its clues and its pictures, which are saved apart from its text. */
+  protected readonly kept = computed(() =>
+    this.campaign.value()?.chapters.find(({ id }) => id === this.chapterId()),
   );
   protected readonly isStart = computed(() => this.chapters()[0]?.id === this.chapterId());
   protected readonly followers = computed(() => followersOf(this.chapterId(), this.chapters()));
@@ -161,6 +175,11 @@ export class ChapterPage {
   /** Shows a note that was just kept. */
   protected keepNote(note: Noted): void {
     this.campaign.value.update((campaign) => campaign && withNote(campaign, note));
+  }
+
+  /** Shows the clues and the pictures of a chapter as they were just saved. */
+  protected hang(extras: Extras): void {
+    this.campaign.value.update((campaign) => campaign && withExtras(campaign, extras));
   }
 
   /** Takes someone out of the chapter; the sheet stays in the campaign. */
@@ -243,7 +262,7 @@ export class ChapterPage {
         (campaign) =>
           campaign && {
             ...campaign,
-            chapters: [...campaign.chapters, { ...EMPTY_CHAPTER, id, name, version: 1 }],
+            chapters: [...campaign.chapters, justAdded({ ...EMPTY_CHAPTER, id, name })],
           },
       );
       this.setChoice(at, { to: id });

@@ -1,0 +1,84 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  gap: $space-4;
+}
+h2 {
+  font-size: $title-md;
+  overflow-wrap: anywhere;
+}
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-6;
+  > p {
+    align-self: center;
+    max-width: 24rem;
+  }
+}
+.tile {
+  display: grid;
+  align-content: start;
+  width: $handout;
+  padding: 0 0 $space-3;
+  border: $line solid transparent;
+  background: $color-panel;
+  text-align: left;
+  cursor: pointer;
+  &:hover,
+  &.shown {
+    border-color: $color-hero;
+  }
+  img,
+  app-paper {
+    width: 100%;
+    height: $handout-height;
+    object-fit: cover;
+    overflow: hidden;
+    font-size: 0.95rem;
+  }
+  strong {
+    padding: $space-3 $space-3 0;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  span {
+    padding: $space-1 $space-3 0;
+    color: $color-soft;
+    font-size: $text-sm;
+  }
+  &.shown span {
+    color: $color-hero;
+  }
+}
+.add {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: $space-3;
+}
+label.button:focus-within {
+  outline: 3px solid $color-text;
+}
+.busy {
+  opacity: 0.45;
+}
+form > img {
+  width: 100%;
+  max-height: 40dvh;
+  object-fit: contain;
+  background: $color-black;
+}
+[hidden] {
+  display: none;
+}
+dialog textarea {
+  overflow-y: auto;
+}
+.dialog-actions {
+  flex-wrap: wrap;
+  .link {
+    margin-right: auto;
+  }
+}

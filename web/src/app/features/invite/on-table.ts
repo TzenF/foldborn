@@ -1,12 +1,16 @@
 import { Component, DestroyRef, inject, input } from '@angular/core';
 import { Invitations } from '../../core/invitations';
 import { Language } from '../../core/language';
+import { ShownNow } from '../handouts/shown-now';
 
 /** Reminds the game master who prepares a map of what the players are looking at meanwhile. */
 @Component({
   selector: 'app-on-table',
+  imports: [ShownNow],
   template: `
-    @if (invitations.now(); as now) {
+    @if (invitations.showing().handout) {
+      <app-shown-now />
+    } @else if (invitations.now(); as now) {
       <p role="status" data-testid="on-table">
         <strong>
           @if (!invitations.isShown()) {

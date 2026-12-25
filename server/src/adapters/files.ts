@@ -30,7 +30,8 @@ export async function addFile(
   await pool.query(
     `DELETE FROM files f WHERE f.campaign_id = $1 AND f.created_at < now() - interval '1 day'
         AND NOT EXISTS (SELECT 1 FROM campaigns c WHERE c.image_id = f.id)
-        AND NOT EXISTS (SELECT 1 FROM creatures r WHERE f.id IN (r.image_id, r.pdf_id))`,
+        AND NOT EXISTS (SELECT 1 FROM creatures r WHERE f.id IN (r.image_id, r.pdf_id))
+        AND NOT EXISTS (SELECT 1 FROM handouts d WHERE d.image_id = f.id)`,
     [campaignId],
   );
   return rows[0];

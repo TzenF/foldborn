@@ -42,6 +42,18 @@ export function readNotes(notes: string): DayNotes[] {
     });
 }
 
+/** Finds what was noted on some days, whoever it is about. The days are written as the interface writes them. */
+export function notesOn(
+  creatures: readonly Creature[],
+  days: readonly string[],
+): { readonly creature: Creature; readonly text: string }[] {
+  return creatures.flatMap((creature) =>
+    readNotes(creature.sheet.notes)
+      .filter(({ day }) => days.includes(day))
+      .map(({ text }) => ({ creature, text })),
+  );
+}
+
 /** Puts what was just noted in a campaign already read. */
 export function withNote(campaign: Campaign, { id, version, notes }: Noted): Campaign {
   return {

@@ -13,6 +13,8 @@ $color-foe: #d23b2a; // red: the enemies
 $color-neutral: #acd3de; // pale blue: neither a player nor an enemy
 $color-error: #ffb3a3;
 $color-notes: #1c0b10; // the notes only the game master reads
+$color-paper: #eadcb8; // a letter shown to the players
+$color-paper-ink: #2b1a10;
 $color-reader: #2a2e33; // around the PDF
 
 // The hall of the campaigns, outside any world.
@@ -45,6 +47,11 @@ $wide-title: 4.75rem; // 76px
 $near-title: 2.75rem; // 44px
 $near-number: 2.875rem; // 46px
 
+// A letter, on any screen: the longer it is, the smaller its words, never too small for a phone.
+$letter: clamp(1.4rem, 1rem + 2.2vw, 3rem);
+$letter-long: clamp(1.3rem, 1rem + 1vw, 2rem);
+$letter-very-long: clamp(1.25rem, 1rem + 0.5vw, 1.5rem);
+
 $space-1: 0.25rem;
 $space-2: 0.5rem;
 $space-3: 0.75rem;
@@ -66,6 +73,8 @@ $token-lg: 11.5rem; // 184px
 $door: 11rem; // 176px
 $form: 44rem; // 704px
 $map-tile: 19rem; // 304px: a map of a chapter
+$handout: 12rem; // 192px: a picture or a letter of a chapter
+$handout-height: 7.5rem;
 $map-card: 24rem; // 384px
 $chapter: 16.875rem; // 270px: a chapter in the tree
 $writing: 28rem; // 448px: a decision, beside the tree

@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { type Cell, thingAt } from '@rules/board';
 import { type Campaign, type CombatMap, type Creature, creatureOf, nameOf } from '@rules/campaign';
 import { type Noted, withNote } from '@rules/cast';
+import { type Extras, withExtras } from '@rules/clues';
 import {
   type Scene,
   type Vitals,
@@ -19,6 +20,7 @@ import { History } from '../../core/history';
 import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { Notes } from '../../core/notes';
+import type { TalePart } from '../map-editor/map-tale';
 
 const NO_SCENE: Scene = { ground: [], things: [], pawns: [], marks: [], fight: null, heroes: {} };
 
@@ -114,6 +116,8 @@ export class FightStore {
   readonly several = signal(false);
   /** Another panel, that stays open until it is closed. `invite` shows how to come in, `linked` who came, `who` who a character is. */
   readonly panel = signal<'order' | 'tale' | 'invite' | 'linked' | 'who' | null>(null);
+  /** What is read in the panel of the chapter; it stays the same until the end of the fight. */
+  readonly part = signal<TalePart>('text');
   readonly chosen = computed(() => this.ids().flatMap((id) => pawnOf(this.scene(), id) ?? []));
   readonly mark = computed(() => {
     const cell = this.cell();
@@ -240,6 +244,11 @@ export class FightStore {
   /** Shows a note that was just kept. */
   noted(note: Noted): void {
     this.campaign.value.update((campaign) => campaign && withNote(campaign, note));
+  }
+
+  /** Shows the clues of a chapter as they were just saved. */
+  hang(extras: Extras): void {
+    this.campaign.value.update((campaign) => campaign && withExtras(campaign, extras));
   }
 
   /** Changes the mark chosen. */

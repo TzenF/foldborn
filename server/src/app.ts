@@ -10,12 +10,22 @@ import {
   type NewMap,
   type TrashKind,
 } from '../../rules/src/campaign.ts';
+import type { NewHandout } from '../../rules/src/handouts.ts';
 import { type MapState, isMapState } from '../../rules/src/map-state.ts';
 import { type ChapterContent, MAX_IMPORT_BYTES, type NewChapter } from '../../rules/src/story.ts';
 import { lastBackup, makeBackup } from './adapters/backups.ts';
 import { addCampaign, findCampaign, listCampaigns, saveCampaign } from './adapters/campaigns.ts';
 import { addChapters, saveChapter } from './adapters/chapters.ts';
 import { addCreature, noteCreature, saveCreature } from './adapters/creatures.ts';
+import {
+  addClue,
+  addHandout,
+  dropClue,
+  dropHandout,
+  findClue,
+  writeClue,
+  writeHandout,
+} from './adapters/extras.ts';
 import { addFile, findFile, typeOf } from './adapters/files.ts';
 import { addMap, renameMap, saveMap } from './adapters/maps.ts';
 import { listTrash, move } from './adapters/trash.ts';
@@ -38,7 +48,7 @@ function found<T>(reply: FastifyReply, result: T | undefined, code = 200): Fasti
 }
 
 /** Answers a save: its new version, or why it was refused. */
-function saved(reply: FastifyReply, result: Versioned | string): FastifyReply {
+function saved(reply: FastifyReply, result: object | string): FastifyReply {
   if (result === 'missing') return found(reply, undefined);
   if (result === 'outdated') return reply.code(409).send({ message: 'Changed in another window' });
   if (typeof result === 'string') return reply.code(400).send({ message: result });
@@ -111,13 +121,20 @@ export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
       return saved(reply, await saveMap(pool, request.params.id, version, state, heroes));
     },
   );
-  // The screen turned towards the players only ever asks this: no secret is in the answer.
+  // What the players see of a map: no secret is in the answer.
   app.get<ById>('/api/maps/:id/players', { schema: { params: BY_ID } }, async (request, reply) => {
     return found(reply, await readPlayersView(pool, request.params.id));
   });
+  // The window turned towards the players only ever asks this one, which also says what is shown in place of the map.
+  app.get<ById>('/api/maps/:id/window', { schema: { params: BY_ID } }, async (request, reply) => {
+    return found(reply, await gate.window(request.params.id));
+  });
 
   // The invitation: opened, changed and closed from this computer only.
-  app.get('/api/invitation', async () => ({ invitation: await gate.status() }));
+  app.get('/api/invitation', async () => ({
+    invitation: await gate.status(),
+    showing: await gate.showing(),
+  }));
   app.put<{ Body: { mapId: string; hidden: boolean } }>(
     '/api/invitation',
     { schema: { body: CHANGED.table } },
@@ -176,6 +193,55 @@ export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
       return saved(reply, await saveChapter(pool, request.params.id, version, content));
     },
   );
+
+  // What hangs on a chapter is saved piece by piece: a clue ticked during a fight never crosses the text being written.
+  app.post<ById & { Body: { text: string } }>(
+    '/api/chapters/:id/clues',
+    { schema: { params: BY_ID, body: NEW.clue } },
+    async ({ params, body }, reply) =>
+      saved(reply, await addClue(pool, params.id, body.text.trim())),
+  );
+  app.put<ById & { Body: { text: string } }>(
+    '/api/clues/:id',
+    { schema: { params: BY_ID, body: NEW.clue } },
+    async ({ params, body }, reply) =>
+      found(reply, await writeClue(pool, params.id, body.text.trim())),
+  );
+  app.put<ById & { Body: { found: boolean; foundIn: string | null } }>(
+    '/api/clues/:id/found',
+    { schema: { params: BY_ID, body: CHANGED.clue } },
+    async ({ params, body }, reply) =>
+      found(reply, await findClue(pool, params.id, body.found, body.foundIn)),
+  );
+  app.delete<ById>('/api/clues/:id', { schema: { params: BY_ID } }, async ({ params }, reply) =>
+    found(reply, await dropClue(pool, params.id)),
+  );
+  app.post<ById & { Body: NewHandout }>(
+    '/api/chapters/:id/handouts',
+    { schema: { params: BY_ID, body: NEW.handout } },
+    async ({ params, body }, reply) => {
+      if (!body.imageId && !body.text.trim())
+        return reply.code(400).send({ message: 'Nothing to show' });
+      return saved(reply, await addHandout(pool, params.id, trimmed(body)));
+    },
+  );
+  app.put<ById & { Body: Pick<NewHandout, 'name' | 'text'> }>(
+    '/api/handouts/:id',
+    { schema: { params: BY_ID, body: CHANGED.handout } },
+    async ({ params, body }, reply) =>
+      found(reply, await writeHandout(pool, params.id, trimmed(body))),
+  );
+  app.delete<ById>('/api/handouts/:id', { schema: { params: BY_ID } }, async ({ params }, reply) =>
+    found(reply, await dropHandout(pool, params.id)),
+  );
+
+  // What every screen of the players shows in place of the map, chosen from this computer only.
+  app.put<{ Body: { handoutId: string } }>(
+    '/api/showing',
+    { schema: { body: CHANGED.showing } },
+    async ({ body }, reply) => found(reply, await gate.show(body.handoutId)),
+  );
+  app.delete('/api/showing', () => gate.withdraw());
 
   app.get('/api/trash', () => listTrash(pool));
   app.delete<ByKind>('/api/:kind/:id', { schema: { params: BY_KIND } }, async ({ params }, reply) =>

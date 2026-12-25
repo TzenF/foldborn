@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { OPENED, fakeInvitations } from '../testing/invitation';
+import { LETTER } from '../testing/samples';
 import { Api } from './api';
 import { Invitations } from './invitations';
 
@@ -47,12 +48,43 @@ describe('Invitations', () => {
 
   it('ignores an answer older than the last change', async () => {
     const api = fakeInvitations(OPENED);
-    let answer: (invitation: typeof OPENED) => void = () => undefined;
+    let answer: (value: Awaited<ReturnType<Api['invitation']>>) => void = () => undefined;
     api.invitation.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     const { invitations } = follow(api);
     await invitations.put('crypt', true);
-    answer(OPENED);
+    answer({ invitation: OPENED, showing: { handout: null, screens: 0 } });
     await vi.advanceTimersByTimeAsync(0);
     expect(invitations.now()!.hidden).toBe(true);
+  });
+
+  it('shows a letter on the linked screens, and gives it up for the map', async () => {
+    const api = fakeInvitations(OPENED);
+    api.link(2);
+    const { invitations } = follow(api);
+    await invitations.show(LETTER);
+    expect(api.show).toHaveBeenCalledExactlyOnceWith('letter');
+    expect(invitations.showing()).toEqual({ handout: LETTER, screens: 2 });
+    expect(invitations.here()).toBeNull();
+    await invitations.put('crypt');
+    expect(invitations.showing().handout).toBeNull();
+  });
+
+  it('shows it here when no screen is linked, until it is taken off', async () => {
+    const api = fakeInvitations();
+    const { invitations } = follow(api);
+    await invitations.show(LETTER);
+    expect(invitations.here()).toBe(LETTER);
+    await invitations.withdraw();
+    expect(invitations.here()).toBeNull();
+    expect(invitations.showing().handout).toBeNull();
+  });
+
+  it('says when it could not be shown, and shows nothing here', async () => {
+    const api = fakeInvitations();
+    api.show.mockRejectedValue(new Error('gone'));
+    const { invitations } = follow(api);
+    await invitations.show(LETTER);
+    expect(invitations.showFailed()).toBe(true);
+    expect(invitations.here()).toBeNull();
   });
 });

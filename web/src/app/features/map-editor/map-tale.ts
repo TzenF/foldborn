@@ -12,15 +12,22 @@ import {
 import { type Params, RouterLink } from '@angular/router';
 import type { Campaign } from '@rules/campaign';
 import { type Noted, castOf } from '@rules/cast';
-import type { Chapter } from '@rules/story';
-import { Language } from '../../core/language';
+import type { Extras } from '@rules/clues';
+import { type Chapter, currentChapter } from '@rules/story';
+import { Language, today } from '../../core/language';
 import { Faces } from '../cast/faces';
 import { Portrait } from '../cast/portrait';
+import { ClueList } from '../clues/clue-list';
+import { HandoutList } from '../handouts/handout-list';
+
+/** What can be read beside a map: the text, the clues to tick, or what can be shown to the players. */
+export type TalePart = 'text' | 'clues' | 'handouts';
+const PARTS: readonly TalePart[] = ['text', 'clues', 'handouts'];
 
 /** The text of a chapter beside the map it happens on, to read while playing. Only the game master has it. */
 @Component({
   selector: 'app-map-tale',
-  imports: [Faces, Portrait, RouterLink],
+  imports: [ClueList, Faces, HandoutList, Portrait, RouterLink],
   template: `
     @if (chapters().length > 1) {
       <select
@@ -46,34 +53,57 @@ import { Portrait } from '../cast/portrait';
         (closed)="who.set(null)"
       />
     } @else if (chapter(); as chapter) {
-      <h2>{{ chapter.name }}</h2>
-      @if (others().length) {
-        <nav aria-labelledby="others">
-          <span id="others">{{ t().tale.otherMaps(others().length) }}</span>
-          @for (map of others(); track map.id) {
-            <a
-              data-testid="other-map"
-              [routerLink]="['/campaigns', campaign().id, 'maps', map.id]"
-              [queryParams]="{ chapter: chapter.id }"
-              >{{ map.name }}</a
-            >
-          }
-        </nav>
+      <div class="tabs" role="tablist" [attr.aria-label]="t().handouts.tabsLabel">
+        @for (one of parts; track one) {
+          <button
+            type="button"
+            role="tab"
+            [attr.data-testid]="'part-' + one"
+            [attr.aria-selected]="part() === one"
+            (click)="part.set(one)"
+          >
+            {{ t().handouts.tabs[one] }}
+          </button>
+        }
+      </div>
+      @if (part() === 'clues') {
+        <app-clue-list
+          [campaign]="campaign()"
+          [chapterId]="chapter.id"
+          (saved)="saved.emit($event)"
+        />
+      } @else if (part() === 'handouts') {
+        <app-handout-list [campaignId]="campaign().id" [chapter]="chapter" />
+      } @else {
+        <h2>{{ chapter.name }}</h2>
+        @if (others().length) {
+          <nav aria-labelledby="others">
+            <span id="others">{{ t().tale.otherMaps(others().length) }}</span>
+            @for (map of others(); track map.id) {
+              <a
+                data-testid="other-map"
+                [routerLink]="['/campaigns', campaign().id, 'maps', map.id]"
+                [queryParams]="{ chapter: chapter.id }"
+                >{{ map.name }}</a
+              >
+            }
+          </nav>
+        }
+        @for (passage of chapter.passages; track $index) {
+          <section>
+            @if (passage.title) {
+              <h3>{{ passage.title }}</h3>
+            }
+            <p>{{ passage.text }}</p>
+          </section>
+        }
+        <a
+          [routerLink]="['/campaigns', campaign().id, 'chapters', chapter.id]"
+          data-testid="edit-tale"
+        >
+          {{ t().editChapter }}
+        </a>
       }
-      @for (passage of chapter.passages; track $index) {
-        <section>
-          @if (passage.title) {
-            <h3>{{ passage.title }}</h3>
-          }
-          <p>{{ passage.text }}</p>
-        </section>
-      }
-      <a
-        [routerLink]="['/campaigns', campaign().id, 'chapters', chapter.id]"
-        data-testid="edit-tale"
-      >
-        {{ t().editChapter }}
-      </a>
     }
   `,
   styles: `
@@ -93,6 +123,10 @@ import { Portrait } from '../cast/portrait';
       padding: 0 $space-2;
       border: $line solid $color-soft;
       background: $color-black;
+    }
+    // Three words side by side, even in the narrow panel of a fight.
+    .tabs button {
+      flex: auto;
     }
     h2 {
       font-size: $title-md;
@@ -125,11 +159,20 @@ export class MapTale {
   readonly first = input<string>();
   /** The character whose portrait takes the place of the text. */
   readonly who = model<string | null>(null);
+  readonly part = model<TalePart>('text');
   /** Where a sheet must lead back, besides the chapter. */
   readonly from = input<Params>({});
   readonly noted = output<Noted>();
+  /** What hangs on a chapter, after a clue was ticked or written. */
+  readonly saved = output<Extras>();
+  protected readonly parts = PARTS;
   protected readonly t = inject(Language).texts;
-  protected readonly shown = linkedSignal(() => this.first() ?? this.chapters()[0]?.id);
+  /** The chapter being played, when it happens on this map. */
+  private readonly current = computed(() => {
+    const id = currentChapter(this.campaign().chapters, today())?.id;
+    return (this.chapters().find((chapter) => chapter.id === id) ?? this.chapters()[0])?.id;
+  });
+  protected readonly shown = linkedSignal(() => this.first() ?? this.current());
   protected readonly chapter = computed(
     () => this.chapters().find(({ id }) => id === this.shown()) ?? this.chapters()[0],
   );
@@ -160,6 +203,7 @@ export class MapTale {
     afterRenderEffect(() => {
       this.shown();
       this.who();
+      this.part();
       host.scrollTop = 0;
     });
   }

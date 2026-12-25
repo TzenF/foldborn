@@ -5,6 +5,7 @@ import {
   MAX_CHOICES,
   type NewChapter,
   decides,
+  justAdded,
 } from '@rules/story';
 
 /** A chapter that will exist once the decision is saved. */
@@ -80,7 +81,7 @@ export function withDraft(chapters: readonly Chapter[], draft: Draft): Chapter[]
     ),
     ...chaptersToAdd(draft)
       .filter(({ id }) => !known.has(id))
-      .map((chapter) => ({ ...chapter, version: 0 })),
+      .map((chapter) => ({ ...justAdded(chapter), version: 0 })),
   ];
 }
 

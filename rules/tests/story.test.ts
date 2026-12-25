@@ -4,6 +4,7 @@ import {
   type Chapter,
   type Choice,
   EMPTY_CHAPTER,
+  justAdded,
   type TreeNode,
   asideOf,
   chaptersFrom,
@@ -27,7 +28,7 @@ function chapter(id: string, to: readonly string[] = [], part: Partial<Chapter> 
     to: name === '?' ? null : name.replace('!', ''),
     taken: name.endsWith('!'),
   }));
-  return { ...EMPTY_CHAPTER, id, version: 1, name: id, choices, ...part };
+  return { ...justAdded({ ...EMPTY_CHAPTER, id, name: id, choices }), ...part };
 }
 
 /** Sums up a tree: its chapters, and « ? » for what is left to write. */

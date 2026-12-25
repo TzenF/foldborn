@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type pg from 'pg';
+import { type Showing, seenHandout } from '../../rules/src/handouts.ts';
 import {
   HOURS_OPEN,
   type Invitation,
@@ -11,6 +12,7 @@ import {
   addressesOf,
 } from '../../rules/src/invitation.ts';
 import { findFile } from './adapters/files.ts';
+import { findShown, showHandout, withdraw } from './adapters/handouts.ts';
 import {
   closeInvitation,
   findInvitation,
@@ -74,6 +76,8 @@ export class Gate {
   private readAt = 0;
   /** When each screen last asked what is new. */
   private readonly screens = new Map<string, number>();
+  /** When the second window of this computer last asked what is new. */
+  private windowAt = 0;
   private wrong = 0;
   private closedUntil = 0;
   private farewell: NodeJS.Timeout | undefined;
@@ -128,6 +132,37 @@ export class Gate {
     const isDone = await putOnTable(this.pool, mapId, hidden);
     this.snapshot = undefined;
     return isDone ? this.status() : null;
+  }
+
+  /** Tells what the screens show in place of the map, and how many follow, the second window of this computer included. */
+  async showing(): Promise<Showing> {
+    const shown = await findShown(this.pool);
+    const now = Date.now();
+    const screens = [...this.screens.values(), this.windowAt].filter((last) => now - last < LOST);
+    return { handout: shown ?? null, screens: screens.length };
+  }
+
+  /** Shows a handout on every screen, in place of the map; nothing when it does not exist. */
+  async show(handoutId: string): Promise<Showing | undefined> {
+    const isDone = await showHandout(this.pool, handoutId);
+    this.snapshot = undefined;
+    return isDone ? this.showing() : undefined;
+  }
+
+  /** Takes the handout off the screens: the map comes back as it was. */
+  async withdraw(): Promise<Showing> {
+    await withdraw(this.pool);
+    this.snapshot = undefined;
+    return this.showing();
+  }
+
+  /** Reads what the second window of this computer shows, about its own map. */
+  async window(mapId: string): Promise<TableView | undefined> {
+    this.windowAt = Date.now();
+    const shown = await findShown(this.pool);
+    if (shown) return { kind: 'handout', handout: seenHandout(shown) };
+    const view = await readPlayersView(this.pool, mapId);
+    return view && { kind: 'map', view };
   }
 
   /** Ends the invitation: the screens are told, then nothing answers any more. */
@@ -286,20 +321,30 @@ export class Gate {
     const invitation = await findInvitation(this.pool);
     if (!invitation) return undefined;
     const { token, code, map, hidden, campaign } = invitation;
-    const view = map && !hidden ? await readPlayersView(this.pool, map.id) : undefined;
-    const table: TableView = view ? { kind: 'map', view } : { kind: 'waiting', campaign };
-    const shown = view
-      ? view.pawns.map(({ imageId }) => imageId)
-      : [campaign.useImage ? campaign.imageId : null];
+    const handout = await findShown(this.pool);
+    const view = map && !hidden && !handout ? await readPlayersView(this.pool, map.id) : undefined;
+    const table: TableView = handout
+      ? { kind: 'handout', handout: seenHandout(handout) }
+      : view
+        ? { kind: 'map', view }
+        : { kind: 'waiting', campaign };
+    const pictures = picturesOf(table);
     const body = JSON.stringify(table);
     return {
       token,
       code,
       body,
       etag: `"${createHash('sha1').update(body).digest('base64url')}"`,
-      pictures: new Set(shown.filter((id) => id !== null)),
+      pictures: new Set(pictures.filter((id) => id !== null)),
     };
   }
+}
+
+/** Lists the pictures of what the players see. */
+function picturesOf(table: TableView): (string | null)[] {
+  if (table.kind === 'handout') return [table.handout.imageId];
+  if (table.kind === 'map') return table.view.pawns.map(({ imageId }) => imageId);
+  return [table.campaign.useImage ? table.campaign.imageId : null];
 }
 
 /** Reads every file of the page of the players, by its address. Nothing else on the disk can be asked for. */

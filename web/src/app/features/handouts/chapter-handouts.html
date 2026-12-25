@@ -1,0 +1,128 @@
+<h2>{{ t().handouts.title }}</h2>
+<div class="tiles">
+  @for (handout of chapter().handouts; track handout.id) {
+    <button
+      type="button"
+      class="tile"
+      data-testid="handout"
+      [class.shown]="handout.id === shownId()"
+      (click)="open(handout)"
+    >
+      @if (handout.imageId; as id) {
+        <img [src]="fileUrl(id)" alt="" />
+      } @else {
+        <app-paper [text]="handout.text" />
+      }
+      <strong>{{ handout.name }}</strong>
+      <span>{{
+        handout.id === shownId()
+          ? t().handouts.onScreen
+          : handout.imageId
+            ? t().handouts.picture
+            : t().handouts.letter
+      }}</span>
+    </button>
+  } @empty {
+    <p class="soft">{{ t().handouts.help }}</p>
+  }
+  @if (!isFull()) {
+    <div class="add">
+      <label class="button" [class.busy]="busy()">
+        {{ t().handouts.addPicture }}
+        <input
+          type="file"
+          accept="image/*"
+          class="visually-hidden"
+          data-testid="add-picture"
+          (change)="choose($event)"
+        />
+      </label>
+      <button type="button" class="button" data-testid="add-letter" (click)="open(null)">
+        {{ t().handouts.addLetter }}
+      </button>
+    </div>
+  }
+</div>
+@if (problem(); as problem) {
+  <p class="error" role="alert">{{ t().fileProblems[problem] }}</p>
+}
+<dialog #dialog aria-labelledby="handout-title" data-testid="handout-dialog">
+  <form #form (submit)="submit($event)">
+    <h2 id="handout-title">{{ opened()?.name ?? t().handouts.addLetter }}</h2>
+    @if (opened()?.imageId; as id) {
+      <img [src]="fileUrl(id)" alt="" />
+    }
+    <label>
+      {{ t().handouts.name }}
+      <input
+        type="text"
+        name="name"
+        required
+        pattern=".*\S.*"
+        autocomplete="off"
+        data-testid="handout-name"
+        [maxLength]="limits.name"
+      />
+    </label>
+    <label [hidden]="opened()?.imageId">
+      {{ t().handouts.text }}
+      <textarea
+        name="text"
+        rows="7"
+        data-testid="handout-text"
+        [required]="!opened()?.imageId"
+        [maxLength]="limits.letter"
+      ></textarea>
+    </label>
+    @if (failed() || invitations.showFailed()) {
+      <p class="error" role="alert">{{ t().handouts.failed }}</p>
+    }
+    @if (opened()) {
+      @if (isShown()) {
+        <p class="soft">
+          {{ invitations.showing().screens ? t().handouts.seen : t().handouts.waiting }}
+        </p>
+        <button
+          type="button"
+          class="button button-main"
+          data-testid="withdraw"
+          (click)="invitations.withdraw()"
+        >
+          {{ t().handouts.withdraw }}
+        </button>
+      } @else {
+        @if (!invitations.showing().screens) {
+          <p class="soft">{{ t().handouts.here }}</p>
+        }
+        <button
+          type="button"
+          class="button button-main"
+          data-testid="show"
+          [disabled]="busy()"
+          (click)="show()"
+        >
+          {{ t().handouts.showPlayers }}
+        </button>
+      }
+    }
+    <div class="dialog-actions">
+      @if (opened()) {
+        <button type="button" class="link" data-testid="remove-handout" (click)="remove()">
+          {{ t().handouts.remove }}
+        </button>
+      }
+      <button type="button" class="button" data-testid="close-handout" (click)="close()">
+        {{ opened() ? t().handouts.close : t().cancel }}
+      </button>
+      <button
+        type="submit"
+        class="button"
+        data-testid="keep-handout"
+        [class.button-main]="!opened()"
+        [disabled]="busy()"
+      >
+        {{ opened() ? t().handouts.keep : t().handouts.keepLetter }}
+      </button>
+    </div>
+  </form>
+</dialog>

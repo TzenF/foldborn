@@ -53,6 +53,7 @@ import {
 import { sizeOf } from '@rules/moves';
 import { MAP_PLACES } from '@rules/places';
 import { type Noted, withNote } from '@rules/cast';
+import { type Extras, withExtras } from '@rules/clues';
 import { chaptersOn } from '@rules/story';
 import { Api } from '../../core/api';
 import { canLeave } from '../../core/autosave';
@@ -69,7 +70,7 @@ import { Stepper } from '../../shared/stepper';
 import { cellAt } from '../../shared/cell-at';
 import { OnTable } from '../invite/on-table';
 import { MapStore } from './map-store';
-import { MapTale } from './map-tale';
+import { MapTale, type TalePart } from './map-tale';
 import { Palette } from './palette';
 
 type Tool =
@@ -135,6 +136,10 @@ export class MapEditor {
     chaptersOn(this.mapId(), this.campaign.value()?.chapters ?? []),
   );
   protected readonly reading = signal(false);
+  /** What is read beside the map. */
+  protected readonly part = signal<TalePart>('text');
+  /** True when a chapter of this map has something to show to the players. */
+  protected readonly canShow = computed(() => this.tales().some(({ handouts }) => handouts.length));
   /** The character to know better first, when coming back from its sheet. */
   readonly who = input<string>();
   /** The one whose portrait is open. */
@@ -318,10 +323,21 @@ export class MapEditor {
     this.known.set(null);
   }
 
+  /** Opens what can be shown to the players. */
+  protected prepareShow(): void {
+    this.part.set('handouts');
+    this.read(true);
+  }
+
   /** Tells who a character is, beside the map. */
   protected meet(creatureId: string): void {
     this.reading.set(this.tales().length > 0);
     this.known.set(creatureId);
+  }
+
+  /** Shows the clues of a chapter as they were just saved. */
+  protected hang(extras: Extras): void {
+    this.campaign.value.update((campaign) => campaign && withExtras(campaign, extras));
   }
 
   /** Shows a note that was just kept. */

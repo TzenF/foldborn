@@ -1,5 +1,7 @@
 import { MAX_SIDE } from '../../rules/src/board.ts';
 import { COLORS, FIGURES, MAX_NAME, MAX_TEXT, MAX_WORDS, SIDES } from '../../rules/src/campaign.ts';
+import { MAX_CLUE } from '../../rules/src/clues.ts';
+import { MAX_LETTER } from '../../rules/src/handouts.ts';
 import { MAX_NOTE } from '../../rules/src/cast.ts';
 import { MAX_NUMBER, MAX_ROUNDS, MAX_SIZE, MAX_STATES } from '../../rules/src/map-state.ts';
 import { MAP_PLACE_NAMES } from '../../rules/src/places.ts';
@@ -139,6 +141,9 @@ const CHAPTER: Shape = {
   ending: YES_NO,
 };
 
+const CLUE = { type: 'string', maxLength: MAX_CLUE, pattern: '\\S' };
+const LETTER = { type: 'string', maxLength: MAX_LETTER };
+
 /** One grid of a map; the rules say which characters mean something (`isBoard`). */
 const ROWS = {
   type: 'array',
@@ -194,6 +199,8 @@ export const NEW = {
     day: { type: 'string', minLength: 1, maxLength: 40, pattern: '^[^\\n]+$' },
     text: { type: 'string', maxLength: MAX_NOTE, pattern: '\\S' },
   }),
+  clue: object({ text: CLUE }),
+  handout: object({ name: NAME, text: LETTER, imageId: NO_UUID }),
   campaign: object({ ...CAMPAIGN, imageId: { type: 'null' }, useImage: { const: false } }),
   map: object({ name: NAME, place: { enum: MAP_PLACE_NAMES }, ...BOARD }),
   creature: object({
@@ -226,6 +233,9 @@ export const CHANGED = {
     pdfId: NO_UUID,
     sheet: SHEET,
   }),
+  clue: object({ found: YES_NO, foundIn: NO_UUID }),
+  handout: object({ name: NAME, text: LETTER }),
+  showing: object({ handoutId: UUID }),
   mapName: object({ name: NAME }),
   table: object({ mapId: UUID, hidden: YES_NO }),
   mapState: object({

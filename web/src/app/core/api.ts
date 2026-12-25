@@ -14,6 +14,8 @@ import type {
   TrashItem,
   TrashKind,
 } from '@rules/campaign';
+import type { Extras } from '@rules/clues';
+import type { Handout, NewHandout, Showing } from '@rules/handouts';
 import type { Noted } from '@rules/cast';
 import type { Invitation, TableView } from '@rules/invitation';
 import type { MapState } from '@rules/map-state';
@@ -85,10 +87,26 @@ export class Api {
     return firstValueFrom(this.http.get<PlayersView>(`/api/maps/${mapId}/players`));
   }
 
-  /** Tells whether the players are invited, and who follows. */
-  async invitation(): Promise<Invitation | null> {
-    const request = this.http.get<{ invitation: Invitation | null }>('/api/invitation');
-    return (await firstValueFrom(request)).invitation;
+  /** Reads what the second window of this computer shows, about its own map. */
+  window(mapId: string): Promise<TableView> {
+    return firstValueFrom(this.http.get<TableView>(`/api/maps/${mapId}/window`));
+  }
+
+  /** Tells whether the players are invited, who follows, and what they see in place of the map. */
+  invitation(): Promise<{ invitation: Invitation | null; showing: Showing }> {
+    return firstValueFrom(
+      this.http.get<{ invitation: Invitation | null; showing: Showing }>('/api/invitation'),
+    );
+  }
+
+  /** Shows a picture or a letter on every screen, in place of the map. */
+  show(handoutId: string): Promise<Showing> {
+    return this.put('/api/showing', { handoutId });
+  }
+
+  /** Takes it off the screens. */
+  withdraw(): Promise<Showing> {
+    return firstValueFrom(this.http.delete<Showing>('/api/showing'));
   }
 
   /** Lets the other devices in, with a map on the table, shown or not yet. */
@@ -164,6 +182,41 @@ export class Api {
     };
     const body = { version, ...story };
     return this.put(`/api/chapters/${id}`, body);
+  }
+
+  /** Writes a clue in a chapter. */
+  addClue(chapterId: string, text: string): Promise<Extras> {
+    return firstValueFrom(this.http.post<Extras>(`/api/chapters/${chapterId}/clues`, { text }));
+  }
+
+  /** Writes a clue again. */
+  writeClue(id: string, text: string): Promise<Extras> {
+    return this.put(`/api/clues/${id}`, { text });
+  }
+
+  /** Remembers whether the players found a clue, and in which chapter. */
+  findClue(id: string, found: boolean, foundIn: string | null): Promise<Extras> {
+    return this.put(`/api/clues/${id}/found`, { found, foundIn });
+  }
+
+  /** Takes a clue away. */
+  dropClue(id: string): Promise<Extras> {
+    return firstValueFrom(this.http.delete<Extras>(`/api/clues/${id}`));
+  }
+
+  /** Adds a picture or a letter to a chapter. */
+  addHandout(chapterId: string, handout: NewHandout): Promise<Extras> {
+    return firstValueFrom(this.http.post<Extras>(`/api/chapters/${chapterId}/handouts`, handout));
+  }
+
+  /** Changes the name of a picture or a letter, and the text of a letter. */
+  writeHandout({ id, name, text }: Pick<Handout, 'id' | 'name' | 'text'>): Promise<Extras> {
+    return this.put(`/api/handouts/${id}`, { name, text });
+  }
+
+  /** Takes a picture or a letter away. */
+  dropHandout(id: string): Promise<Extras> {
+    return firstValueFrom(this.http.delete<Extras>(`/api/handouts/${id}`));
   }
 
   /** Keeps a picture or a PDF with a campaign. */

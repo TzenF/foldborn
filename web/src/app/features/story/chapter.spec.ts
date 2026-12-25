@@ -4,7 +4,8 @@ import { Router, provideRouter } from '@angular/router';
 import type { Chapter } from '@rules/story';
 import { Api } from '../../core/api';
 import { byId, settle, supportDialogs, type } from '../../testing/page';
-import { BRANN, CRYPT, MILL, MIRA } from '../../testing/samples';
+import { fakeInvitations } from '../../testing/invitation';
+import { BELOW, BRANN, CRYPT, LETTER, MILL, MILLER, MIRA } from '../../testing/samples';
 import { ChapterPage } from './chapter';
 
 describe('ChapterPage', () => {
@@ -15,7 +16,12 @@ describe('ChapterPage', () => {
     throwAway: vi.fn(),
     addNote: vi.fn<Api['addNote']>(),
     addCreature: vi.fn(),
+    addClue: vi.fn<Api['addClue']>(),
+    findClue: vi.fn<Api['findClue']>(),
+    addHandout: vi.fn<Api['addHandout']>(),
+    addFile: vi.fn<Api['addFile']>(),
   };
+  const invitations = fakeInvitations();
 
   /** Opens a chapter of the mill. */
   async function open(
@@ -30,7 +36,7 @@ describe('ChapterPage', () => {
     api.campaign.mockResolvedValue({ ...MILL, chapters, maps, creatures });
     api.saveChapter.mockImplementation(async (_, version) => ({ version: version + 1 }));
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: Api, useValue: api }],
+      providers: [provideRouter([]), { provide: Api, useValue: { ...api, ...invitations } }],
     });
     const fixture = TestBed.createComponent(ChapterPage);
     fixture.componentRef.setInput('id', 'mill');
@@ -114,6 +120,71 @@ describe('ChapterPage', () => {
     click('close-portrait');
     expect(root.querySelector('[data-testid="portrait"]')).toBeNull();
     expect(byId(root, 'summary')).not.toBeNull();
+  });
+
+  it('keeps a clue without touching the text, and ticks one left from the chapter before', async () => {
+    const rope = { id: 'rope', text: 'The rope is cut.', found: false, foundIn: null };
+    const { root, all, click, fixture, saved } = await open('below', [
+      { ...MILLER, summary: 'They came.', clues: [rope] },
+      BELOW,
+    ]);
+    expect(byId(root, 'left').textContent).toContain('The miller is gone');
+    const oil = { ...rope, id: 'oil', text: 'The oil is gone.' };
+    api.addClue.mockResolvedValue({ id: 'below', clues: [oil], handouts: [] });
+    type(byId(root, 'new-clue'), 'The oil is gone.');
+    root.querySelector('app-clue-list form')!.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    expect(api.addClue).toHaveBeenCalledExactlyOnceWith('below', 'The oil is gone.');
+    expect(byId<HTMLInputElement>(root, 'new-clue').value).toBe('');
+    expect(all('clue')).toHaveLength(2);
+    const found = { ...rope, found: true, foundIn: 'below' };
+    api.findClue.mockResolvedValue({ id: 'miller', clues: [found], handouts: [] });
+    all('clue')[1]!.click();
+    await settle(fixture);
+    expect(api.findClue).toHaveBeenCalledExactlyOnceWith('rope', true, 'below');
+    expect(root.querySelector('[data-testid="left"]')).toBeNull();
+    expect(all<HTMLInputElement>('clue').map(({ checked }) => checked)).toEqual([false, true]);
+    click('add-passage');
+    expect(await saved()).not.toBeUndefined();
+  });
+
+  it('gives the sentence back when a clue could not be kept', async () => {
+    const { root, fixture } = await open();
+    api.addClue.mockRejectedValue(new Error('gone'));
+    type(byId(root, 'new-clue'), 'The oil is gone.');
+    root.querySelector('app-clue-list form')!.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    expect(byId<HTMLInputElement>(root, 'new-clue').value).toBe('The oil is gone.');
+    expect(root.querySelector('app-clue-list [role="alert"]')).not.toBeNull();
+  });
+
+  it('writes a letter, then shows it to the players in two clicks', async () => {
+    const { root, click, fixture } = await open();
+    api.addHandout.mockResolvedValue({ id: 'below', clues: [], handouts: [LETTER] });
+    click('add-letter');
+    byId<HTMLInputElement>(root, 'handout-name').value = LETTER.name;
+    byId<HTMLTextAreaElement>(root, 'handout-text').value = LETTER.text;
+    root.querySelector('app-chapter-handouts form')!.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    const { id: _, ...written } = LETTER;
+    expect(api.addHandout).toHaveBeenCalledExactlyOnceWith('below', written);
+    click('handout');
+    click('show');
+    await settle(fixture);
+    expect(invitations.show).toHaveBeenCalledExactlyOnceWith('letter');
+    expect(byId<HTMLDialogElement>(root, 'handout-dialog').open).toBe(false);
+    expect(byId(root, 'handout').textContent).toContain('On the screens');
+    await invitations.withdraw();
+  });
+
+  it('leads to the last session only when a chapter comes before', async () => {
+    const { root } = await open();
+    expect(byId(root, 'last-time').getAttribute('href')).toBe(
+      '/campaigns/mill/chapters/below/last-time',
+    );
+    TestBed.resetTestingModule();
+    const first = await open('miller');
+    expect(first.root.querySelector('[data-testid="last-time"]')).toBeNull();
   });
 
   it('takes someone in without a map, then out', async () => {

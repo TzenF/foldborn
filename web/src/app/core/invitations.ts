@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type { Invitation } from '@rules/invitation';
+import type { Handout, Showing } from '@rules/handouts';
 import { Api } from './api';
 
 /** How often the page of the game master counts the screens. */
@@ -13,6 +14,11 @@ export class Invitations {
   readonly now = signal<Invitation | null>(null);
   readonly hasFailed = signal(false);
   readonly isShown = computed(() => !!this.now()?.map && !this.now()!.hidden);
+  /** What the screens show in place of the map, and how many follow. */
+  readonly showing = signal<Showing>({ handout: null, screens: 0 });
+  /** What fills this very screen, because no other one was linked. */
+  readonly here = signal<Handout | null>(null);
+  readonly showFailed = signal(false);
   /** How many pages want to know, and what makes them ask again. */
   private readers = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,12 +53,36 @@ export class Invitations {
     });
   }
 
-  /** Changes the invitation and shows what came out of it. */
+  /** Shows a picture or a letter on the screens, or on this one when there is no other. */
+  async show(handout: Handout): Promise<void> {
+    await this.changeShowing(() => this.api.show(handout.id));
+    if (!this.showFailed() && !this.showing().screens) this.here.set(handout);
+  }
+
+  /** Takes it off every screen: the map comes back as it was. */
+  withdraw(): Promise<void> {
+    this.here.set(null);
+    return this.changeShowing(() => this.api.withdraw());
+  }
+
+  /** Changes what is shown in place of the map. */
+  private async changeShowing(request: () => Promise<Showing>): Promise<void> {
+    this.changes += 1;
+    this.showFailed.set(false);
+    try {
+      this.showing.set(await request());
+    } catch {
+      this.showFailed.set(true);
+    }
+  }
+
+  /** Changes the invitation and shows what came out of it. A map put on the table takes the place of anything else. */
   private async change(request: () => Promise<Invitation | null>): Promise<void> {
     this.changes += 1;
     this.hasFailed.set(false);
     try {
       this.now.set(await request());
+      this.showing.update((showing) => ({ ...showing, handout: null }));
     } catch {
       this.hasFailed.set(true);
     }
@@ -62,8 +92,11 @@ export class Invitations {
   private async refresh(): Promise<void> {
     clearTimeout(this.timer);
     const { changes } = this;
-    const now = await this.api.invitation().catch(() => undefined);
-    if (now !== undefined && changes === this.changes) this.now.set(now);
+    const answer = await this.api.invitation().catch(() => undefined);
+    if (answer && changes === this.changes) {
+      this.now.set(answer.invitation);
+      this.showing.set(answer.showing);
+    }
     if (this.readers) this.timer = setTimeout(() => void this.refresh(), DELAY);
   }
 }

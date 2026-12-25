@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Campaign, Creature } from '../src/campaign.ts';
-import { addNote, castOf, readNotes, withNote } from '../src/cast.ts';
+import { addNote, castOf, notesOn, readNotes, withNote } from '../src/cast.ts';
 import { EMPTY_SHEET } from '../src/sheet.ts';
 
 /** Makes someone of a campaign. */
@@ -45,6 +45,24 @@ describe('the notes about a character', () => {
     const after = withNote(campaign, { id: 'mira', version: 2, notes: 'New' });
     expect(after.creatures[1]).toMatchObject({ version: 2, sheet: { notes: 'New' } });
     expect(after.creatures[0]).toBe(PEOPLE[0]);
+  });
+});
+
+describe('the notes of a day', () => {
+  it('are gathered from everyone, without those of the other days', () => {
+    /** Writes notes about someone. */
+    const noted = (id: string, notes: string) =>
+      ({ id, side: 'hero', sheet: { ...EMPTY_SHEET, notes } }) as Creature;
+    const day = '18 décembre 2026';
+    const cast = [
+      noted('wren', `25 décembre 2026\nNew.\n\n${day}\nOld.`),
+      noted('mira', 'By hand.'),
+      noted('brann', `${day}\nLimps.`),
+    ];
+    expect(notesOn(cast, [day]).map(({ creature, text }) => [creature.id, text])).toEqual([
+      ['wren', 'Old.'],
+      ['brann', 'Limps.'],
+    ]);
   });
 });
 

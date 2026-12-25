@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import type { Campaign } from '@rules/campaign';
-import { type Chapter, EMPTY_CHAPTER, decides, leadTo, treeOf } from '@rules/story';
+import { type Chapter, EMPTY_CHAPTER, justAdded, decides, leadTo, treeOf } from '@rules/story';
 import { Api } from '../../core/api';
 import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
@@ -114,7 +114,7 @@ export class StoryPage {
       const added = chaptersToAdd(draft).filter(({ id }) => !known.has(id));
       if (added.length) {
         await this.api.addChapters(this.id(), added);
-        this.keep([...this.chapters(), ...added.map((chapter) => ({ ...chapter, version: 1 }))]);
+        this.keep([...this.chapters(), ...added.map(justAdded)]);
       }
       await this.change(draft.from, contentOf(draft));
     });
@@ -160,7 +160,7 @@ export class StoryPage {
     const name = this.t().tale.chapter(this.chapters().length + 1);
     const done = await this.run(async () => {
       await this.api.addChapters(this.id(), [{ ...EMPTY_CHAPTER, id, name }]);
-      this.keep([...this.chapters(), { ...EMPTY_CHAPTER, id, name, version: 1 }]);
+      this.keep([...this.chapters(), justAdded({ ...EMPTY_CHAPTER, id, name })]);
       const from = this.chapters().find((chapter) => chapter.id === after?.from.id);
       if (after && from) await this.change(from.id, leadTo(from, after.choice, id));
     });

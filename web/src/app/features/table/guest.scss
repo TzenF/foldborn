@@ -8,6 +8,10 @@
 app-scene {
   height: 100dvh;
 }
+.cover {
+  position: fixed;
+  inset: 0;
+}
 .words {
   display: grid;
   align-content: center;

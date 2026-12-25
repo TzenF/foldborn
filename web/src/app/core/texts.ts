@@ -7,6 +7,7 @@ import type { Ability, Coin, SheetText, SheetWord, Skill } from '@rules/sheet';
 import type { Building, Drawn, Light, Place, Ready } from '@rules/worlds';
 import type { DocumentProblem, Lost } from './documents';
 import { CAST_EN, CAST_FR } from './cast-texts';
+import { CLUES_EN, CLUES_FR, HANDOUTS_EN, HANDOUTS_FR, LAST_EN, LAST_FR } from './clue-texts';
 import { FIGHT_EN, FIGHT_FR } from './fight-texts';
 import { TABLE_EN, TABLE_FR } from './table-texts';
 import type { FileProblem } from './files';
@@ -14,6 +15,9 @@ import type { FileProblem } from './files';
 /** Every text of the interface. TypeScript refuses one that is missing in French. */
 export const EN = {
   cast: CAST_EN,
+  clues: CLUES_EN,
+  handouts: HANDOUTS_EN,
+  last: LAST_EN,
   fight: FIGHT_EN,
   table: TABLE_EN,
   tagline: 'Every campaign has its own world',
@@ -870,6 +874,9 @@ export type Texts = typeof EN;
 
 export const FR: Texts = {
   cast: CAST_FR,
+  clues: CLUES_FR,
+  handouts: HANDOUTS_FR,
+  last: LAST_FR,
   fight: FIGHT_FR,
   table: TABLE_FR,
   tagline: 'Chaque campagne a son monde',

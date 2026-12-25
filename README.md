@@ -11,6 +11,10 @@ Personal project, at its sixth step. What works today:
   is added from the tree, paths can meet again, several endings are possible, and the path taken stays marked;
 - Word and text files turned into chapters, with a list of what could not be kept;
 - who each character is, from the chapter, the map or the fight, and dated notes taken in one sentence;
+- clues, one sentence each, that the players can discover anywhere: tick them during the game, and those that remain
+  follow into the next chapter;
+- a page to tell what happened last time: the summary, what the players chose, what they learned;
+- a picture or a letter shown to the players in two clicks, on their screens or full screen on yours;
 - the maps of each chapter on its page, one click away, and the text of the chapter beside them, for the game master only;
 - enemies with a short sheet that fits on one screen, twelve of them ready to use;
 - players created with the campaign, each with a full fifth edition sheet: bonuses work themselves out and can be

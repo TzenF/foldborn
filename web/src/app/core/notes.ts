@@ -1,14 +1,14 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { Noted } from '@rules/cast';
 import { Api } from './api';
-import { Language, today } from './language';
+import { Language, sessionDay } from './language';
 
-/** Keeps what the reader is writing about each character, so that looking at another one loses nothing. */
+/** Keeps what the reader is writing about each character or each chapter, so that looking elsewhere loses nothing. */
 @Injectable({ providedIn: 'root' })
 export class Drafts {
   private readonly texts = signal<Readonly<Record<string, string>>>({});
 
-  /** Reads what waits for a character. */
+  /** Reads what waits for a character, or for a chapter. */
   of(creatureId: string): string {
     return this.texts()[creatureId] ?? '';
   }
@@ -25,8 +25,8 @@ export class Notes {
   private readonly api = inject(Api);
   private readonly language = inject(Language);
 
-  /** Adds a note under the day it is. */
+  /** Adds a note under the day of the session. */
   add(creatureId: string, text: string): Promise<Noted> {
-    return this.api.addNote(creatureId, this.language.day(today(), true), text);
+    return this.api.addNote(creatureId, this.language.day(sessionDay(), true), text);
   }
 }

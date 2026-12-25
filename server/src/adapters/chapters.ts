@@ -1,10 +1,11 @@
 import type pg from 'pg';
 import type { Chapter, ChapterContent, NewChapter } from '../../../rules/src/story.ts';
 import { inTransaction } from './database.ts';
+import { EXTRAS } from './extras.ts';
 import { type SaveResult, replace, touch } from './saved.ts';
 
 const COLUMNS = `h.id, h.version, h.name, h.passages, h.map_ids AS "mapIds", h.creature_ids AS "creatureIds",
-  h.dates, h.summary, h.question, h.choices, h.ending`;
+  h.dates, h.summary, h.question, h.choices, h.ending, ${EXTRAS}`;
 
 /** Lists the chapters of a campaign, the oldest first. */
 export async function listChapters(pool: pg.Pool, campaignId: string): Promise<Chapter[]> {

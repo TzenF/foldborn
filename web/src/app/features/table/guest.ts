@@ -1,12 +1,22 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DOCUMENT, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  DestroyRef,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { type TableView, isCode } from '@rules/invitation';
 import { Api } from '../../core/api';
 import { Language } from '../../core/language';
+import { SeenHandoutView } from '../../shared/seen-handout';
 import { pictureOf } from '../../shared/worlds';
 import { Keypad } from './keypad';
 import { Lost } from './lost';
 import { Scene } from './scene';
+import { mapBehind } from './behind';
 
 /** How often a screen asks what is new, and how many failures in a row it accepts before saying so. */
 const DELAY = 400;
@@ -18,7 +28,7 @@ const PATIENCE = 4;
  */
 @Component({
   selector: 'app-root',
-  imports: [Keypad, Lost, Scene],
+  imports: [Keypad, Lost, Scene, SeenHandoutView],
   template: `
     @if (step() === 'code') {
       <app-keypad [problem]="problem()" [busy]="isTrying()" (entered)="join($event)" />
@@ -33,7 +43,12 @@ const PATIENCE = 4;
       </section>
     } @else {
       @if (map(); as view) {
-        <app-scene [view]="view" [free]="true" />
+        <app-scene [view]="view" [free]="true" [attr.inert]="handout() ? '' : null" />
+      }
+      @if (handout(); as handout) {
+        <app-seen-handout class="cover" [handout]="handout" />
+      } @else if (map()) {
+        <!-- The map alone. -->
       } @else if (campaign(); as campaign) {
         <section class="waiting" data-testid="landscape">
           <img [src]="picture()" alt="" />
@@ -57,9 +72,10 @@ export class Guest {
   protected readonly t = inject(Language).texts;
   protected readonly step = signal<'table' | 'code' | 'over'>('table');
   protected readonly table = signal<TableView | null>(null);
-  protected readonly map = computed(() => {
+  protected readonly map = linkedSignal({ source: this.table, computation: mapBehind });
+  protected readonly handout = computed(() => {
     const table = this.table();
-    return table?.kind === 'map' ? table.view : null;
+    return table?.kind === 'handout' ? table.handout : null;
   });
   protected readonly campaign = computed(() => {
     const table = this.table();

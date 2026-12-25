@@ -1,5 +1,7 @@
+import type { Handout, Showing } from '@rules/handouts';
 import type { Invitation } from '@rules/invitation';
 import type { PlayersView } from '@rules/players-view';
+import { LETTER } from './samples';
 
 /** An invitation with the crypt on the table and nobody linked yet. */
 export const OPENED: Invitation = {
@@ -14,11 +16,18 @@ export const OPENED: Invitation = {
 /** Pretends to be the part of the server that invites the players. */
 export function fakeInvitations(start: Invitation | null = null) {
   let now = start;
+  let showing: Showing = { handout: null, screens: start?.screens ?? 0 };
+  /** Changes what is shown in place of the map. */
+  const put = (handout: Handout | null) => (showing = { ...showing, handout });
   /** Changes the invitation and gives it back. */
   const set = (next: Invitation | null) => (now = next);
   return {
     set,
-    invitation: vi.fn(async () => now),
+    /** Pretends that some screens are linked. */
+    link: (screens: number) => (showing = { ...showing, screens }),
+    invitation: vi.fn(async () => ({ invitation: now, showing })),
+    show: vi.fn(async (_: string) => put(LETTER)),
+    withdraw: vi.fn(async () => put(null)),
     invite: vi.fn(async (_: string, hidden: boolean) => set({ ...OPENED, ...now, hidden })!),
     putOnTable: vi.fn(async (id: string, hidden: boolean) => {
       const name = id === 'crypt' ? 'The crypt' : 'The mine';

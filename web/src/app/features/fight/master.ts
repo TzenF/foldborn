@@ -13,6 +13,7 @@ import { Stepper } from '../../shared/stepper';
 import { Invite } from '../invite/invite';
 import { Linked } from '../invite/linked';
 import { Portrait } from '../cast/portrait';
+import { ShownNow } from '../handouts/shown-now';
 import { MapTale } from '../map-editor/map-tale';
 import { FightStore } from './fight-store';
 import { Group } from './group';
@@ -34,6 +35,7 @@ import { ThingPanel } from './thing';
     Order,
     Portrait,
     SaveStatusLine,
+    ShownNow,
     Stepper,
     Target,
     ThingPanel,
@@ -79,6 +81,14 @@ export class Master {
     chaptersOn(this.store.mapId(), this.store.campaign.value()?.chapters ?? []),
   );
 
+  /** True when a chapter of this map has something to show to the players. */
+  protected readonly canShow = computed(() => this.tales().some(({ handouts }) => handouts.length));
+
+  /** What the players see in place of the map is already open in the panel of the chapter. */
+  protected readonly isShowing = computed(
+    () => this.store.panel() === 'tale' && this.store.part() === 'handouts',
+  );
+
   /** Follows the screens of the players for as long as this panel is open. */
   constructor() {
     this.invitations.follow(inject(DestroyRef));
@@ -99,6 +109,12 @@ export class Master {
   protected dropMark(markId: string): void {
     this.store.act((scene) => removeMark(scene, markId));
     this.store.clear();
+  }
+
+  /** Opens what can be shown to the players. */
+  protected prepareShow(): void {
+    this.store.part.set('handouts');
+    this.open('tale');
   }
 
   /** Opens a panel, or closes it. */

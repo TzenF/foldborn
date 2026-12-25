@@ -1,4 +1,5 @@
 import type { CampaignContent } from './campaign.ts';
+import type { SeenHandout } from './handouts.ts';
 import type { PlayersView } from './players-view.ts';
 
 /** An invitation forgotten open closes by itself. */
@@ -25,8 +26,9 @@ export interface Invitation {
 /** What a player reads while no map is shown. */
 export type Waiting = Pick<CampaignContent, 'name' | 'world' | 'imageId' | 'useImage'>;
 
-/** Everything the device of a player receives: the map on the table, or the landscape of the campaign. */
+/** Everything the device of a player receives: a handout, the map on the table, or the landscape of the campaign. */
 export type TableView =
+  | { readonly kind: 'handout'; readonly handout: SeenHandout }
   | { readonly kind: 'map'; readonly view: PlayersView }
   | { readonly kind: 'waiting'; readonly campaign: Waiting };
 

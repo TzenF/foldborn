@@ -16,13 +16,18 @@ h1 {
     line-height: 1.05;
   }
 }
-.banner p {
-  font-size: $text-lg;
+.banner {
+  p {
+    font-size: $text-lg;
+  }
+  .button {
+    margin-top: $space-4;
+  }
 }
 main {
   display: grid;
   grid-template-columns: minmax(0, 49rem) minmax(17rem, 1fr);
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto auto 1fr;
   align-items: start;
   gap: $space-8 clamp(2rem, 6vw, 5.25rem);
   padding: $space-8 $gutter $space-12;
@@ -94,7 +99,7 @@ app-chapter-maps {
   grid-column: 1 / -1;
 }
 aside {
-  grid-area: 2 / 2 / span 2;
+  grid-area: 2 / 2 / span 3;
 }
 // Who someone is stays in sight while the text goes by.
 .portrait {

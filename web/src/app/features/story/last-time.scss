@@ -1,0 +1,87 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: linear-gradient($color-panel, $color-ground-deep);
+}
+.problem {
+  margin: 0 $gutter;
+}
+h1 {
+  margin: $space-4 0 $space-2;
+  font-size: clamp(2.5rem, 1.6rem + 3vw, 5rem);
+}
+.banner p,
+.none {
+  font-size: $text-lg;
+}
+.none {
+  padding: $space-8 $gutter;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 49rem) minmax(17rem, 1fr);
+  align-items: start;
+  gap: $space-8 clamp(2rem, 6vw, 5.25rem);
+  padding: $space-12 $gutter;
+}
+p,
+li {
+  overflow-wrap: anywhere;
+}
+// Read aloud, a glance at a time.
+.told {
+  display: grid;
+  gap: $space-8;
+  font-size: $text-lg;
+  line-height: 1.5;
+  h2 {
+    margin-bottom: $space-2;
+    font-size: $title-sm;
+  }
+  strong {
+    color: $color-hero;
+  }
+}
+.summary {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.9rem);
+  white-space: pre-line;
+}
+ul {
+  margin: 0;
+  padding-left: $space-6;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-4;
+  font-size: $text-md;
+}
+.mine {
+  display: grid;
+  gap: $space-4;
+  padding: $space-6;
+  border: 4px solid $color-foe;
+  background: $color-notes;
+  h2 {
+    font-size: $title-sm;
+  }
+  h3 {
+    color: $color-soft;
+    font: 700 #{$text-md}/#{1.3} $font-body;
+  }
+  p {
+    line-height: 1.4;
+    white-space: pre-line;
+  }
+  a {
+    font-weight: 700;
+  }
+}
+@media (max-width: $medium) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

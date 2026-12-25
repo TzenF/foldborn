@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { HOURS_OPEN, type Waiting } from '../../../rules/src/invitation.ts';
+import { withdraw } from './handouts.ts';
 
 /** The invitation as the database keeps it. */
 export interface StoredInvitation {
@@ -42,10 +43,11 @@ export async function openInvitation(
        hidden = excluded.hidden`,
     [mapId, hidden, code],
   );
+  await withdraw(pool);
   return opened.rowCount === 1;
 }
 
-/** Puts a map on the table, shown or hidden; tells whether that map exists and an invitation is open. */
+/** Puts a map on the table, shown or hidden, in place of any handout; tells whether that map exists and an invitation is open. */
 export async function putOnTable(
   pool: pg.Pool | pg.PoolClient,
   mapId: string,
@@ -57,10 +59,12 @@ export async function putOnTable(
       WHERE m.id = $1 AND m.deleted_at IS NULL AND c.deleted_at IS NULL`,
     [mapId, hidden],
   );
+  await withdraw(pool);
   return put.rowCount === 1;
 }
 
 /** Closes the invitation: its code and every screen that used it are forgotten. */
 export async function closeInvitation(pool: pg.Pool): Promise<void> {
   await pool.query('DELETE FROM invitation');
+  await withdraw(pool);
 }

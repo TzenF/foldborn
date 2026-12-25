@@ -21,6 +21,11 @@
         />
       </h1>
       <app-save-status [saves]="[store.save]" (reload)="load()" />
+      @if (canShow() && !reading()) {
+        <button type="button" class="button" data-testid="to-show-open" (click)="prepareShow()">
+          {{ t().handouts.show }}
+        </button>
+      }
       @if (tales().length) {
         <button
           type="button"
@@ -56,7 +61,9 @@
         [first]="chapter()"
         [from]="{ map: mapId() }"
         [(who)]="known"
+        [(part)]="part"
         (noted)="keepNote($event)"
+        (saved)="hang($event)"
       />
     }
     <div

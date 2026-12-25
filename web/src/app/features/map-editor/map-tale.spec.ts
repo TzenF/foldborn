@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Api } from '../../core/api';
-import { byId } from '../../testing/page';
-import { BELOW, CRYPT, MILL, MILLER } from '../../testing/samples';
+import { fakeInvitations } from '../../testing/invitation';
+import { byId, settle } from '../../testing/page';
+import { BELOW, CRYPT, LETTER, MILL, MILLER } from '../../testing/samples';
 import { MapTale } from './map-tale';
 
 describe('MapTale', () => {
@@ -45,5 +46,38 @@ describe('MapTale', () => {
     fixture.detectChanges();
     expect(root.querySelector('h2')!.textContent).toBe('The miller is gone');
     expect(root.querySelector('[data-testid="other-map"]')).toBeNull();
+  });
+
+  it('ticks the clues and shows a letter beside the map', async () => {
+    localStorage.setItem('foldborn-language', 'en');
+    const rope = { id: 'rope', text: 'The rope is cut.', found: false, foundIn: null };
+    const kept = { id: 'below', clues: [{ ...rope, found: true, foundIn: 'below' }], handouts: [] };
+    const api = { ...fakeInvitations(), findClue: vi.fn(async () => kept) };
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: Api, useValue: api }],
+    });
+    const fixture = TestBed.createComponent(MapTale);
+    const below = { ...BELOW, clues: [rope], handouts: [LETTER] };
+    fixture.componentRef.setInput('mapId', 'crypt');
+    fixture.componentRef.setInput('campaign', { ...MILL, chapters: [below] });
+    fixture.componentRef.setInput('chapters', [below]);
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const click = async (id: string) => {
+      byId(root, id).click();
+      await settle(fixture);
+    };
+    await click('part-clues');
+    await click('clue');
+    expect(api.findClue).toHaveBeenCalledExactlyOnceWith('rope', true, 'below');
+    expect(saved).toHaveBeenCalledExactlyOnceWith(kept);
+    await click('part-handouts');
+    await click('show');
+    expect(api.show).toHaveBeenCalledExactlyOnceWith('letter');
+    expect(byId(root, 'shown').textContent).toContain('Do not go down.');
+    await click('withdraw');
+    expect(root.querySelector('[data-testid="shown"]')).toBeNull();
   });
 });

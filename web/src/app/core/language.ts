@@ -9,6 +9,31 @@ export function today(now = new Date()): string {
   return parts.map((part) => `${part}`.padStart(2, '0')).join('-');
 }
 
+/** Until this hour, what is noted still belongs to the evening before. */
+const DAWN = 5;
+
+/** Gives the day of the session being played: a game that goes on after midnight stays on its day. */
+export function sessionDay(now = new Date()): string {
+  const then = new Date(now);
+  then.setHours(then.getHours() - DAWN);
+  return today(then);
+}
+
+/** Writes a day in one language. */
+function write(code: string, date: string, withYear: boolean): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Intl.DateTimeFormat(code, {
+    day: 'numeric',
+    month: 'long',
+    ...(withYear && { year: 'numeric' }),
+  }).format(new Date(year!, month! - 1, day));
+}
+
+/** Writes a day in every way the notes may have it, whatever the language was when they were written. */
+export function daysOf(date: string): string[] {
+  return ['en', 'fr'].map((code) => write(code, date, true));
+}
+
 /** Holds the language of the interface: the one chosen, else the browser's, else English. */
 @Injectable({ providedIn: 'root' })
 export class Language {
@@ -35,13 +60,7 @@ export class Language {
 
   /** Writes a day the way the reader does, with its year when it is not this one, or when it is asked for. */
   day(date: string, withYear = false): string {
-    const [year, month, day] = date.split('-').map(Number);
-    const thisYear = !withYear && new Date().getFullYear() === year;
-    return new Intl.DateTimeFormat(this.code(), {
-      day: 'numeric',
-      month: 'long',
-      ...(thisYear ? {} : { year: 'numeric' }),
-    }).format(new Date(year!, month! - 1, day));
+    return write(this.code(), date, withYear || !date.startsWith(`${new Date().getFullYear()}-`));
   }
 
   /** Picks the language to start with. */

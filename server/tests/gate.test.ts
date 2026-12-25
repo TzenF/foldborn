@@ -5,10 +5,12 @@ import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBoard } from '../../rules/src/board.ts';
+import type { Handout } from '../../rules/src/handouts.ts';
 import type { Invitation } from '../../rules/src/invitation.ts';
 import { NEW_PAWN } from '../../rules/src/map-state.ts';
 import { sceneOf, startFight } from '../../rules/src/fight.ts';
 import { EMPTY_SHEET } from '../../rules/src/sheet.ts';
+import { EMPTY_CHAPTER } from '../../rules/src/story.ts';
 import { connect, migrate } from '../src/adapters/database.ts';
 import { buildApp } from '../src/app.ts';
 import { Gate } from '../src/gate.ts';
@@ -159,7 +161,7 @@ const wrongFor = (code: string) => (code === '0000' ? '0001' : '0000');
 describe('the invitation', () => {
   it('shows the map to whoever has the code, and nothing before', async () => {
     const { hall, face, hiddenFace, fight } = await table();
-    expect((await master('GET', '/invitation')).json).toEqual({ invitation: null });
+    expect((await master('GET', '/invitation')).json).toMatchObject({ invitation: null });
     expect((await look('')).status).toBe(410);
     const opened = await invite(hall.id);
     expect(opened).toMatchObject({
@@ -290,7 +292,7 @@ describe('the invitation', () => {
     await pool.query(`UPDATE invitation SET opened_at = now() - interval '12 hours'`);
     await soon();
     expect((await look(cookie)).status).toBe(410);
-    expect((await master('GET', '/invitation')).json).toEqual({ invitation: null });
+    expect((await master('GET', '/invitation')).json).toMatchObject({ invitation: null });
   });
 
   it('lets the same screens back in after the computer restarted', async () => {
@@ -328,7 +330,105 @@ describe('the invitation', () => {
     expect((await master('PUT', '/invitation', { mapId: HERO, hidden: false })).status).toBe(404);
     const shown = { mapId: hall.id, hidden: false };
     expect((await master('PUT', '/invitation/table', shown)).status).toBe(404);
-    expect((await master('GET', '/invitation')).json).toEqual({ invitation: null });
+    expect((await master('GET', '/invitation')).json).toMatchObject({ invitation: null });
+  });
+});
+
+describe('what is shown in place of the map', () => {
+  const CHAPTER = '33333333-3333-4333-8333-333333333333';
+
+  /** Prepares two pictures and two letters in a chapter. */
+  async function handouts() {
+    const ready = await table();
+    const { campaign, face, hiddenFace } = ready;
+    const chapters = [{ ...EMPTY_CHAPTER, id: CHAPTER, name: 'SECRET chapter' }];
+    await master('POST', `/campaigns/${campaign.id}/chapters`, { chapters });
+    /** Adds one of them. */
+    const add = async (name: string, text: string, imageId: string | null): Promise<Handout> =>
+      (
+        await master('POST', `/chapters/${CHAPTER}/handouts`, { name, text, imageId })
+      ).json.handouts.at(-1);
+    const all = [
+      await add('SECRET coast', '', face),
+      await add('SECRET plan', '', hiddenFace),
+      await add('SECRET letter', 'Come alone.', null),
+      await add('SECRET will', 'I leave it all to Wren.', null),
+    ];
+    return { ...ready, all };
+  }
+
+  it('is the only picture and the only letter that answer, and never says its name', async () => {
+    const { hall, all } = await handouts();
+    const { cookie } = await enter((await invite(hall.id)).code);
+    const map = (await look(cookie)).body;
+    for (const shown of all) {
+      expect((await master('PUT', '/showing', { handoutId: shown.id })).status).toBe(200);
+      const seen = await look(cookie);
+      expect(seen.json).toEqual({
+        kind: 'handout',
+        handout: { text: shown.text, imageId: shown.imageId },
+      });
+      for (const { id, name, text, imageId } of all) {
+        expect(seen.body).not.toContain(id);
+        expect(seen.body).not.toContain(name);
+        if (text && id !== shown.id) expect(seen.body).not.toContain(text);
+        for (const file of [id, imageId].filter((one) => one !== null)) {
+          const { statusCode } = await door.inject({
+            url: `/api/files/${file}`,
+            headers: { cookie },
+          });
+          expect(statusCode).toBe(file === shown.imageId ? 200 : 404);
+        }
+      }
+    }
+    // Taken off the screens, the map comes back exactly as it was.
+    await master('DELETE', '/showing');
+    expect((await look(cookie)).body).toBe(map);
+  });
+
+  it('gives its place to the map, to the fight that begins, and to nobody the week after', async () => {
+    const { hall, all, fight } = await handouts();
+    const { cookie } = await enter((await invite(hall.id)).code);
+    /** Shows the letter, and checks that it is there. */
+    const show = async () => {
+      await master('PUT', '/showing', { handoutId: all[2]!.id });
+      expect((await look(cookie)).json.kind).toBe('handout');
+    };
+    await show();
+    await master('PUT', '/invitation/table', { mapId: hall.id, hidden: true });
+    expect((await look(cookie)).json.kind).toBe('waiting');
+    await show();
+    await fight();
+    await soon();
+    expect((await look(cookie)).json.kind).toBe('map');
+    await show();
+    await pool.query(`UPDATE showing SET since = now() - interval '12 hours'`);
+    await soon();
+    expect((await look(cookie)).json.kind).not.toBe('handout');
+    await show();
+    await master('DELETE', `/chapters/${CHAPTER}`);
+    await soon();
+    expect((await look(cookie)).json.kind).not.toBe('handout');
+    expect((await master('PUT', '/showing', { handoutId: all[2]!.id })).status).toBe(404);
+  });
+
+  it('counts the screens that show it, the second window of the computer included', async () => {
+    const { hall, all } = await handouts();
+    const showing = { handout: all[2], screens: 0 };
+    expect((await master('PUT', '/showing', { handoutId: all[2]!.id })).json).toEqual(showing);
+    expect((await master('GET', `/maps/${hall.id}/window`)).json).toEqual({
+      kind: 'handout',
+      handout: { text: 'Come alone.', imageId: null },
+    });
+    expect((await master('GET', '/invitation')).json.showing).toEqual({ ...showing, screens: 1 });
+    await master('DELETE', '/showing');
+    expect((await master('GET', `/maps/${hall.id}/window`)).json.kind).toBe('map');
+    const { cookie } = await enter((await invite(hall.id)).code);
+    await look(cookie);
+    expect((await master('GET', '/invitation')).json.showing).toEqual({
+      handout: null,
+      screens: 2,
+    });
   });
 });
 
