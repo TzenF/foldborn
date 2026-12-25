@@ -1,0 +1,93 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  font-size: $far-text;
+  line-height: 1.2;
+}
+h1 {
+  font-size: $far-title;
+  overflow-wrap: anywhere;
+}
+.waiting {
+  font-size: $title-md;
+}
+.whose {
+  margin-top: $space-1;
+  font-weight: 700;
+}
+h2 {
+  margin: $space-8 0 $space-2;
+  color: $color-hero;
+  font-size: $far-text;
+}
+dl {
+  display: grid;
+  gap: $space-3;
+  margin: $space-4 0 0;
+  div {
+    display: flex;
+    align-items: center;
+    gap: $space-4;
+  }
+}
+dt {
+  min-width: 1.45em;
+  color: $color-hero;
+  font: 400 #{$far-number}/#{1} $font-title;
+  white-space: nowrap;
+}
+dd {
+  margin: 0;
+  line-height: 1.1;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.carries {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+// A wizard has too much for one line each: the names follow one another.
+.long {
+  font-size: $text-lg;
+  li {
+    display: inline;
+    &:not(:last-child)::after {
+      content: ', ';
+    }
+  }
+}
+.next {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  app-creature-token {
+    flex: none;
+    width: $token;
+  }
+  strong {
+    display: block;
+    font: 400 #{$title-md}/#{1.1} $font-title;
+    overflow-wrap: anywhere;
+  }
+}
+.group li {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  min-height: 3.375rem;
+  app-creature-token {
+    flex: none;
+    width: 2.75rem;
+  }
+  strong {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  span {
+    text-align: right;
+  }
+}

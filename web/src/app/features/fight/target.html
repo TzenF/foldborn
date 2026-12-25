@@ -1,0 +1,194 @@
+@let one = pawn();
+@let who = creature()!;
+@let now = health();
+<div class="who">
+  <app-creature-token [look]="who" />
+  <div>
+    <h2 data-testid="target-name">{{ store.nameOf(one) }}</h2>
+    <p class="soft">
+      @if (who.player) {
+        <span class="player">{{ t().playedByName(who.player) }}</span>
+        <br />
+      }
+      @if (who.sheet.armor !== null) {
+        {{ t().fight.armor }} {{ who.sheet.armor }}
+      }
+      @if (one.hidden) {
+        <strong>{{ t().fight.hidden }}</strong>
+      }
+    </p>
+  </div>
+  <a
+    data-testid="sheet"
+    [routerLink]="[
+      '/campaigns',
+      store.campaign.value()!.id,
+      who.side === 'hero' ? 'heroes' : 'foes',
+      who.id,
+    ]"
+    [queryParams]="{ map: store.mapId(), pawn: one.id, fight: 1 }"
+  >
+    {{ t().fight.sheet }}
+  </a>
+</div>
+@if (now.hp === null) {
+  <p class="soft">{{ t().fight.noPoints }}</p>
+} @else {
+  <p class="life">
+    <strong data-testid="points-left">{{ now.hp }}</strong>
+    <span class="soft">
+      {{ now.maxHp === null ? '' : t().fight.hitPoints(now.maxHp) }}
+      {{ now.tempHp ? t().fight.temporary(now.tempHp) : '' }}
+    </span>
+  </p>
+  @if (share() !== null) {
+    <div class="bar"><div [class]="who.side" [style.width.%]="share()"></div></div>
+  }
+  @if (isDown()) {
+    <p>{{ t().fight.isDown(who.name, who.player) }}</p>
+    <h3>{{ t().fight.againstDeath }}</h3>
+    <div class="row">
+      {{ t().fight.successes }}
+      <app-pips
+        data-testid="successes"
+        [count]="saves"
+        [full]="hero()!.deathSuccesses"
+        [label]="t().fight.successes"
+        (changed)="tick('deathSuccesses', $event)"
+      />
+    </div>
+    <div class="row">
+      {{ t().fight.failures }}
+      <app-pips
+        data-testid="failures"
+        [count]="saves"
+        [full]="hero()!.deathFailures"
+        [label]="t().fight.failures"
+        (changed)="tick('deathFailures', $event)"
+      />
+    </div>
+  }
+  <form
+    class="strike"
+    (submit)="$event.preventDefault(); strike(isDown() || isOut() ? 'heal' : 'hurt')"
+  >
+    <label class="field">
+      {{ isDown() || isOut() ? t().fight.heals : t().fight.howMuch }}
+      <input
+        class="points"
+        data-testid="points"
+        [limits]="limits.points"
+        [appNumber]="points()"
+        (appNumberChange)="points.set($event)"
+      />
+    </label>
+    @if (!isDown() && !isOut()) {
+      <button type="submit" class="button main" data-testid="hurt" [disabled]="!points()">
+        {{ t().fight.hurt }}
+      </button>
+    }
+    <button
+      type="button"
+      class="button"
+      data-testid="heal"
+      [class.main]="isDown() || isOut()"
+      [disabled]="!points()"
+      (click)="strike('heal')"
+    >
+      {{ t().fight.heal }}
+    </button>
+  </form>
+}
+@if (!isOut()) {
+  <div class="row">
+    <h3>{{ t().fight.states }}</h3>
+    @if (!isAdding() && one.states.length < limits.states) {
+      <button type="button" class="link" data-testid="add-state" (click)="isAdding.set(true)">
+        {{ t().fight.addState }}
+      </button>
+    }
+  </div>
+  @for (state of one.states; track state.name) {
+    <div class="row state" data-testid="state">
+      <strong>{{ state.name }}</strong>
+      <span class="soft">{{
+        state.rounds === null ? '' : t().fight.roundsLeft(state.rounds)
+      }}</span>
+      <button
+        type="button"
+        class="link"
+        data-testid="remove-state"
+        (click)="removeState(state.name)"
+      >
+        {{ t().fight.removeState }}
+      </button>
+    </div>
+  }
+  @if (isAdding()) {
+    <form class="adding" (submit)="addState($event, name.value)">
+      <label class="field">
+        {{ t().fight.state }}
+        <input
+          #name
+          type="text"
+          list="usual-states"
+          autocomplete="off"
+          data-testid="state-name"
+          [maxLength]="limits.name"
+        />
+      </label>
+      <label class="field">
+        {{ t().fight.rounds }}
+        <input
+          data-testid="state-rounds"
+          aria-describedby="rounds-help"
+          [limits]="limits.rounds"
+          [appNumber]="rounds()"
+          (appNumberChange)="rounds.set($event)"
+        />
+      </label>
+      <datalist id="usual-states">
+        @for (usual of t().fight.usualStates; track usual) {
+          <option [value]="usual"></option>
+        }
+      </datalist>
+      <p id="rounds-help" class="soft">{{ t().fight.roundsHelp }}</p>
+      <button type="submit" class="button main" data-testid="give-state">{{ t().add }}</button>
+      <button type="button" class="button" (click)="isAdding.set(false)">{{ t().cancel }}</button>
+    </form>
+  }
+}
+<div class="pair">
+  <button type="button" class="button" data-testid="hide" (click)="set({ hidden: !one.hidden })">
+    {{ one.hidden ? t().fight.reveal : t().fight.hide }}
+  </button>
+  @if (!hero()) {
+    <button type="button" class="button" data-testid="set-out" (click)="setOut(!isOut())">
+      {{ isOut() ? t().fight.stand : t().fight.defeat }}
+    </button>
+  }
+  @if (!plays() && !isOut()) {
+    <button type="button" class="button" data-testid="join" (click)="join()">
+      {{ t().fight.giveTurn }}
+    </button>
+  }
+</div>
+<div>
+  @if (!isOut()) {
+    <label class="row">
+      <span class="soft">{{ t().fight.playersRead }}</span>
+      <input
+        type="text"
+        class="quiet"
+        data-testid="word"
+        [placeholder]="usual()"
+        [max]="limits.word"
+        [appText]="one.word"
+        (appTextChange)="set({ word: $event })"
+      />
+    </label>
+  }
+  <button type="button" class="link" data-testid="several" (click)="store.several.set(true)">
+    {{ t().fight.several }}
+  </button>
+</div>

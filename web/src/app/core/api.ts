@@ -1,0 +1,156 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import type {
+  Backup,
+  Campaign,
+  CampaignContent,
+  CampaignSummary,
+  CombatMap,
+  Creature,
+  CreatureContent,
+  HeroSave,
+  NewCreature,
+  NewMap,
+  TrashItem,
+  TrashKind,
+} from '@rules/campaign';
+import type { MapState } from '@rules/map-state';
+import type { PlayersView } from '@rules/players-view';
+import type { ChapterContent, NewChapter } from '@rules/story';
+import { type Observable, firstValueFrom } from 'rxjs';
+
+export interface Versioned {
+  readonly version: number;
+}
+
+/** Gives the address of a picture or a PDF kept in the database. */
+export function fileUrl(id: string): string {
+  return `/api/files/${id}`;
+}
+
+/** Talks to the server. No other file knows an address of the API. */
+@Injectable({ providedIn: 'root' })
+export class Api {
+  private readonly http = inject(HttpClient);
+
+  /** Lists the campaigns, the latest played first. */
+  campaigns(): Promise<CampaignSummary[]> {
+    return firstValueFrom(this.http.get<CampaignSummary[]>('/api/campaigns'));
+  }
+
+  /** Reads a campaign with its maps, its creatures and its chapters. */
+  campaign(id: string): Promise<Campaign> {
+    return firstValueFrom(this.http.get<Campaign>(`/api/campaigns/${id}`));
+  }
+
+  /** Creates a campaign, without its picture: that one needs a campaign to belong to. */
+  addCampaign(content: CampaignContent): Promise<Versioned & { id: string }> {
+    const body = { ...this.campaignBody(content), imageId: null, useImage: false };
+    return firstValueFrom(this.http.post<Versioned & { id: string }>('/api/campaigns', body));
+  }
+
+  /** Saves what the reader wrote about a campaign. */
+  saveCampaign(id: string, version: number, content: CampaignContent): Promise<Versioned> {
+    return this.put(`/api/campaigns/${id}`, { version, ...this.campaignBody(content) });
+  }
+
+  /** Adds a map to a campaign: a model, a copy or just a ground. */
+  addMap(campaignId: string, map: NewMap): Promise<CombatMap> {
+    return firstValueFrom(this.http.post<CombatMap>(`/api/campaigns/${campaignId}/maps`, map));
+  }
+
+  /** Changes the name of a map. */
+  renameMap(id: string, name: string): Promise<{ name: string }> {
+    return this.put(`/api/maps/${id}/name`, { name });
+  }
+
+  /** Saves the whole state of a map, and what a fight changed on the sheets of the players. */
+  saveMap(
+    id: string,
+    version: number,
+    { ground, things, pawns, marks, fight }: MapState,
+    heroes: readonly HeroSave[] = [],
+  ): Promise<Versioned> {
+    const body = { version, ground, things, pawns, marks, fight, heroes };
+    return this.put(`/api/maps/${id}/state`, body);
+  }
+
+  /** Reads what the players may see of a map. */
+  playersView(mapId: string): Promise<PlayersView> {
+    return firstValueFrom(this.http.get<PlayersView>(`/api/maps/${mapId}/players`));
+  }
+
+  /** Copies the whole database into a file. */
+  makeBackup(): Promise<Backup> {
+    return firstValueFrom(this.http.post<Backup>('/api/backups', null));
+  }
+
+  /** Adds a character or an enemy to a campaign. */
+  addCreature(
+    campaignId: string,
+    { side, name, figure, imageId, sheet }: NewCreature,
+  ): Promise<Creature> {
+    const body = { side, name, figure, imageId, sheet };
+    return firstValueFrom(this.http.post<Creature>(`/api/campaigns/${campaignId}/creatures`, body));
+  }
+
+  /** Saves a creature with its whole sheet. */
+  saveCreature(id: string, version: number, content: CreatureContent): Promise<Versioned> {
+    const { name, player, figure, color, imageId, pdfId, sheet } = content;
+    const body = { version, name, player, figure, color, imageId, pdfId, sheet };
+    return this.put(`/api/creatures/${id}`, body);
+  }
+
+  /** Adds chapters to a campaign, all of them or none. */
+  addChapters(campaignId: string, chapters: readonly NewChapter[]): Promise<unknown> {
+    return this.done(this.http.post(`/api/campaigns/${campaignId}/chapters`, { chapters }));
+  }
+
+  /** Saves a chapter. */
+  saveChapter(id: string, version: number, content: ChapterContent): Promise<Versioned> {
+    const { name, passages, dates, summary, question, choices, ending } = content;
+    const body = { version, name, passages, dates, summary, question, choices, ending };
+    return this.put(`/api/chapters/${id}`, body);
+  }
+
+  /** Keeps a picture or a PDF with a campaign. */
+  addFile(campaignId: string, content: Blob, name: string): Promise<{ id: string }> {
+    return firstValueFrom(
+      this.http.post<{ id: string }>(`/api/campaigns/${campaignId}/files`, content, {
+        params: { name },
+        headers: { 'content-type': 'application/octet-stream' },
+      }),
+    );
+  }
+
+  /** Lists what was thrown away and can still come back. */
+  trash(): Promise<TrashItem[]> {
+    return firstValueFrom(this.http.get<TrashItem[]>('/api/trash'));
+  }
+
+  /** Puts something in the trash. */
+  throwAway(kind: TrashKind, id: string): Promise<unknown> {
+    return this.done(this.http.delete(`/api/${kind}/${id}`));
+  }
+
+  /** Takes something out of the trash. */
+  restore(kind: TrashKind, id: string): Promise<unknown> {
+    return this.done(this.http.post(`/api/trash/${kind}/${id}/restore`, null));
+  }
+
+  /** Keeps only what a campaign's own page can change. */
+  private campaignBody(content: CampaignContent): CampaignContent {
+    const { name, universe, world, imageId, useImage, ready } = content;
+    return { name, universe, world, imageId, useImage, ready };
+  }
+
+  /** Replaces something on the server. */
+  private put<T>(url: string, body: object): Promise<T> {
+    return firstValueFrom(this.http.put<T>(url, body));
+  }
+
+  /** Waits for a request whose answer says nothing more. */
+  private done(request: Observable<unknown>): Promise<unknown> {
+    return firstValueFrom(request);
+  }
+}

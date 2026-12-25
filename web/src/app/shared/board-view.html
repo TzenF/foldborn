@@ -1,0 +1,209 @@
+<svg [attr.viewBox]="viewBox()" aria-hidden="true">
+  <rect [attr.width]="width() * cell" [attr.height]="height() * cell" fill="#0b0808" />
+  <defs>
+    @for (area of areas(); track area.key) {
+      <pattern
+        [attr.id]="name + area.key"
+        patternUnits="userSpaceOnUse"
+        [attr.width]="cell"
+        [attr.height]="cell"
+      >
+        <g appDrawing [layers]="area.layers"></g>
+      </pattern>
+    }
+  </defs>
+  @for (area of areas(); track area.key) {
+    <path [attr.d]="area.d" [attr.fill]="'url(#' + name + area.key + ')'" />
+  }
+  @for (cell of zone(); track cell.x + ',' + cell.y) {
+    <rect
+      data-testid="zone"
+      [attr.x]="cell.x * 100 + 3"
+      [attr.y]="cell.y * 100 + 3"
+      width="94"
+      height="94"
+      fill="#ffc24a"
+      fill-opacity=".3"
+    />
+  }
+  @if (edge()) {
+    <path [attr.d]="edge()" stroke="#ffc24a" stroke-width="9" stroke-linecap="square" fill="none" />
+  }
+  @for (sign of signs(); track sign.x + ',' + sign.y) {
+    <g data-testid="sign" [attr.transform]="'translate(' + sign.x * 100 + ' ' + sign.y * 100 + ')'">
+      <rect x="9" y="9" width="82" height="82" fill="#0b0808" fill-opacity=".78" />
+      <rect
+        x="9"
+        y="9"
+        width="82"
+        height="82"
+        fill="none"
+        stroke="#fff1dc"
+        stroke-width="6"
+        [attr.stroke-dasharray]="sign.shown ? null : '13 10'"
+      />
+      @if (sign.kind === 'trap') {
+        <path d="M22 54L34 22L46 54L54 22L66 54L74 30L80 54Z" fill="#fff1dc" />
+      } @else {
+        <path d="M26 28H74M26 41H74M26 54H56" stroke="#fff1dc" stroke-width="7" />
+      }
+      <text x="50" y="84" text-anchor="middle" fill="#fff1dc" style="font-size: 25px">
+        {{ sign.kind === 'trap' ? t().fight.trap : t().fight.note }}
+      </text>
+    </g>
+  }
+  @for (token of drawn(); track token.id) {
+    <g
+      data-testid="pawn"
+      [attr.data-id]="token.id"
+      [attr.transform]="'translate(' + token.left + ' ' + token.middle + ')'"
+    >
+      @if (token.isActive) {
+        <circle [attr.r]="token.size * 50 + 7" fill="none" stroke="#0b0808" stroke-width="22" />
+        <circle [attr.r]="token.size * 50 + 7" fill="none" stroke="#fff" stroke-width="11" />
+      }
+      <g
+        appPawn
+        [look]="token.look"
+        [attr.transform]="'scale(' + token.size + ')'"
+        [attr.opacity]="token.out ? 0.38 : token.hidden ? 0.72 : null"
+      ></g>
+      @if (token.out) {
+        <path
+          data-testid="out"
+          d="M-28 -28L28 28M28 -28L-28 28"
+          [attr.transform]="'scale(' + token.size + ')'"
+          stroke="#fff1dc"
+          stroke-width="8"
+        />
+      } @else if (token.hidden) {
+        <circle [attr.r]="token.size * 46" fill="none" stroke="#0b0808" stroke-width="9" />
+        <circle
+          data-testid="hidden"
+          [attr.r]="token.size * 46"
+          fill="none"
+          stroke="#fff1dc"
+          stroke-width="7"
+          stroke-dasharray="13 11"
+        />
+      }
+    </g>
+  }
+  @for (token of drawn(); track token.id) {
+    @if (token.isSelected) {
+      <g fill="none">
+        <rect
+          [attr.x]="token.x * 100 + 2"
+          [attr.y]="token.y * 100 + 2"
+          [attr.width]="token.size * 100 - 4"
+          [attr.height]="token.size * 100 - 4"
+          stroke="#0b0808"
+          stroke-width="13"
+        />
+        <rect
+          data-testid="selected"
+          [attr.x]="token.x * 100 + 2"
+          [attr.y]="token.y * 100 + 2"
+          [attr.width]="token.size * 100 - 4"
+          [attr.height]="token.size * 100 - 4"
+          stroke="#fff6e0"
+          stroke-width="8"
+          stroke-dasharray="22 14"
+        />
+      </g>
+    }
+  }
+  @if (picked(); as cell) {
+    <g fill="none">
+      <rect
+        [attr.x]="cell.x * 100 + 2"
+        [attr.y]="cell.y * 100 + 2"
+        width="96"
+        height="96"
+        stroke="#0b0808"
+        stroke-width="13"
+      />
+      <rect
+        data-testid="picked"
+        [attr.x]="cell.x * 100 + 2"
+        [attr.y]="cell.y * 100 + 2"
+        width="96"
+        height="96"
+        stroke="#fff6e0"
+        stroke-width="8"
+        stroke-dasharray="22 14"
+      />
+    </g>
+  }
+  @if (target(); as cell) {
+    <rect
+      data-testid="target"
+      [attr.x]="cell.x * 100 + 5"
+      [attr.y]="cell.y * 100 + 5"
+      width="90"
+      height="90"
+      fill="none"
+      stroke="#fff6e0"
+      stroke-width="7"
+      stroke-dasharray="18 12"
+    />
+  }
+  @for (token of drawn(); track token.id) {
+    @let large = token.size > 1;
+    @let size = large ? 40 : 33;
+    @let small = large ? 34 : 29;
+    @let bottom = token.size * 50 - (large ? 58 : 28);
+    <g
+      data-testid="tag"
+      [attr.transform]="'translate(' + token.left + ' ' + token.middle + ')'"
+      text-anchor="middle"
+    >
+      <rect
+        [attr.x]="-widthOf(token.label, size) / 2"
+        [attr.y]="bottom"
+        [attr.width]="widthOf(token.label, size)"
+        [attr.height]="size * 1.18"
+        [attr.fill]="token.out ? '#4a4145' : rings[token.look.side]"
+      />
+      <text [attr.y]="bottom + size * 0.92" [style.font-size.px]="size" [attr.fill]="token.ink">
+        {{ token.label }}
+      </text>
+      @if (token.top) {
+        <rect
+          [attr.x]="-widthOf(token.top, small) / 2"
+          [attr.y]="-token.size * 50 - 10"
+          [attr.width]="widthOf(token.top, small)"
+          [attr.height]="small * 1.18"
+          fill="#07070c"
+        />
+        <text
+          data-testid="top"
+          [attr.y]="-token.size * 50 - 10 + small * 0.92"
+          [style.font-size.px]="small"
+          fill="#fff1dc"
+        >
+          {{ token.top }}
+        </text>
+      }
+    </g>
+  }
+  @if (target(); as cell) {
+    @if (tip()) {
+      <g
+        [attr.transform]="
+          'translate(' + (cell.x * 100 + 50) + ' ' + (cell.y ? cell.y * 100 - 15 : 142) + ')'
+        "
+        text-anchor="middle"
+      >
+        <rect
+          [attr.x]="-widthOf(tip(), 34) / 2"
+          y="-36"
+          [attr.width]="widthOf(tip(), 34)"
+          height="42"
+          fill="#fff1dc"
+        />
+        <text data-testid="tip" y="-4" fill="#1d1020" style="font-size: 34px">{{ tip() }}</text>
+      </g>
+    }
+  }
+</svg>

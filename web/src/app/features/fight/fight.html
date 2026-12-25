@@ -1,0 +1,91 @@
+@if (store.campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+}
+@switch (stage()) {
+  @case ('setup') {
+    <app-fight-setup (begun)="show('players')" />
+  }
+  @case ('end') {
+    <app-fight-finish (back)="ending.set(false)" />
+  }
+  @case ('play') {
+    @let shown = board();
+    <header>
+      <app-turns
+        [round]="store.scene().fight!.round"
+        [places]="shown.places"
+        [active]="shown.active"
+      />
+      <div class="views" role="group" [attr.aria-label]="t().fight.view">
+        <button
+          type="button"
+          data-testid="view-players"
+          title="V"
+          [attr.aria-pressed]="view() === 'players'"
+          (click)="show('players')"
+        >
+          {{ t().fight.forPlayers }}
+        </button>
+        <button
+          type="button"
+          data-testid="view-master"
+          title="V"
+          [attr.aria-pressed]="view() === 'master'"
+          (click)="show('master')"
+        >
+          {{ t().fight.forMaster }}
+          @if (view() === 'players' && store.notices().length) {
+            <span class="unread" role="img" [attr.aria-label]="t().fight.unread"></span>
+          }
+        </button>
+      </div>
+    </header>
+    <main
+      class="board"
+      tabindex="0"
+      role="application"
+      data-testid="board"
+      [attr.aria-label]="t().board"
+      aria-describedby="fight-help"
+      [class.dragging]="grabbed()"
+      (pointerdown)="press($event)"
+      (pointermove)="follow($event)"
+      (pointerup)="drop($event)"
+      (pointercancel)="release()"
+      (pointerleave)="target.set(null)"
+      (keydown)="type($event)"
+    >
+      <app-board-view
+        [board]="store.scene()"
+        [tokens]="shown.tokens"
+        [signs]="shown.signs"
+        [frame]="shown.frame"
+        [zone]="shown.zone"
+        [active]="shown.active"
+        [selected]="view() === 'master' ? selected() : []"
+        [picked]="view() === 'master' ? store.cell() : null"
+        [target]="target()"
+        [tip]="tip()"
+      />
+    </main>
+    <p id="fight-help" class="visually-hidden">{{ t().fight.boardHelp }}</p>
+    <p class="visually-hidden" aria-live="polite" data-testid="spoken">{{ spoken() }}</p>
+    <aside>
+      @if (view() === 'players') {
+        <app-players-panel [view]="seen()" />
+        <footer>
+          <app-save-status
+            [hidden]="store.save.status() === 'saved' || store.save.status() === 'saving'"
+            [saves]="[store.save]"
+            (reload)="load()"
+          />
+          <button type="button" class="button" data-testid="next" (click)="store.next()">
+            {{ t().fight.next }}
+          </button>
+        </footer>
+      } @else {
+        <app-fight-master (finish)="ending.set(true)" (reload)="load()" />
+      }
+    </aside>
+  }
+}

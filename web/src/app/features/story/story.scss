@@ -1,0 +1,79 @@
+@use 'tokens' as *;
+
+:host {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: $color-ground-deep;
+}
+.problem {
+  margin: 0 $gutter;
+}
+.landscape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 60%;
+  opacity: 0.2;
+  mask-image: linear-gradient(transparent 6%, #000 40%);
+}
+header {
+  padding: $space-3 $gutter $space-2;
+}
+.title,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3;
+}
+.title {
+  justify-content: space-between;
+}
+h1 {
+  font-size: clamp(2.5rem, 1.6rem + 2.4vw, 4.125rem);
+}
+main {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+}
+// The decision takes the whole height, on the right of the tree.
+:host(.writing) {
+  padding-right: $writing;
+}
+app-decision {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: $writing;
+}
+@media (max-width: $medium) {
+  :host(.writing) {
+    padding: 0 0 62dvh;
+    header {
+      display: none;
+    }
+  }
+  app-decision {
+    inset: auto 0 0;
+    width: 100%;
+    height: 62dvh;
+  }
+}
+.empty {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: start;
+  gap: $space-4;
+  padding: 0 $gutter 12vh;
+  p {
+    max-width: 34rem;
+    font-size: $text-lg;
+  }
+}

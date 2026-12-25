@@ -1,0 +1,102 @@
+<div>
+  <h1>{{ isOver() ? t().fight.over : t().fight.end }}</h1>
+  <p class="soft" data-testid="sum">
+    {{ t().fight.sumUp(result.rounds, result.fallen, result.standing) }}
+  </p>
+  <app-save-status
+    [hidden]="store.save.status() === 'saved' || store.save.status() === 'saving'"
+    [saves]="[store.save]"
+  />
+  @if (heroes.length) {
+    <h2>{{ t().fight.leaveWith }}</h2>
+    <ul>
+      @for (pawn of heroes; track pawn.id) {
+        @let health = healthOf(pawn);
+        <li data-testid="hero">
+          <app-creature-token [look]="store.creatureOf(pawn)!" />
+          <strong>{{ store.nameOf(pawn) }}</strong>
+          @if (health.hp !== null) {
+            <span class="hp">{{ health.hp }}</span>
+            <span class="soft">{{
+              health.maxHp === null ? '' : t().fight.outOf(health.maxHp)
+            }}</span>
+          }
+        </li>
+      }
+    </ul>
+    <p class="soft">{{ t().fight.onSheets }}</p>
+  }
+  @if (!isOver()) {
+    <fieldset>
+      <legend>{{ t().fight.andMap }}</legend>
+      <label class="choice">
+        <input
+          type="radio"
+          name="map"
+          data-testid="keep"
+          [checked]="keep()"
+          (change)="keep.set(true)"
+        />
+        <span>
+          <strong>{{ t().fight.keep }}</strong>
+          <span class="soft">{{ t().fight.keepHelp }}</span>
+        </span>
+      </label>
+      <label class="choice">
+        <input
+          type="radio"
+          name="map"
+          data-testid="restore"
+          [checked]="!keep()"
+          (change)="keep.set(false)"
+        />
+        <span>
+          <strong>{{ t().fight.restore }}</strong>
+          <span class="soft">{{ t().fight.restoreHelp }}</span>
+        </span>
+      </label>
+    </fieldset>
+    <div class="actions">
+      <button type="button" class="button button-main" data-testid="end" (click)="end()">
+        {{ t().fight.finishNow }}
+      </button>
+      <button type="button" class="button" data-testid="go-on" (click)="back.emit()">
+        {{ t().fight.goOn }}
+      </button>
+    </div>
+  } @else {
+    <div class="copy" role="status" data-testid="copy">
+      @if (copiedAt(); as date) {
+        <strong>{{ t().fight.copied(language.time(date)) }}</strong>
+        <p class="soft">{{ t().fight.copiedHelp }}</p>
+      } @else if (copy() === 'failed') {
+        <p class="error">{{ t().fight.copyFailed }}</p>
+        <button type="button" class="button" data-testid="copy-again" (click)="makeCopy()">
+          {{ t().fight.copyAgain }}
+        </button>
+      } @else {
+        {{ t().fight.copying }}
+      }
+    </div>
+    @let campaign = store.campaign.value()!;
+    <div class="actions">
+      <a
+        class="button button-main"
+        data-testid="to-map"
+        [routerLink]="['/campaigns', campaign.id, 'maps', store.mapId()]"
+      >
+        {{ t().fight.toMap }}
+      </a>
+      <a class="button" data-testid="to-campaign" [routerLink]="['/campaigns', campaign.id]">
+        {{ campaign.name }}
+      </a>
+    </div>
+  }
+</div>
+@let after = left();
+<app-board-view
+  data-testid="left-map"
+  [board]="after.map"
+  [tokens]="after.tokens"
+  [signs]="after.map.marks"
+/>

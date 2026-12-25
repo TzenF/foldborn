@@ -1,0 +1,117 @@
+import { Component, inject } from '@angular/core';
+import { MAX_WORDS } from '@rules/campaign';
+import { type Attack, addLine, removeLine } from '@rules/sheet';
+import { Language } from '../../../core/language';
+import { TextField } from '../../../shared/fields';
+import { HeroStore } from '../hero-store';
+
+/** The attacks, written as the player writes them. */
+@Component({
+  selector: 'app-attacks',
+  imports: [TextField],
+  template: `
+    <h2>{{ t().sheet.attacks }}</h2>
+    @for (attack of store.sheet().attacks; track $index; let at = $index) {
+      <div class="line" data-testid="attack">
+        @for (part of parts; track part) {
+          <input
+            [class]="'quiet ' + part"
+            [placeholder]="t().sheet.attack[part]"
+            [attr.aria-label]="t().sheet.attack[part]"
+            [appText]="attack[part]"
+            (appTextChange)="write(at, part, $event)"
+          />
+        }
+        <textarea
+          class="quiet note"
+          rows="1"
+          [placeholder]="t().sheet.attack.note"
+          [attr.aria-label]="t().sheet.attack.note"
+          [max]="maxNote"
+          [appText]="attack.note"
+          (appTextChange)="write(at, 'note', $event)"
+        ></textarea>
+        @if (store.hero()?.side === 'hero') {
+          <button
+            type="button"
+            class="link secret"
+            data-testid="secret"
+            [title]="t().fight.secretHelp"
+            [attr.aria-pressed]="attack.secret"
+            (click)="store.setLine('attacks', at, { secret: !attack.secret })"
+          >
+            {{ t().fight.secret }}
+          </button>
+        }
+        <button
+          type="button"
+          class="link remove"
+          [attr.aria-label]="t().sheet.removeLine(attack.name)"
+          (click)="remove(at)"
+        >
+          ×
+        </button>
+      </div>
+    }
+    <button type="button" class="button" data-testid="add-attack" (click)="add()">
+      {{ t().sheet.addAttack }}
+    </button>
+  `,
+  styles: `
+    @use 'tokens' as *;
+
+    :host {
+      display: block;
+    }
+    h2 {
+      margin-bottom: $space-3;
+      font-size: $title-md;
+    }
+    .line {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) 3.5rem minmax(0, 1.3fr) 2rem;
+      gap: 0 $space-3;
+      margin-bottom: $space-3;
+    }
+    .name {
+      font-weight: 700;
+    }
+    .bonus {
+      color: $color-hero;
+      font: 400 #{$title-sm}/#{1} $font-title;
+    }
+    .note {
+      grid-column: 2 / 4;
+    }
+    .secret {
+      grid-area: 2 / 1;
+      justify-self: start;
+    }
+    .remove {
+      grid-area: 1 / 4;
+      font-size: $text-lg;
+      text-decoration: none;
+    }
+  `,
+})
+export class Attacks {
+  protected readonly t = inject(Language).texts;
+  protected readonly store = inject(HeroStore);
+  protected readonly parts = ['name', 'bonus', 'damage', 'range'] as const;
+  protected readonly maxNote = MAX_WORDS;
+
+  /** Writes a part of an attack. */
+  protected write(at: number, part: Exclude<keyof Attack, 'secret'>, text: string): void {
+    this.store.setLine('attacks', at, { [part]: text });
+  }
+
+  /** Adds an empty attack. */
+  protected add(): void {
+    this.store.apply((sheet) => addLine(sheet, 'attacks'));
+  }
+
+  /** Removes an attack. */
+  protected remove(at: number): void {
+    this.store.apply((sheet) => removeLine(sheet, 'attacks', at));
+  }
+}

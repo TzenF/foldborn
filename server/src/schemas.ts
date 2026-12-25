@@ -1,0 +1,229 @@
+import { MAX_SIDE } from '../../rules/src/board.ts';
+import { COLORS, FIGURES, MAX_NAME, MAX_TEXT, MAX_WORDS, SIDES } from '../../rules/src/campaign.ts';
+import { MAX_NUMBER, MAX_ROUNDS, MAX_SIZE, MAX_STATES } from '../../rules/src/map-state.ts';
+import { MAP_PLACE_NAMES } from '../../rules/src/places.ts';
+import {
+  ABILITIES,
+  BONUSES,
+  COINS,
+  DEATH_SAVES,
+  MAX_BONUS,
+  MAX_COINS,
+  MAX_LINES,
+  MAX_QUANTITY,
+  MAX_SCORE,
+  NUMBERS,
+  SKILL_NAMES,
+  SPELL_LEVELS,
+  TEXTS,
+  WORDS,
+} from '../../rules/src/sheet.ts';
+import { MAX_CHOICES, MAX_DATES, MAX_IMPORT, MAX_PASSAGES } from '../../rules/src/story.ts';
+import { WORLDS } from '../../rules/src/worlds.ts';
+
+type Shape = Record<string, object>;
+
+const NAME = { type: 'string', maxLength: MAX_NAME, pattern: '\\S' };
+const SHORT = { type: 'string', maxLength: MAX_WORDS };
+const TEXT = { type: 'string', maxLength: MAX_TEXT };
+const UUID = { type: 'string', format: 'uuid' };
+const NO_UUID = { type: ['string', 'null'], format: 'uuid' };
+const YES_NO = { type: 'boolean' };
+const VERSION = { version: { type: 'integer', minimum: 1 } };
+
+/** Describes a whole number between two limits. */
+function whole(minimum: number, maximum: number): object {
+  return { type: 'integer', minimum, maximum };
+}
+
+/** Describes a whole number that may stay empty. */
+function maybe(maximum: number, minimum = 0): object {
+  return { type: ['integer', 'null'], minimum, maximum };
+}
+
+/** Describes an object in which every property is required and no other is allowed. */
+function object(properties: Shape): object {
+  const required = Object.keys(properties);
+  return { type: 'object', properties, required, additionalProperties: false };
+}
+
+/** Describes an object that may hold some of these names, and no other. */
+function some(names: readonly string[], value: object): object {
+  return { type: 'object', properties: each(names, value), additionalProperties: false };
+}
+
+/** Gives the same description to each of these names. */
+function each(names: readonly string[], value: object): Shape {
+  return Object.fromEntries(names.map((name) => [name, value]));
+}
+
+/** Describes a list of lines. */
+function lines(properties: Shape, maxItems = MAX_LINES): object {
+  return { type: 'array', maxItems, items: object(properties) };
+}
+
+const SHEET = object({
+  ...each(WORDS, SHORT),
+  ...each(TEXTS, TEXT),
+  ...Object.fromEntries(
+    Object.entries(NUMBERS).map(([name, [least, most]]) => [name, maybe(most, least)]),
+  ),
+  abilities: object(each(ABILITIES, maybe(MAX_SCORE, 1))),
+  saves: { type: 'array', uniqueItems: true, items: { enum: ABILITIES } },
+  skills: some(SKILL_NAMES, { enum: [1, 2] }),
+  corrected: some(BONUSES, whole(-MAX_BONUS, MAX_BONUS)),
+  deathSuccesses: whole(0, DEATH_SAVES),
+  deathFailures: whole(0, DEATH_SAVES),
+  inspiration: YES_NO,
+  attacks: lines({
+    name: SHORT,
+    bonus: SHORT,
+    damage: SHORT,
+    range: SHORT,
+    note: SHORT,
+    secret: YES_NO,
+  }),
+  spellAbility: { enum: [...ABILITIES, null] },
+  slots: {
+    type: 'array',
+    minItems: SPELL_LEVELS,
+    maxItems: SPELL_LEVELS,
+    items: object({ max: whole(0, 9), used: whole(0, 9) }),
+  },
+  spells: lines({
+    name: SHORT,
+    level: whole(0, SPELL_LEVELS),
+    effect: SHORT,
+    range: SHORT,
+    duration: SHORT,
+    description: TEXT,
+    secret: YES_NO,
+  }),
+  items: lines({
+    name: SHORT,
+    quantity: maybe(MAX_QUANTITY),
+    weight: { type: ['number', 'null'], minimum: 0, maximum: MAX_QUANTITY },
+    magic: YES_NO,
+    secret: YES_NO,
+  }),
+  coins: object(each(COINS, maybe(MAX_COINS))),
+  extras: lines({ name: SHORT, value: SHORT }),
+});
+
+const CAMPAIGN: Shape = {
+  name: NAME,
+  universe: TEXT,
+  world: { enum: WORLDS },
+  imageId: NO_UUID,
+  useImage: YES_NO,
+  ready: YES_NO,
+};
+
+const CHAPTER: Shape = {
+  name: NAME,
+  passages: lines({ title: SHORT, text: TEXT, mapId: NO_UUID }, MAX_PASSAGES),
+  dates: { type: 'array', maxItems: MAX_DATES, items: { type: 'string', format: 'date' } },
+  summary: TEXT,
+  question: SHORT,
+  choices: lines({ text: SHORT, to: NO_UUID, taken: YES_NO }, MAX_CHOICES),
+  ending: YES_NO,
+};
+
+/** One grid of a map; the rules say which characters mean something (`isBoard`). */
+const ROWS = {
+  type: 'array',
+  maxItems: MAX_SIDE,
+  items: { type: 'string', maxLength: MAX_SIDE },
+};
+const BOARD: Shape = { ground: ROWS, things: ROWS };
+
+/** Everything on a map except the fight; the rules say what is possible (`isMapState`). */
+const CELL: Shape = { x: whole(0, MAX_SIDE), y: whole(0, MAX_SIDE) };
+const SETTING: Shape = {
+  ...BOARD,
+  pawns: lines(
+    {
+      ...CELL,
+      id: UUID,
+      creatureId: UUID,
+      number: whole(1, MAX_NUMBER),
+      size: whole(1, MAX_SIZE),
+      hidden: YES_NO,
+      hp: maybe(NUMBERS.hp[1]),
+      states: lines({ name: NAME, rounds: maybe(MAX_ROUNDS, 1) }, MAX_STATES),
+      word: SHORT,
+    },
+    MAX_SIDE * MAX_SIDE,
+  ),
+  marks: lines(
+    { ...CELL, id: UUID, kind: { enum: ['trap', 'note'] }, text: TEXT, shown: YES_NO },
+    MAX_SIDE * MAX_SIDE,
+  ),
+};
+const FIGHT = object({
+  round: whole(1, 99_999),
+  active: UUID,
+  order: lines(
+    { pawnId: UUID, initiative: whole(-MAX_BONUS, 999), cells: maybe(MAX_SIDE) },
+    MAX_SIDE * MAX_SIDE,
+  ),
+  moved: whole(0, 999),
+  whole: YES_NO,
+  before: object(SETTING),
+});
+
+export const BY_ID = object({ id: UUID });
+export const BY_KIND = object({
+  id: UUID,
+  kind: { enum: ['campaigns', 'maps', 'creatures', 'chapters'] },
+});
+export const FILE_NAME = object({ name: { type: 'string', minLength: 1, maxLength: MAX_WORDS } });
+
+export const NEW = {
+  campaign: object({ ...CAMPAIGN, imageId: { type: 'null' }, useImage: { const: false } }),
+  map: object({ name: NAME, place: { enum: MAP_PLACE_NAMES }, ...BOARD }),
+  creature: object({
+    side: { enum: SIDES },
+    name: NAME,
+    figure: { enum: FIGURES },
+    imageId: NO_UUID,
+    sheet: SHEET,
+  }),
+  chapters: object({
+    chapters: {
+      type: 'array',
+      minItems: 1,
+      maxItems: MAX_IMPORT,
+      items: object({ id: UUID, ...CHAPTER }),
+    },
+  }),
+};
+
+export const CHANGED = {
+  campaign: object({ ...VERSION, ...CAMPAIGN }),
+  chapter: object({ ...VERSION, ...CHAPTER }),
+  creature: object({
+    ...VERSION,
+    name: NAME,
+    player: SHORT,
+    figure: { enum: FIGURES },
+    color: { enum: COLORS },
+    imageId: NO_UUID,
+    pdfId: NO_UUID,
+    sheet: SHEET,
+  }),
+  mapName: object({ name: NAME }),
+  mapState: object({
+    ...VERSION,
+    ...SETTING,
+    fight: { anyOf: [{ type: 'null' }, FIGHT] },
+    heroes: lines({
+      id: UUID,
+      ...VERSION,
+      hp: maybe(NUMBERS.hp[1]),
+      tempHp: maybe(NUMBERS.tempHp[1]),
+      deathSuccesses: whole(0, DEATH_SAVES),
+      deathFailures: whole(0, DEATH_SAVES),
+    }),
+  }),
+};

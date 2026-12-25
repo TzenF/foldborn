@@ -1,0 +1,301 @@
+@if (campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (map()) {
+  <header>
+    @if (chapter()) {
+      <a [routerLink]="['/campaigns', id(), 'chapters', chapter()]" data-testid="back">
+        {{ t().backToChapter }}
+      </a>
+    } @else {
+      <a [routerLink]="['/campaigns', id()]" data-testid="back">{{ campaign.value()?.name }}</a>
+    }
+    <h1>
+      <input
+        class="quiet"
+        data-testid="name"
+        [attr.aria-label]="t().mapName"
+        [value]="map()?.name"
+        [maxLength]="limits.name"
+        (change)="rename($event)"
+      />
+    </h1>
+    <app-save-status [saves]="[store.save]" (reload)="load()" />
+    @if (tales().length) {
+      <button
+        type="button"
+        class="button"
+        data-testid="read"
+        [attr.aria-expanded]="reading()"
+        (click)="reading.set(!reading())"
+      >
+        {{ reading() ? t().closeStory : t().readStory }}
+      </button>
+    }
+    <button
+      type="button"
+      class="button"
+      data-testid="undo"
+      [disabled]="!store.canUndo()"
+      (click)="store.undo()"
+    >
+      {{ t().undo }}
+    </button>
+    @if (shown().fight) {
+      <a class="button gold" routerLink="fight" data-testid="resume">{{ t().fight.resume }}</a>
+    }
+  </header>
+  <main [class.reading]="reading()">
+    @if (reading()) {
+      <app-map-tale
+        [campaignId]="id()"
+        [mapId]="mapId()"
+        [chapters]="tales()"
+        [first]="chapter()"
+      />
+    }
+    <div
+      class="board"
+      tabindex="0"
+      role="application"
+      data-testid="board"
+      [attr.aria-label]="t().board"
+      aria-describedby="board-help"
+      [class.moving]="tool().kind === 'move'"
+      (pointerdown)="press($event)"
+      (pointermove)="follow($event)"
+      (pointerup)="release($event)"
+      (pointercancel)="abandon()"
+      (pointerleave)="target.set(null)"
+      (keydown)="type($event)"
+    >
+      <app-board-view
+        [board]="shown()"
+        [pawns]="shown().pawns"
+        [creatures]="creatures()"
+        [signs]="shown().marks"
+        [selected]="selectedId() ? [selectedId()!] : []"
+        [picked]="mark() ?? null"
+        [target]="target()"
+      />
+    </div>
+    <p id="board-help" class="visually-hidden">{{ t().boardHelp }}</p>
+    <p class="visually-hidden" aria-live="polite" data-testid="spoken">{{ spoken() }}</p>
+
+    <p class="hint" data-testid="hint">{{ notice() || hint() }}</p>
+
+    <aside>
+      <div class="tabs" role="tablist">
+        @for (name of tabs; track name) {
+          <button
+            type="button"
+            role="tab"
+            [attr.data-testid]="'tab-' + name"
+            [attr.aria-selected]="tab() === name"
+            (click)="open(name)"
+          >
+            {{ t().scenery.tabs[name] }}
+          </button>
+        }
+      </div>
+      @switch (tab()) {
+        @case ('scenery') {
+          <app-palette
+            [place]="map()!.place"
+            [used]="element()"
+            (taken)="use({ kind: 'draw', brush: $event })"
+          >
+            <div class="now">
+              <ng-container [ngTemplateOutlet]="context" />
+              <div class="pair">
+                <button
+                  type="button"
+                  class="button"
+                  data-testid="erase"
+                  [attr.aria-pressed]="isErasing()"
+                  (click)="use({ kind: 'draw', brush: 'nothing' })"
+                >
+                  {{ t().scenery.erase }}
+                </button>
+                <ng-container [ngTemplateOutlet]="move" />
+              </div>
+            </div>
+          </app-palette>
+        }
+        @case ('pawns') {
+          <div class="now people">
+            @if (mark(); as mark) {
+              <app-mark-form
+                [mark]="mark"
+                (changed)="setMark($event)"
+                (removed)="dropMark()"
+                (closed)="markId.set(null)"
+              />
+            } @else {
+              <ng-container [ngTemplateOutlet]="context" />
+              @if (selected(); as pawn) {
+                <div class="pair">
+                  <button type="button" class="button" data-testid="hide" (click)="setHidden(pawn)">
+                    {{ pawn.hidden ? t().fight.reveal : t().fight.hide }}
+                  </button>
+                  <ng-container [ngTemplateOutlet]="move" />
+                </div>
+              } @else if (placed() && placed()?.side !== 'hero') {
+                <div class="count">
+                  <span id="count-title">{{ t().fight.howMany }}</span>
+                  <app-stepper
+                    aria-labelledby="count-title"
+                    [value]="count()"
+                    [min]="1"
+                    [max]="limits.group"
+                    (changed)="count.set($event)"
+                  />
+                </div>
+                <div class="hiding">
+                  <label class="check">
+                    <input
+                      type="checkbox"
+                      data-testid="hidden-ones"
+                      [checked]="hiding()"
+                      (change)="hiding.set($any($event.target).checked)"
+                    />
+                    {{ t().fight.hiddenOnes }}
+                  </label>
+                  <ng-container [ngTemplateOutlet]="move" />
+                </div>
+              } @else {
+                <ng-container [ngTemplateOutlet]="move" />
+              }
+            }
+          </div>
+          <div class="rest">
+            @for (group of groups(); track group.side) {
+              <section>
+                <h2>{{ group.title }}</h2>
+                <div class="tokens">
+                  @for (creature of group.list; track creature.id) {
+                    <button
+                      type="button"
+                      [attr.data-testid]="'place-' + group.side"
+                      [attr.aria-pressed]="placed()?.id === creature.id"
+                      (click)="use({ kind: 'place', creatureId: creature.id })"
+                    >
+                      <app-creature-token [look]="creature" />
+                      {{ creature.name }}
+                    </button>
+                  }
+                </div>
+                <button
+                  type="button"
+                  class="add"
+                  [attr.data-testid]="'add-' + group.side"
+                  (click)="creatureDialog.open(id(), group.side, foes())"
+                >
+                  {{ group.add }}
+                </button>
+              </section>
+            }
+            <button
+              type="button"
+              class="button"
+              data-testid="tool-mark"
+              [attr.aria-pressed]="tool().kind === 'mark'"
+              (click)="use({ kind: 'mark' })"
+            >
+              {{ t().fight.addMark }}
+            </button>
+          </div>
+          @if (!shown().fight) {
+            <a class="button button-main" routerLink="fight" data-testid="fight">
+              {{ t().fight.start }}
+            </a>
+          }
+        }
+        @case ('map') {
+          <h2>{{ t().mapSize }}</h2>
+          <div class="pair">
+            <label class="field">
+              {{ t().start.width }}
+              <input
+                type="number"
+                data-testid="width"
+                [min]="limits.min"
+                [max]="limits.max"
+                [value]="width()"
+                (change)="resize($event, 'width')"
+              />
+            </label>
+            <label class="field">
+              {{ t().start.height }}
+              <input
+                type="number"
+                data-testid="height"
+                [min]="limits.min"
+                [max]="limits.max"
+                [value]="height()"
+                (change)="resize($event, 'height')"
+              />
+            </label>
+          </div>
+          <button type="button" class="add" data-testid="delete" (click)="throwAway()">
+            {{ t().deleteMap }}
+          </button>
+        }
+      }
+    </aside>
+  </main>
+}
+
+<ng-template #context>
+  <div class="context">
+    @let pawn = selected();
+    @let owner = pawn && creatureOf(creatures(), pawn.creatureId);
+    @if (pawn && owner) {
+      <strong>{{ nameOf(owner, pawn) }}</strong>
+      <div class="pair">
+        <a
+          class="button"
+          data-testid="sheet"
+          [routerLink]="sheetOf(owner)"
+          [queryParams]="{ map: mapId(), pawn: pawn.id, chapter: chapter() }"
+        >
+          {{ t().openSheet }}
+        </a>
+        <button type="button" class="button" data-testid="remove" (click)="remove(pawn.id)">
+          {{ t().remove }}
+        </button>
+      </div>
+    } @else {
+      <div class="chosen" data-testid="chosen">
+        @if (element(); as element) {
+          <app-element-icon [element]="element" />
+          <strong>{{ t().scenery.elements[element] }}</strong>
+          <span>{{ t().scenery.effects[effectOf(element)] }}</span>
+        } @else if (placed(); as creature) {
+          <app-creature-token [look]="creature" />
+          <strong>{{ creature.name }}</strong>
+        } @else if (tool().kind === 'mark') {
+          <strong>{{ t().fight.addMark }}</strong>
+          <span>{{ t().fight.hintMark }}</span>
+        } @else if (isErasing()) {
+          <strong>{{ t().scenery.erase }}</strong>
+          <span>{{ t().scenery.hintErase }}</span>
+        } @else {
+          <strong>{{ t().scenery.move }}</strong>
+          <span>{{ tab() === 'pawns' ? t().scenery.pickPawn : t().scenery.pick }}</span>
+        }
+      </div>
+    }
+  </div>
+</ng-template>
+<ng-template #move>
+  <button
+    type="button"
+    class="button"
+    data-testid="tool-move"
+    [attr.aria-pressed]="tool().kind === 'move'"
+    (click)="useMove()"
+  >
+    {{ t().scenery.move }}
+  </button>
+</ng-template>
+<app-creature-dialog #creatureDialog (added)="addCreature($event)" />

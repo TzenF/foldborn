@@ -1,0 +1,77 @@
+@if (campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (campaign.value(); as campaign) {
+  <img class="landscape" [src]="pictureOf(campaign)" alt="" />
+  <header>
+    <nav class="trail">
+      <a data-testid="back" [routerLink]="['/campaigns', id()]">{{ campaign.name }}</a>
+      <a [routerLink]="['/campaigns', id(), 'universe']">{{ t().tale.universe }}</a>
+    </nav>
+    <div class="title">
+      <h1>{{ t().story }}</h1>
+      @if (chapters().length && !draft()) {
+        <div class="actions">
+          @if (large() || tree()?.compact()) {
+            <button type="button" class="button" data-testid="view" (click)="large.set(!large())">
+              {{ large() ? t().tale.overview : t().tale.cards }}
+            </button>
+          }
+          <button type="button" class="button" data-testid="import" (click)="importer.open()">
+            {{ t().tale.import }}
+          </button>
+          <button type="button" class="button" data-testid="add" (click)="add()">
+            {{ t().tale.add }}
+          </button>
+        </div>
+      }
+    </div>
+    @if (failed() && !draft()) {
+      <p class="error" role="alert">
+        {{ failed() === 'outdated' ? t().tale.outdated : t().failed }}
+      </p>
+    }
+  </header>
+  @if (chapters().length) {
+    <main>
+      <app-story-tree
+        [campaign]="shown()"
+        [large]="large()"
+        [selected]="draft()?.from ?? null"
+        [fresh]="fresh()"
+        (decided)="decide($event)"
+        (continued)="add($event)"
+      />
+      @if (draft(); as now) {
+        <app-decision
+          [draft]="now"
+          [chapters]="chapters()"
+          [failed]="failed()"
+          [busy]="busy()"
+          (draftChange)="draft.set($event)"
+          (saved)="save(true)"
+          (cancelled)="cancel()"
+          (removed)="remove()"
+          (followed)="follow()"
+          (ended)="end()"
+        />
+      }
+    </main>
+    @if (loose().length) {
+      <app-loose [campaignId]="id()" [chapters]="loose()" />
+    }
+    @if (hasDecisions()) {
+      <app-legend />
+    }
+  } @else {
+    <div class="empty">
+      <p>{{ t().tale.empty }}</p>
+      <button type="button" class="button button-main" data-testid="add" (click)="add()">
+        {{ t().tale.first }}
+      </button>
+      <button type="button" class="button" data-testid="import" (click)="importer.open()">
+        {{ t().tale.import }}
+      </button>
+    </div>
+  }
+}
+<app-import-dialog #importer [campaignId]="id()" (added)="load()" />

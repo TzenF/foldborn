@@ -1,0 +1,184 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  min-height: 100vh;
+  background: linear-gradient($color-panel, $color-ground-deep);
+}
+.problem {
+  margin: 0 $gutter;
+}
+h1 {
+  margin: $space-8 0 $space-2;
+  font-size: $title-lg;
+  overflow-wrap: anywhere;
+}
+.banner p {
+  min-height: 1.4em;
+  font-size: $text-lg;
+}
+main {
+  display: grid;
+  gap: $space-12;
+  padding: 0 $gutter $space-12;
+}
+h2 {
+  margin-bottom: $space-4;
+  font-size: $title-md;
+}
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-6;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.played {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: $space-8;
+  padding: $space-4 $gutter;
+  background: $color-black;
+  app-board-view {
+    width: min(100%, #{$map-card * 0.45} * var(--shape));
+    height: auto;
+    aspect-ratio: var(--shape);
+  }
+  h2 {
+    margin: $space-1 0;
+  }
+  @media (max-width: $medium) {
+    grid-template-columns: 1fr;
+    gap: $space-4;
+  }
+}
+.players {
+  margin: 0 calc(-1 * #{$gutter});
+  padding: $space-8 $gutter;
+  background: $color-ground;
+  li {
+    width: $token-lg;
+  }
+  a {
+    display: grid;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  a:hover strong {
+    text-decoration: underline;
+  }
+  strong {
+    margin-top: $space-3;
+    font: 400 #{$title-md}/#{1.05} $font-title;
+  }
+  a > span:not(.plus) {
+    font-weight: 400;
+  }
+  .plus {
+    width: 85%;
+    margin: 0 auto $space-3;
+  }
+}
+.texts {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: $space-8 $space-12;
+  textarea,
+  p {
+    font-size: $text-lg;
+    line-height: 1.5;
+  }
+  .button {
+    margin: $space-4 $space-4 0 0;
+  }
+}
+.chapter {
+  display: grid;
+  gap: $space-1;
+  padding: $space-4 $space-6;
+  background: $color-ground;
+  text-decoration: none;
+  &:hover {
+    outline: 3px solid $color-hero;
+  }
+  strong {
+    font: 400 #{$title-sm}/#{1.1} $font-title;
+    overflow-wrap: anywhere;
+  }
+}
+.opening {
+  display: -webkit-box;
+  color: $color-soft;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.maps {
+  margin-top: $space-4;
+  li {
+    width: min(#{$map-card}, 100%);
+    &:only-child {
+      width: 100%; // no map yet: the invitation takes the whole place
+    }
+  }
+  a {
+    display: grid;
+    text-decoration: none;
+  }
+  app-board-view {
+    height: $map-card * 0.6;
+    margin-bottom: $space-3;
+    background: $color-black;
+    outline: 5px solid $color-black;
+  }
+  a:hover app-board-view {
+    outline-color: $color-hero;
+  }
+  strong {
+    font: 400 #{$title-sm}/#{1.1} $font-title;
+  }
+}
+.maps .new-map {
+  place-items: center;
+  height: $map-card * 0.6;
+  border: 3px dashed $color-soft;
+  background: none;
+  font: 400 #{$title-sm}/#{1} $font-title;
+  cursor: pointer;
+  &:hover {
+    border-color: $color-text;
+  }
+}
+.foes li {
+  width: $token;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  app-creature-token,
+  .plus {
+    margin-bottom: $space-2;
+  }
+  a {
+    display: block;
+  }
+  button {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 700;
+    line-height: 1.15;
+    cursor: pointer;
+  }
+}
+@media (max-width: $medium) {
+  .texts {
+    grid-template-columns: 1fr;
+  }
+}

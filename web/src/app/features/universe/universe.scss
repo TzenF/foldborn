@@ -1,0 +1,120 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 42%);
+  min-height: 100dvh;
+  background: linear-gradient($color-ground, $color-ground-deep);
+}
+.problem {
+  margin: 0 $gutter;
+}
+main {
+  display: grid;
+  align-content: start;
+  gap: $space-6;
+  max-width: $form + 4rem;
+  padding: $space-6 $space-8 $space-8 $gutter;
+}
+h1 {
+  font-size: clamp(2.5rem, 1.4rem + 3vw, 4.125rem);
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  font-weight: 700;
+}
+.moods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  align-items: start;
+  gap: $space-4;
+  margin-top: $space-3;
+  > * {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: $text-sm;
+    line-height: 1.1;
+    text-align: center;
+    cursor: pointer;
+  }
+  img,
+  .add {
+    display: block;
+    width: 100%;
+    height: 6.125rem;
+    margin-bottom: $space-1;
+    object-fit: cover;
+  }
+  [aria-pressed='true'] {
+    font-weight: 700;
+    img {
+      outline: 4px solid $color-hero;
+      outline-offset: 2px;
+    }
+  }
+  .add {
+    display: grid;
+    place-items: center;
+    border: 3px dashed $color-soft;
+    font-size: $title-md;
+  }
+  .many {
+    border: 0;
+    background:
+      url('/worlds/forest.svg') left / 50% 100% no-repeat,
+      url('/worlds/ice.svg') right / 50% 100% no-repeat;
+  }
+  .off {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+app-moods {
+  grid-column: 1 / -1;
+}
+.link {
+  justify-self: start;
+}
+aside {
+  position: sticky;
+  top: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: $space-4;
+  height: 100dvh;
+  padding: $space-6;
+  background:
+    linear-gradient(transparent 74%, $color-ground-deep 74%),
+    url('/wall.svg') center / auto 20rem,
+    $color-panel;
+  overflow: hidden;
+}
+app-door {
+  width: min(21rem, 38vh);
+}
+.name {
+  min-height: 1em;
+  font: 400 #{$title-md}/#{1.05} $font-title;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (max-width: $medium) {
+  :host {
+    grid-template-columns: 1fr;
+  }
+  main {
+    padding-right: $gutter;
+  }
+  aside {
+    position: static;
+    height: auto;
+    padding-bottom: $space-12;
+  }
+}

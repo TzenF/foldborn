@@ -1,0 +1,36 @@
+@use 'tokens' as *;
+
+dialog[open] {
+  display: grid;
+  gap: $space-4;
+}
+h2 {
+  font-size: $title-md;
+}
+h3 {
+  font-size: $title-sm;
+}
+label {
+  position: relative;
+  justify-self: start;
+}
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+ol {
+  max-height: 32vh;
+  overflow-y: auto;
+}
+ol li {
+  display: flex;
+  justify-content: space-between;
+  gap: $space-4;
+  padding: $space-2 0;
+  border-top: $line solid color-mix(in srgb, $color-soft 30%, transparent);
+  span {
+    flex: none;
+  }
+}

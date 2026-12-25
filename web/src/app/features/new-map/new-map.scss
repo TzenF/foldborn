@@ -1,0 +1,152 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  min-height: 100dvh;
+  padding: $space-6 $gutter $space-12;
+  background: $color-ground-deep;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2 $space-6;
+  margin-bottom: $space-4;
+  h1 {
+    font-size: $title-lg;
+  }
+}
+main {
+  display: grid;
+  grid-template-columns: $door * 1.5 minmax(0, 1fr) $map-card * 0.8;
+  align-items: start;
+  gap: $space-8;
+}
+nav {
+  display: grid;
+  p {
+    padding: 0 $space-3 $space-2;
+    color: $color-soft;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-2;
+    min-height: 2.4rem;
+    padding: 0 $space-3;
+    border: 0;
+    background: none;
+    font: 400 #{$text-lg}/#{1} $font-title;
+    text-align: left;
+    cursor: pointer;
+    &:hover {
+      background: $color-ground;
+    }
+    &[aria-pressed='true'] {
+      background: $color-hero;
+      color: $color-ink;
+      small {
+        color: inherit;
+      }
+    }
+  }
+  small {
+    color: $color-soft;
+    font: 400 #{$text-sm}/#{1} $font-body;
+  }
+  .copy {
+    margin-top: $space-4;
+  }
+}
+form {
+  display: grid;
+  gap: $space-4;
+  > app-board-view {
+    aspect-ratio: 8 / 5; // the shape of most ready-made maps: no black sides
+    max-height: 62dvh;
+    height: auto;
+    outline: 5px solid $color-hero;
+    background: $color-black;
+  }
+}
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 7rem 7rem;
+  gap: $space-4;
+}
+.end {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+  p {
+    max-width: 24rem;
+    color: $color-soft;
+    line-height: 1.25;
+  }
+}
+.error {
+  color: $color-error;
+}
+section {
+  display: grid;
+  gap: $space-6;
+  button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: $space-2;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    &:hover app-board-view {
+      outline: 5px solid $color-hero;
+    }
+  }
+  app-board-view {
+    grid-column: 1 / -1;
+    aspect-ratio: 8 / 5;
+    height: auto;
+  }
+  strong {
+    font: 400 #{$text-lg}/#{1.1} $font-title;
+    overflow-wrap: anywhere;
+  }
+  span {
+    color: $color-soft;
+  }
+}
+@media (max-width: 75rem) {
+  main {
+    grid-template-columns: $door * 1.4 minmax(0, 1fr);
+  }
+  section {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fill, minmax(min(#{$dialog * 0.5}, 100%), 1fr));
+  }
+}
+@media (max-width: 45rem) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: $space-6;
+  }
+  nav {
+    grid-template-columns: 1fr 1fr;
+    p,
+    .copy {
+      grid-column: 1 / -1;
+    }
+  }
+  .fields {
+    grid-template-columns: 1fr 1fr;
+    .field:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+  .end {
+    flex-wrap: wrap;
+  }
+}

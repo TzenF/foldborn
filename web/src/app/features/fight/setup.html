@@ -1,0 +1,118 @@
+<header>
+  <h1>{{ t().fight.whoFirst }}</h1>
+  <a
+    data-testid="back"
+    [routerLink]="['/campaigns', store.campaign.value()!.id, 'maps', store.mapId()]"
+  >
+    {{ t().fight.back }}
+  </a>
+</header>
+@if (!heroes().length && !foes().length) {
+  <p data-testid="nobody">{{ t().fight.nobody }}</p>
+} @else {
+  <section>
+    <h2>{{ t().heroes }}</h2>
+    <p class="soft help">{{ t().fight.heroesRoll }}</p>
+    @for (pawn of heroes(); track pawn.id) {
+      @let hero = store.creatureOf(pawn)!;
+      <label class="line">
+        <app-creature-token [look]="hero" />
+        <span>
+          <strong>{{ store.nameOf(pawn) }}</strong>
+          <span class="soft">{{ hero.player }}</span>
+        </span>
+        <input
+          data-testid="hero-total"
+          [attr.aria-label]="t().fight.totalOf(store.nameOf(pawn))"
+          [limits]="limits"
+          [appNumber]="totals()[pawn.id] ?? null"
+          (appNumberChange)="set(pawn.id, $event)"
+        />
+      </label>
+    }
+    @if (others().length) {
+      <h2 class="others">{{ t().fight.others }}</h2>
+      @for (pawn of others(); track pawn.id) {
+        <div class="line" data-testid="other">
+          <app-creature-token [look]="store.creatureOf(pawn)!" />
+          <span>
+            <strong>{{ store.nameOf(pawn) }}</strong>
+            @if (pawn.id in totals()) {
+              <button type="button" class="link" data-testid="no-turn" (click)="drop(pawn.id)">
+                {{ t().fight.noTurn }}
+              </button>
+            } @else {
+              <span class="soft">{{ t().fight.noTurn }}</span>
+            }
+          </span>
+          @if (pawn.id in totals()) {
+            <input
+              [attr.aria-label]="t().fight.totalOf(store.nameOf(pawn))"
+              [limits]="limits"
+              [appNumber]="totals()[pawn.id] ?? null"
+              (appNumberChange)="set(pawn.id, $event)"
+            />
+          } @else {
+            <button type="button" class="button" data-testid="give-turn" (click)="roll([pawn])">
+              {{ t().fight.giveTurn }}
+            </button>
+          }
+        </div>
+      }
+    }
+  </section>
+  <section>
+    <h2>{{ t().foes }}</h2>
+    <p class="help">
+      <button type="button" class="button" data-testid="roll" (click)="roll(foes())">
+        {{ t().fight.rollAll }}
+      </button>
+    </p>
+    @for (pawn of foes(); track pawn.id) {
+      <label class="line">
+        <app-creature-token [look]="store.creatureOf(pawn)!" />
+        <span>
+          <strong>{{ store.nameOf(pawn) }}</strong>
+          @if (pawn.hidden) {
+            <span class="soft">{{ t().fight.hidden }}</span>
+          }
+        </span>
+        <input
+          data-testid="foe-total"
+          [attr.aria-label]="t().fight.totalOf(store.nameOf(pawn))"
+          [limits]="limits"
+          [appNumber]="totals()[pawn.id] ?? null"
+          (appNumberChange)="set(pawn.id, $event)"
+        />
+      </label>
+    }
+  </section>
+  <section class="order">
+    <h2>{{ t().fight.order }}</h2>
+    <ol data-testid="order">
+      @for (turn of order(); track turn.pawnId) {
+        <li>
+          <span class="rank">{{ $index + 1 }}</span>
+          <app-creature-token [look]="store.creatureOf(turn.pawn)!" />
+          <strong>{{ store.nameOf(turn.pawn) }}</strong>
+          @if (turn.pawn.hidden) {
+            <span class="soft">{{ t().fight.hidden }}</span>
+          }
+          <span class="total">{{ turn.initiative }}</span>
+        </li>
+      }
+    </ol>
+    @if (missing().length) {
+      <p class="missing" data-testid="missing">{{ t().fight.missing(missing().join(', ')) }}</p>
+    }
+    <button
+      type="button"
+      class="button button-main"
+      data-testid="begin"
+      [disabled]="missing().length > 0"
+      (click)="begin()"
+    >
+      {{ t().fight.begin }}
+    </button>
+  </section>
+}

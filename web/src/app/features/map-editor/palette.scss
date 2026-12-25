@@ -1,0 +1,123 @@
+@use 'tokens' as *;
+
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: $space-3;
+  min-height: 0;
+}
+.search {
+  position: relative;
+  svg {
+    position: absolute;
+    top: 0.7rem;
+    left: $space-3;
+    width: 1.5rem;
+    fill: none;
+    stroke: $color-soft;
+    stroke-width: 3;
+    pointer-events: none;
+  }
+  input {
+    width: 100%;
+    height: $control;
+    padding: 0 $space-2 0 $space-12;
+    border: $line solid $color-soft;
+    border-radius: 0;
+    background: $color-black;
+    &::-webkit-search-cancel-button {
+      filter: grayscale(1) brightness(3); // the cross is dark blue otherwise
+    }
+    &:not(:placeholder-shown) {
+      border-color: $color-hero;
+    }
+  }
+}
+.lists {
+  flex: 1;
+  min-height: 0;
+  margin-right: -$space-4; // the scroll bar stays at the edge of the panel
+  padding: 0 $space-4 $space-6 0;
+  overflow-y: auto;
+}
+h2 {
+  margin: $space-3 0 $space-2;
+  font-size: $text-lg;
+  overflow-wrap: anywhere;
+  &:first-child {
+    margin-top: 0;
+  }
+}
+small {
+  float: right;
+  color: $color-soft;
+  font: 400 #{$text-sm}/#{$text-lg} $font-body;
+}
+.button {
+  margin-top: $space-4;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax($tile, 1fr));
+  gap: $space-1;
+  button {
+    display: block;
+    padding: $space-1 0 $space-2;
+    border: 0;
+    background: none;
+    font-size: $text-sm;
+    line-height: 1.05;
+    hyphens: auto;
+    overflow-wrap: break-word;
+    cursor: pointer;
+    &:hover {
+      background: $color-ground;
+    }
+    &[aria-pressed='true'] {
+      background: $color-hero;
+      color: $color-ink;
+      font-weight: 700;
+    }
+  }
+  app-element-icon {
+    width: $token-sm;
+    margin: 0 auto $space-1;
+  }
+}
+mark {
+  border-bottom: 3px solid $color-hero;
+  background: none;
+  color: inherit;
+}
+details {
+  border-top: $line solid $color-ground;
+}
+summary {
+  display: flex;
+  align-items: center;
+  gap: $space-1;
+  min-height: $control;
+  font: 400 #{$text-lg}/#{1} $font-title;
+  list-style: none;
+  cursor: pointer;
+  &::-webkit-details-marker {
+    display: none;
+  }
+  &:hover span {
+    text-decoration: underline;
+  }
+  span {
+    flex: 1;
+  }
+  app-element-icon {
+    width: 1.75rem;
+  }
+}
+@media (max-width: $medium) {
+  :host,
+  .lists {
+    flex: none;
+    overflow: visible;
+  }
+}

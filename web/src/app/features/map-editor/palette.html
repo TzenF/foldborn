@@ -1,0 +1,86 @@
+<div class="search">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="10" cy="10" r="7" />
+    <path d="M15.5 15.5L22 22" />
+  </svg>
+  <input
+    #search
+    type="search"
+    autocomplete="off"
+    data-testid="search"
+    [attr.aria-label]="t().scenery.search"
+    [placeholder]="t().scenery.search"
+    [value]="typed()"
+    (input)="typed.set(search.value)"
+  />
+</div>
+<ng-content />
+<div class="lists">
+  @if (isSearching()) {
+    <h2 aria-live="polite" data-testid="found">
+      {{ found().length ? t().scenery.found(found().length) : t().scenery.none(typed().trim()) }}
+    </h2>
+    @if (found().length) {
+      <div class="tiles">
+        @for (item of found(); track item.element) {
+          <button
+            type="button"
+            [attr.data-testid]="'found-' + item.element"
+            [attr.aria-pressed]="used() === item.element"
+            (click)="taken.emit(item.element)"
+          >
+            <app-element-icon [element]="item.element" />
+            {{ item.before }}<mark>{{ item.match }}</mark
+            >{{ item.after }}
+          </button>
+        }
+      </div>
+    } @else {
+      <p>{{ t().scenery.tryAgain }}</p>
+      <button type="button" class="button" data-testid="show-all" (click)="typed.set('')">
+        {{ t().scenery.showAll }}
+      </button>
+    }
+  } @else {
+    <h2>{{ t().scenery.first[place()] }}</h2>
+    <div class="tiles" data-testid="first">
+      @for (element of first(); track element) {
+        <button
+          type="button"
+          [attr.data-testid]="'tool-' + element"
+          [attr.aria-pressed]="used() === element"
+          (click)="taken.emit(element)"
+        >
+          <app-element-icon [element]="element" />
+          {{ t().scenery.elements[element] }}
+        </button>
+      }
+    </div>
+    <h2>
+      {{ t().scenery.all }} <small>{{ count }}</small>
+    </h2>
+    @for (family of families; track family[0]) {
+      <details [attr.data-testid]="'family-' + family[0]">
+        <summary>
+          <span>{{ t().scenery.families[family[0]] }}</span>
+          @for (element of family[1].slice(0, 3); track element) {
+            <app-element-icon [element]="element" />
+          }
+        </summary>
+        <div class="tiles">
+          @for (element of family[1]; track element) {
+            <button
+              type="button"
+              [attr.data-testid]="'any-' + element"
+              [attr.aria-pressed]="used() === element"
+              (click)="taken.emit(element)"
+            >
+              <app-element-icon [element]="element" />
+              {{ t().scenery.elements[element] }}
+            </button>
+          }
+        </div>
+      </details>
+    }
+  }
+</div>

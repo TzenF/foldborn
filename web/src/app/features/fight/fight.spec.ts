@@ -1,0 +1,370 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import type { Campaign, Creature } from '@rules/campaign';
+import { type MapState, NEW_PAWN } from '@rules/map-state';
+import { EMPTY_SHEET } from '@rules/sheet';
+import { Api } from '../../core/api';
+import { byId, settle, supportDialogs, type } from '../../testing/page';
+import { BRANN, CRYPT, MILL, MIRA, SKELETON } from '../../testing/samples';
+import { FightPage } from './fight';
+
+const LINE = { name: '', bonus: '', damage: '', range: '', note: '', secret: false };
+const HERO: Creature = {
+  ...BRANN,
+  sheet: {
+    ...EMPTY_SHEET,
+    maxHp: 44,
+    hp: 41,
+    speed: '30 ft',
+    notes: 'His brother is a traitor',
+    attacks: [
+      { ...LINE, name: 'War axe', bonus: '+7', damage: '1d12 + 4' },
+      { ...LINE, name: 'Cursed dagger', secret: true },
+    ],
+  },
+};
+const FOE: Creature = { ...SKELETON, sheet: { ...EMPTY_SHEET, maxHp: 13, speed: '30 ft' } };
+const GHOST: Creature = { ...FOE, id: 'ghost', name: 'Ghost', figure: 'archer' };
+const HALL: Campaign = {
+  ...MILL,
+  creatures: [HERO, FOE, GHOST, MIRA],
+  maps: [
+    {
+      ...CRYPT,
+      things: ['##+###', '#....#', '#....#', '######'],
+      pawns: [
+        ...CRYPT.pawns,
+        { ...NEW_PAWN, id: 'p3', creatureId: 'skeleton', number: 2, x: 4, y: 1 },
+        { ...NEW_PAWN, id: 'p4', creatureId: 'ghost', number: 1, x: 4, y: 2, hidden: true },
+        { ...NEW_PAWN, id: 'p5', creatureId: 'mira', number: 1, x: 1, y: 2 },
+      ],
+      marks: [{ id: 'm1', kind: 'trap', x: 2, y: 2, text: 'Spikes: 2d6', shown: false }],
+    },
+  ],
+};
+
+describe('FightPage', () => {
+  const api = {
+    campaign: vi.fn(),
+    saveMap: vi.fn<Api['saveMap']>(),
+    makeBackup: vi.fn(),
+  };
+
+  /** Opens the page of the hall, drawn at 100 pixels per cell. */
+  async function open(campaign = HALL, pawn?: string) {
+    supportDialogs();
+    localStorage.setItem('foldborn-language', 'en');
+    api.campaign.mockResolvedValue(campaign);
+    api.saveMap.mockReset().mockImplementation(async (_, version) => ({ version: version + 1 }));
+    api.makeBackup.mockReset().mockResolvedValue({ name: 'a', at: '2026-12-25T20:00:00Z' });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: Api, useValue: api }],
+    });
+    const fixture = TestBed.createComponent(FightPage);
+    fixture.componentRef.setInput('id', 'mill');
+    fixture.componentRef.setInput('mapId', 'crypt');
+    fixture.componentRef.setInput('pawn', pawn);
+    fixture.detectChanges();
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    /** Clicks an element and lets the page follow. */
+    const click = (id: string, at = 0) => {
+      root.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)[at]!.click();
+      fixture.detectChanges();
+    };
+    /** Writes in a field and lets the page follow. */
+    const write = (id: string, value: string) => {
+      type(byId<HTMLInputElement>(root, id), value);
+      fixture.detectChanges();
+    };
+    /** Sends a pointer event to the middle of a cell. */
+    const point = (kind: string, x: number, y: number, shiftKey = false) => {
+      const board = byId(root, 'board');
+      board.setPointerCapture = () => undefined; // these events come from no real pointer
+      board.getBoundingClientRect = () => new DOMRect(0, 0, 600, 400);
+      const at = { clientX: x * 100 + 50, clientY: y * 100 + 50, shiftKey };
+      board.dispatchEvent(new MouseEvent(kind, at));
+      fixture.detectChanges();
+    };
+    /** Clicks a cell. */
+    const pick = (x: number, y: number, shiftKey = false) => {
+      point('pointerdown', x, y, shiftKey);
+      point('pointerup', x, y, shiftKey);
+    };
+    /** Drags from one cell to another. */
+    const drag = (from: [number, number], to: [number, number]) => {
+      point('pointerdown', ...from);
+      point('pointermove', ...to);
+      point('pointerup', ...to);
+    };
+    /** Presses a key anywhere on the page. */
+    const press = (key: string, how: KeyboardEventInit = {}) => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key, ...how }));
+      fixture.detectChanges();
+    };
+    /** Returns the map last sent to the database, and the sheets sent with it. */
+    const saved = async () => {
+      await settle(fixture);
+      const [, , state, heroes] = api.saveMap.mock.lastCall ?? [];
+      return { state: state as MapState, heroes };
+    };
+    /** Reads something on the page, on one line. */
+    const read = (id: string) => byId(root, id).textContent!.replace(/\s+/g, ' ').trim();
+    /** Tells whether something is on the page. */
+    const has = (id: string) => !!root.querySelector(`[data-testid="${id}"]`);
+    return { fixture, root, click, write, pick, drag, press, saved, read, has };
+  }
+
+  /** Opens the page and begins the fight: Brann, then the skeletons, then the ghost. */
+  async function fight(view: 'players' | 'master' = 'master') {
+    const page = await open();
+    const totals = [20, 15, 10, 5];
+    page.root
+      .querySelectorAll<HTMLInputElement>('app-fight-setup input')
+      .forEach((field, at) => type(field, `${totals[at]}`));
+    page.fixture.detectChanges();
+    page.click('begin');
+    if (view === 'master') page.press('v');
+    return page;
+  }
+
+  describe('before the first turn', () => {
+    it('waits for every total, then follows them', async () => {
+      const { root, read, click, saved, fixture } = await open();
+      const fields = [...root.querySelectorAll<HTMLInputElement>('app-fight-setup input')];
+      expect(fields.map((field) => field.ariaLabel ?? field.getAttribute('aria-label'))).toEqual([
+        'Initiative of Brann',
+        'Initiative of Skeleton 1',
+        'Initiative of Skeleton 2',
+        'Initiative of Ghost 1',
+      ]);
+      type(fields[0]!, '12');
+      fixture.detectChanges();
+      expect(byId<HTMLButtonElement>(root, 'begin').disabled).toBe(true);
+      expect(root.textContent).toContain('Still missing: Skeleton 1');
+      ['15', '9', '14'].forEach((total, at) => type(fields[at + 1]!, total));
+      fixture.detectChanges();
+      click('begin');
+      expect((await saved()).state.fight).toMatchObject({
+        round: 1,
+        active: 'p2',
+        order: [{ pawnId: 'p2' }, { pawnId: 'p4' }, { pawnId: 'p1' }, { pawnId: 'p3' }],
+      });
+      expect(read('playing')).toBe('Skeleton 1');
+    });
+
+    it('rolls the dice of the enemies, never those of the players', async () => {
+      const { root, click } = await open();
+      click('roll');
+      const values = [...root.querySelectorAll<HTMLInputElement>('app-fight-setup input')].map(
+        ({ value }) => value,
+      );
+      expect(values[0]).toBe('');
+      expect(values.slice(1).every((value) => value !== '')).toBe(true);
+    });
+  });
+
+  describe('in front of the players', () => {
+    it('says what the active player has, and no secret', async () => {
+      const { root, read, has } = await fight('players');
+      expect(read('playing')).toBe('Brann');
+      expect(read('hp')).toBe('41');
+      expect(read('cells')).toBe('30 ft');
+      expect(read('carries')).toBe('War axe');
+      const page = root.textContent;
+      for (const secret of ['Ghost', 'Cursed', 'Spikes', 'traitor', '13'])
+        expect(page).not.toContain(secret);
+      expect(has('undo')).toBe(false);
+    });
+
+    it('opens nothing at a click, and only moves the active pawn to a cell in gold', async () => {
+      const { pick, saved, has } = await fight('players');
+      pick(3, 1);
+      expect(has('target-name')).toBe(false);
+      pick(2, 1);
+      expect((await saved()).state.pawns[0]).toMatchObject({ x: 2, y: 1 });
+    });
+
+    it('only shows a dot when a message waits for the game master', async () => {
+      const { root, pick, press, read } = await fight('players');
+      pick(2, 2);
+      expect(root.querySelector('.unread')).not.toBeNull();
+      expect(root.textContent).not.toContain('Spikes');
+      press('v');
+      expect(read('notices')).toContain('Brann stops on a trap. Spikes: 2d6');
+    });
+
+    it('switches with the button and with V, but not while writing', async () => {
+      const { root, click, press, pick, has } = await fight('players');
+      click('view-master');
+      expect(has('active')).toBe(true);
+      press('v');
+      expect(has('active')).toBe(false);
+      press('v');
+      pick(3, 1);
+      byId(root, 'word').dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }));
+      expect(has('word')).toBe(true);
+    });
+  });
+
+  describe('for the game master', () => {
+    it('hurts an enemy, and gives everything back in one undo', async () => {
+      const { pick, write, click, read, saved, press } = await fight();
+      pick(3, 1);
+      expect(read('target-name')).toBe('Skeleton 1');
+      write('points', '9');
+      click('hurt');
+      expect(read('points-left')).toBe('4');
+      expect((await saved()).state.pawns[1]!.hp).toBe(4);
+      press('z', { ctrlKey: true });
+      expect(read('points-left')).toBe('13');
+    });
+
+    it('writes the hit points of a player on their sheet', async () => {
+      const { pick, write, click, saved, read, press } = await fight();
+      pick(1, 1);
+      write('points', '41');
+      click('hurt');
+      expect((await saved()).heroes).toEqual([
+        expect.objectContaining({ id: 'brann', version: 1, hp: 0 }),
+      ]);
+      press('Escape');
+      expect(read('left')).toContain('Brann is down. On their turn, Jo rolls against death');
+      pick(1, 1);
+      byId(document.body, 'failures').querySelector('button')!.click();
+      expect((await saved()).heroes).toEqual([
+        expect.objectContaining({ id: 'brann', version: 2, deathFailures: 1 }),
+      ]);
+    });
+
+    it('hits several enemies at once, some for half', async () => {
+      const { pick, write, click, read, saved } = await fight();
+      pick(3, 1);
+      pick(4, 1, true);
+      expect(read('chosen')).toContain('2');
+      write('total', '9');
+      click('half', 1);
+      click('hurt-all');
+      expect((await saved()).state.pawns.slice(1, 3).map(({ hp }) => hp)).toEqual([4, 9]);
+      click('undo');
+      expect((await saved()).state.pawns.slice(1, 3).map(({ hp }) => hp)).toEqual([null, null]);
+    });
+
+    it('gives a state for some rounds, and says when it is over', async () => {
+      const { pick, click, write, root, saved, read } = await fight();
+      pick(1, 1);
+      click('add-state');
+      byId<HTMLInputElement>(root, 'state-name').value = 'Poisoned';
+      write('state-rounds', '1');
+      click('give-state');
+      expect((await saved()).state.pawns[0]!.states).toEqual([{ name: 'Poisoned', rounds: 1 }]);
+      click('next');
+      expect(read('notices')).toContain('Brann: “Poisoned” is over.');
+      click('read-notices');
+      expect((await saved()).state.pawns[0]!.states).toEqual([]);
+    });
+
+    it('hides a pawn, gives it another word, and takes a defeated one out', async () => {
+      const { pick, click, write, saved } = await fight();
+      pick(3, 1);
+      write('word', 'shaken');
+      click('hide');
+      expect((await saved()).state.pawns[1]).toMatchObject({ word: 'shaken', hidden: true });
+      click('set-out');
+      expect((await saved()).state.pawns[1]!.hp).toBe(0);
+    });
+
+    it('opens a door without spending the turn', async () => {
+      const { root, pick, read, saved } = await fight();
+      pick(2, 0);
+      expect(read('thing')).toBe('Door');
+      root.querySelector<HTMLElement>('app-fight-thing button')!.click();
+      const { state } = await saved();
+      expect(state.things[0]![2]).not.toBe('+');
+      expect(state.fight!.active).toBe('p1');
+    });
+
+    it('lets a pawn go anywhere, and warns when it reaches a trap', async () => {
+      const { drag, read, saved } = await fight();
+      drag([3, 1], [2, 2]);
+      expect((await saved()).state.pawns[1]).toMatchObject({ x: 2, y: 2 });
+      expect(read('notices')).toContain('Skeleton 1 stops on a trap');
+    });
+
+    it('explains why a pawn cannot stop on a hidden one', async () => {
+      const { drag, read } = await fight();
+      drag([1, 1], [4, 2]);
+      expect(read('notices')).toContain('Ghost 1 is hidden on that cell');
+    });
+
+    it('changes the order, and gives a turn to a neutral character', async () => {
+      const { click, saved, root, fixture } = await fight();
+      click('order');
+      click('later', 0);
+      const ids = async () => (await saved()).state.fight!.order.map(({ pawnId }) => pawnId);
+      expect(await ids()).toEqual(['p2', 'p1', 'p3', 'p4']);
+      click('skip', 2);
+      expect(await ids()).toEqual(['p2', 'p1', 'p4']);
+      click('join', 1);
+      expect(await ids()).toContain('p5');
+      const field = root.querySelector<HTMLInputElement>('[aria-label="Initiative of Brann"]')!;
+      type(field, '30');
+      fixture.detectChanges();
+      expect((await ids())[0]).toBe('p1');
+    });
+
+    it('comes back from a sheet to the pawn it was about', async () => {
+      const first = await fight();
+      const { state } = await first.saved();
+      TestBed.resetTestingModule();
+      const map = { ...HALL.maps[0]!, ...state };
+      const { read } = await open({ ...HALL, maps: [map] }, 'p2');
+      expect(read('target-name')).toBe('Skeleton 1');
+    });
+  });
+
+  describe('at the end', () => {
+    it('puts the map back, keeps the hit points of the players, and makes a copy', async () => {
+      const { pick, write, click, saved, read, drag, press } = await fight();
+      pick(1, 1);
+      write('points', '10');
+      click('hurt');
+      drag([3, 1], [2, 1]);
+      press('Escape');
+      click('finish');
+      expect(read('sum')).toContain('1 round');
+      click('restore');
+      click('end');
+      const { state } = await saved();
+      expect(state.fight).toBeNull();
+      expect(state.pawns[1]).toMatchObject({ x: 3, y: 1 });
+      expect(read('hero')).toContain('31');
+      expect(api.makeBackup).toHaveBeenCalledOnce();
+      expect(read('copy')).toContain('Safety copy made');
+    });
+
+    it('says when the copy failed, and tries again', async () => {
+      const { click, saved, read } = await fight();
+      api.makeBackup.mockRejectedValueOnce(new Error('full'));
+      click('finish');
+      click('end');
+      await saved();
+      click('copy-again');
+      await saved();
+      expect(api.makeBackup).toHaveBeenCalledTimes(2);
+      expect(read('copy')).toContain('Safety copy made');
+    });
+
+    it('goes on when the game master changes their mind', async () => {
+      const { click, has } = await fight();
+      click('finish');
+      click('go-on');
+      expect(has('active')).toBe(true);
+    });
+  });
+
+  it('says when the map is not in the campaign', async () => {
+    const { root } = await open({ ...HALL, maps: [] });
+    expect(root.querySelector('app-problem')).not.toBeNull();
+  });
+});

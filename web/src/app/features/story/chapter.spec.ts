@@ -1,0 +1,185 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import type { Chapter } from '@rules/story';
+import { Api } from '../../core/api';
+import { byId, settle, type } from '../../testing/page';
+import { MILL } from '../../testing/samples';
+import { ChapterPage } from './chapter';
+
+describe('ChapterPage', () => {
+  const api = {
+    campaign: vi.fn(),
+    addChapters: vi.fn(),
+    saveChapter: vi.fn<Api['saveChapter']>(),
+    throwAway: vi.fn(),
+  };
+
+  /** Opens a chapter of the mill. */
+  async function open(chapterId = 'below', chapters = MILL.chapters, maps = MILL.maps) {
+    localStorage.setItem('foldborn-language', 'en');
+    vi.resetAllMocks();
+    api.campaign.mockResolvedValue({ ...MILL, chapters, maps });
+    api.saveChapter.mockImplementation(async (_, version) => ({ version: version + 1 }));
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: Api, useValue: api }],
+    });
+    const fixture = TestBed.createComponent(ChapterPage);
+    fixture.componentRef.setInput('id', 'mill');
+    fixture.componentRef.setInput('chapterId', chapterId);
+    fixture.detectChanges();
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    return {
+      fixture,
+      root,
+      /** Finds every element with a mark. */
+      all: <T extends HTMLElement>(id: string) => [
+        ...root.querySelectorAll<T>(`[data-testid="${id}"]`),
+      ],
+      /** Clicks an element and lets the page follow. */
+      click: (id: string) => {
+        byId(root, id).click();
+        fixture.detectChanges();
+      },
+      /** Chooses a value in a list. */
+      choose: async (id: string, value: string) => {
+        const field = byId<HTMLSelectElement>(root, id);
+        field.value = value;
+        field.dispatchEvent(new Event('change'));
+        await settle(fixture);
+      },
+      /** Returns what the database last received. */
+      saved: async (): Promise<Chapter> => {
+        expect(await fixture.componentInstance.canLeave()).toBe(true);
+        return api.saveChapter.mock.lastCall?.[2] as Chapter;
+      },
+    };
+  }
+
+  it('shows the text, the map it happens on, its enemies, and what comes before', async () => {
+    const { root, all } = await open();
+    expect(all<HTMLTextAreaElement>('text').map(({ value }) => value)).toEqual([
+      'The stairs are wet.',
+      'Three skeletons sleep.',
+    ]);
+    const map = byId(root, 'map');
+    expect(map.getAttribute('href')).toBe('/campaigns/mill/maps/crypt?chapter=below');
+    expect(map.textContent).toContain('1 enemy planned');
+    expect(byId(root, 'foe').textContent).toContain('Skeleton');
+    expect(byId(root, 'before').textContent).toContain('They go down');
+  });
+
+  it('keeps the text when its map is in the trash', async () => {
+    const { root, all } = await open('below', MILL.chapters, []);
+    expect(root.querySelector('[data-testid="map"]')).toBeNull();
+    expect(all<HTMLTextAreaElement>('text')[1]!.value).toBe('Three skeletons sleep.');
+  });
+
+  it('saves the title, the text and the summary, and nothing of the other chapters', async () => {
+    const { root, all, saved } = await open();
+    type(byId(root, 'name'), 'The drowned stairs');
+    type(all<HTMLTextAreaElement>('text')[0]!, 'Water everywhere.');
+    type(byId(root, 'summary'), 'Brann kept the key.');
+    expect(await saved()).toMatchObject({
+      id: 'below',
+      name: 'The drowned stairs',
+      summary: 'Brann kept the key.',
+      passages: [{ text: 'Water everywhere.' }, { title: 'The crypt', mapId: 'crypt' }],
+    });
+    expect(new Set(api.saveChapter.mock.calls.map(([id]) => id))).toEqual(new Set(['below']));
+  });
+
+  it('holds two dates, when a session overflows', async () => {
+    const { fixture, root, click, saved } = await open();
+    /** Picks a day in the empty field. */
+    const pick = (day: string) => {
+      const field = byId<HTMLInputElement>(root, 'new-date');
+      field.value = day;
+      field.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    pick('2027-01-08');
+    click('add-date');
+    pick('2027-01-22');
+    expect((await saved()).dates).toEqual(['2027-01-08', '2027-01-22']);
+  });
+
+  it('moves a passage, adds one, and asks before removing what is written', async () => {
+    const { all, click, saved } = await open();
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    click('down');
+    click('add-passage');
+    click('remove-passage');
+    expect(ask).toHaveBeenCalled();
+    ask.mockReturnValue(true);
+    expect((await saved()).passages.map(({ title }) => title)).toEqual(['The crypt', '', '']);
+    all('remove-passage')[0]!.click();
+    expect((await saved()).passages).toHaveLength(2);
+  });
+
+  it('remembers the choice of the players', async () => {
+    const { all, saved } = await open('miller');
+    all('taken')[1]!.click();
+    expect((await saved()).choices.map(({ taken }) => taken)).toEqual([false, true]);
+  });
+
+  it('asks the question of the decision', async () => {
+    const { root, saved } = await open('miller');
+    type(byId(root, 'question'), 'Who do they trust?');
+    expect((await saved()).question).toBe('Who do they trust?');
+  });
+
+  it('leads a choice to a new chapter', async () => {
+    api.addChapters.mockResolvedValue({});
+    const { click, choose, saved } = await open();
+    click('add-choice');
+    await choose('destination', 'new');
+    const [added] = api.addChapters.mock.lastCall![1];
+    expect((await saved()).choices).toEqual([{ text: '', to: added.id, taken: false }]);
+  });
+
+  it('never offers to go back to a chapter that comes before', async () => {
+    const { root, click } = await open();
+    click('add-choice');
+    const names = [...byId(root, 'destination').querySelectorAll('option')].map(
+      ({ value }) => value,
+    );
+    expect(names).toEqual(['', 'village', 'new']);
+  });
+
+  it('puts a chapter that nothing leads to after another one', async () => {
+    const idea = { ...MILL.chapters[1]!, id: 'idea', name: 'An idea' };
+    const { root, choose } = await open('idea', [...MILL.chapters, idea]);
+    await choose('follow', 'below');
+    expect(api.saveChapter.mock.lastCall).toMatchObject([
+      'below',
+      1,
+      { choices: [{ to: 'idea' }] },
+    ]);
+    expect(byId(root, 'before').textContent).toContain('Below the mill');
+  });
+
+  it('keeps the text on the page while the server does not answer, then saves it', async () => {
+    const { fixture, root, saved } = await open();
+    api.saveChapter.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+    type(byId(root, 'summary'), 'Not lost.');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(byId(root, 'status').textContent).toContain('Not saved');
+    });
+    expect(byId<HTMLTextAreaElement>(root, 'summary').value).toBe('Not lost.');
+    await vi.waitFor(async () => expect((await saved()).summary).toBe('Not lost.'), 4000);
+    fixture.detectChanges();
+    expect(byId(root, 'status').textContent).toContain('Saved at');
+  });
+
+  it('goes to the trash after a question', async () => {
+    const { click } = await open();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    click('delete');
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(api.throwAway).toHaveBeenCalledWith('chapters', 'below');
+  });
+});

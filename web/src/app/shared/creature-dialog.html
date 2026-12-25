@@ -1,0 +1,83 @@
+<dialog #dialog aria-labelledby="creature-title" data-testid="creature-dialog">
+  <form #form (submit)="submit($event)">
+    <h2 id="creature-title">{{ titles().add }}</h2>
+    @if (side() === 'other') {
+      <p class="soft">{{ t().fight.otherHelp }}</p>
+    }
+    @if (side() === 'foe') {
+      <label>
+        {{ t().foe.start }}
+        <select data-testid="start" (change)="startFrom($event)">
+          <option value="">{{ t().foe.blank }}</option>
+          <optgroup [label]="t().foe.ready">
+            @for (key of ready(); track key) {
+              <option [value]="'ready:' + key">{{ t().foe.names[key] }}</option>
+            }
+          </optgroup>
+          @if (mine().length) {
+            <optgroup [label]="t().foe.mine">
+              @for (foe of mine(); track foe.id) {
+                <option [value]="'mine:' + foe.id">{{ foe.name }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </label>
+    }
+    <label>
+      {{ titles().name }}
+      <input
+        type="text"
+        name="name"
+        required
+        pattern=".*\S.*"
+        autocomplete="off"
+        [maxLength]="maxName"
+      />
+    </label>
+    <fieldset>
+      <legend>{{ t().figure }}</legend>
+      <div class="figures">
+        @for (figure of figures; track figure) {
+          <label>
+            <input
+              type="radio"
+              name="figure"
+              class="visually-hidden"
+              [value]="figure"
+              [defaultChecked]="$first"
+            />
+            <app-creature-token [look]="{ side: side(), figure, color: 'rust', imageId: null }" />
+            {{ t().figures[figure] }}
+          </label>
+        }
+      </div>
+    </fieldset>
+    @if (side() === 'foe') {
+      <details>
+        <summary>{{ t().foe.source }}</summary>
+        <p lang="en">
+          This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by
+          Wizards of the Coast LLC, available at
+          <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener"
+            >https://www.dndbeyond.com/srd</a
+          >. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International
+          License, available at
+          <a
+            href="https://creativecommons.org/licenses/by/4.0/legalcode"
+            target="_blank"
+            rel="noopener"
+            >https://creativecommons.org/licenses/by/4.0/legalcode</a
+          >. Shortened and translated for Foldborn.
+        </p>
+      </details>
+    }
+    @if (failed()) {
+      <p class="error" role="alert">{{ t().failed }}</p>
+    }
+    <div class="dialog-actions">
+      <button type="button" class="button" (click)="close()">{{ t().cancel }}</button>
+      <button type="submit" class="button button-main" [disabled]="busy()">{{ t().add }}</button>
+    </div>
+  </form>
+</dialog>

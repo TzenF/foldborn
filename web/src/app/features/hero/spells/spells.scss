@@ -1,0 +1,99 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: linear-gradient($color-panel, $color-ground-deep);
+}
+header {
+  padding: $space-4 $gutter $space-6;
+}
+.problem {
+  margin: 0 $gutter;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+  margin-top: $space-2;
+  app-creature-token {
+    flex: none;
+    width: 8rem;
+  }
+}
+h1 {
+  margin-bottom: $space-2;
+  font-size: $title-lg;
+  overflow-wrap: anywhere;
+}
+.strip {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: $space-8;
+  padding: $space-4 $gutter;
+  background: $color-ground;
+  strong {
+    display: block;
+  }
+  app-bonus {
+    --bonus-align: left;
+    font: 400 3.5rem/1.1 $font-title;
+  }
+  select {
+    max-width: 20rem;
+  }
+}
+main {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(23rem, 1fr));
+  gap: $space-12 $space-8;
+  padding: $space-8 $gutter $space-6;
+}
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $space-2;
+}
+h2 {
+  font-size: $title-md;
+}
+.slots {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  color: $color-soft;
+  input {
+    width: 2rem;
+    color: $color-text;
+    font-weight: 700;
+    text-align: center;
+  }
+}
+.spell {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) 2rem;
+  gap: 0 $space-3;
+  padding: $space-3 0 $space-4;
+  border-top: $line solid color-mix(in srgb, $color-soft 30%, transparent);
+  .name,
+  .effect {
+    font-weight: 700;
+  }
+  .effect {
+    color: $color-hero;
+  }
+  textarea {
+    grid-column: 1 / 3;
+  }
+  .secret {
+    justify-self: start;
+  }
+  .remove {
+    font-size: $text-lg;
+    text-decoration: none;
+  }
+}
+.all {
+  margin: 0 $gutter $space-8;
+}

@@ -1,0 +1,6 @@
+package-lock.json
+**/dist
+**/.angular
+web/public
+backups
+drafts

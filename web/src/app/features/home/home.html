@@ -1,0 +1,51 @@
+<div class="hero">
+  <header>
+    <span class="brand">Foldborn</span>
+    <app-language-switch />
+  </header>
+  <main>
+    <div class="pitch">
+      <h1>{{ t().tagline }}</h1>
+      <p>{{ t().pitch }}</p>
+      <a class="button button-main" routerLink="/new" data-testid="new-campaign">
+        {{ t().newCampaign }}
+      </a>
+    </div>
+    <img src="/die.svg" alt="" width="800" height="800" />
+  </main>
+</div>
+
+@if (campaigns.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+}
+@if (campaigns.value(); as list) {
+  @if (list.length || thrown()) {
+    <section aria-labelledby="campaigns-title">
+      <div class="title">
+        <h2 id="campaigns-title">{{ t().yourCampaigns }}</h2>
+        @if (thrown(); as count) {
+          <a routerLink="/trash" data-testid="trash">{{ t().trashLink(count) }}</a>
+        }
+      </div>
+      <ul>
+        @for (campaign of list; track campaign.id) {
+          <li>
+            <a [routerLink]="address(campaign)" data-testid="campaign">
+              <app-door [campaign]="campaign" />
+              <strong>{{ campaign.name }}</strong>
+              <span>{{ firstSentence(campaign.universe) || t().mapCount(campaign.mapCount) }}</span>
+            </a>
+          </li>
+        }
+        <li>
+          <a routerLink="/new">
+            <svg viewBox="0 0 240 390" aria-hidden="true">
+              <path d="M34 360V34H206V360M120 160V230M85 195H155" />
+            </svg>
+            <strong>{{ t().newCampaign }}</strong>
+          </a>
+        </li>
+      </ul>
+    </section>
+  }
+}

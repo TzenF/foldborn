@@ -1,0 +1,58 @@
+<dialog #dialog aria-labelledby="import-title" data-testid="import-dialog">
+  <h2 id="import-title">{{ t().tale.importTitle }}</h2>
+  <p>{{ t().tale.importHelp }}</p>
+  <label class="button">
+    {{ t().chooseFile }}
+    <input
+      type="file"
+      class="visually-hidden"
+      accept=".docx,.txt,.md"
+      data-testid="document"
+      [disabled]="busy()"
+      (change)="choose($event)"
+    />
+  </label>
+  @if (problem(); as problem) {
+    <p class="error" role="alert">{{ t().tale.problems[problem] }}</p>
+  }
+  @if (found(); as found) {
+    <h3 aria-live="polite">{{ t().tale.found(found.chapters.length) }}</h3>
+    <ol data-testid="found">
+      @for (chapter of found.chapters; track chapter.id) {
+        <li>
+          <strong>{{ chapter.name }}</strong>
+          <span class="soft">
+            {{ pagesOf(chapter) ? t().tale.pages(pagesOf(chapter)) : t().tale.unwritten }}
+          </span>
+        </li>
+      }
+    </ol>
+    @if (found.lost.length) {
+      <h3>{{ t().tale.lostTitle }}</h3>
+      <ul data-testid="lost">
+        @for (item of found.lost; track item.what) {
+          <li>{{ t().tale.lost[item.what](item.count) }}</li>
+        }
+      </ul>
+    } @else {
+      <p data-testid="lost">{{ t().tale.nothingLost }}</p>
+    }
+  }
+  @if (failed()) {
+    <p class="error" role="alert">{{ t().failed }}</p>
+  }
+  <div class="dialog-actions">
+    <button type="button" class="button" (click)="close()">{{ t().cancel }}</button>
+    @if (found(); as found) {
+      <button
+        type="button"
+        class="button button-main"
+        data-testid="keep"
+        [disabled]="busy()"
+        (click)="keep()"
+      >
+        {{ t().tale.importNow(found.chapters.length) }}
+      </button>
+    }
+  </div>
+</dialog>

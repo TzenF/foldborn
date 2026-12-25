@@ -1,0 +1,179 @@
+@if (store.campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (store.hero(); as foe) {
+  @let sheet = store.sheet();
+  <header class="banner">
+    <img [src]="pictureOf(store.campaign.value()!)" alt="" />
+    <nav class="trail">
+      @if (map(); as mapId) {
+        <a
+          data-testid="back"
+          [routerLink]="
+            fight()
+              ? ['/campaigns', id(), 'maps', mapId, 'fight']
+              : ['/campaigns', id(), 'maps', mapId]
+          "
+          [queryParams]="{ pawn: pawn(), chapter: chapter() }"
+        >
+          {{ fight() ? t().fight.resume : t().backToMap }}
+        </a>
+      } @else if (chapter()) {
+        <a data-testid="back" [routerLink]="['/campaigns', id(), 'chapters', chapter()]">
+          {{ t().backToChapter }}
+        </a>
+      } @else {
+        <a data-testid="back" [routerLink]="['/campaigns', id()]">
+          {{ store.campaign.value()!.name }}
+        </a>
+      }
+      <button type="button" class="link" data-testid="copy" (click)="copy()">
+        {{ isFoe() ? t().foe.copy : t().fight.copyOther }}
+      </button>
+      <button type="button" class="link" data-testid="delete" (click)="remove()">
+        {{ isFoe() ? t().foe.remove : t().fight.removeOther }}
+      </button>
+      <app-save-status [saves]="[store.save()!]" (reload)="load()" />
+    </nav>
+    <div class="who">
+      <a
+        routerLink="icon"
+        queryParamsHandling="preserve"
+        data-testid="icon"
+        [attr.aria-label]="t().changeIcon"
+        [title]="t().changeIcon"
+      >
+        <app-creature-token [look]="foe" />
+      </a>
+      <div>
+        <h1>
+          <input
+            type="text"
+            class="quiet"
+            data-testid="name"
+            [attr.aria-label]="isFoe() ? t().foeName : t().fight.otherName"
+            [max]="maxName"
+            [appText]="foe.name"
+            (appTextChange)="store.change({ name: $event })"
+          />
+        </h1>
+        <div class="kind">
+          <input
+            type="text"
+            class="quiet"
+            data-testid="species"
+            [attr.aria-label]="t().foe.kind"
+            [placeholder]="t().foe.kind"
+            [appText]="sheet.species"
+            (appTextChange)="store.set({ species: $event })"
+          />
+          <input
+            type="text"
+            class="quiet"
+            data-testid="size"
+            [attr.aria-label]="t().sheet.words.size"
+            [placeholder]="t().sheet.words.size"
+            [appText]="sheet.size"
+            (appTextChange)="store.set({ size: $event })"
+          />
+        </div>
+        <p class="soft" data-testid="places">{{ places() }}</p>
+      </div>
+    </div>
+  </header>
+  <section class="fight">
+    <div>
+      <label>
+        <strong>{{ t().sheet.hp }}</strong>
+        <input
+          class="quiet number"
+          data-testid="hp"
+          [limits]="limits.maxHp"
+          [appNumber]="sheet.maxHp"
+          (appNumberChange)="setHp($event)"
+        />
+      </label>
+      <input
+        type="text"
+        class="quiet"
+        data-testid="hit-dice"
+        [attr.aria-label]="t().sheet.words.hitDice"
+        [placeholder]="t().sheet.words.hitDice"
+        [appText]="sheet.hitDice"
+        (appTextChange)="store.set({ hitDice: $event })"
+      />
+    </div>
+    <div>
+      <label>
+        <strong>{{ t().sheet.armor }}</strong>
+        <input
+          class="quiet number"
+          data-testid="armor"
+          [limits]="limits.armor"
+          [appNumber]="sheet.armor"
+          (appNumberChange)="store.set({ armor: $event })"
+        />
+      </label>
+      <input
+        type="text"
+        class="quiet"
+        [attr.aria-label]="t().sheet.words.armorNote"
+        [placeholder]="t().sheet.words.armorNote"
+        [appText]="sheet.armorNote"
+        (appTextChange)="store.set({ armorNote: $event })"
+      />
+    </div>
+    <div>
+      <strong>{{ t().sheet.initiative }}</strong>
+      <app-bonus class="number" bonus="initiative" [label]="t().sheet.initiative" />
+      <app-corrected bonus="initiative" />
+    </div>
+    <label>
+      <strong>{{ t().sheet.words.speed }}</strong>
+      <textarea
+        class="quiet"
+        rows="1"
+        data-testid="speed"
+        [max]="maxWords"
+        [appText]="sheet.speed"
+        (appTextChange)="store.set({ speed: $event })"
+      ></textarea>
+    </label>
+    <label>
+      <strong>{{ t().sheet.words.resistances }}</strong>
+      <textarea
+        class="quiet"
+        rows="1"
+        data-testid="resistances"
+        [max]="maxWords"
+        [appText]="sheet.resistances"
+        (appTextChange)="store.set({ resistances: $event })"
+      ></textarea>
+    </label>
+  </section>
+  <app-abilities short />
+  <main>
+    <app-attacks />
+    <section>
+      <h2 id="abilities-title">{{ t().foe.abilities }}</h2>
+      <textarea
+        class="quiet"
+        rows="3"
+        data-testid="features"
+        aria-labelledby="abilities-title"
+        [appText]="sheet.features"
+        (appTextChange)="store.set({ features: $event })"
+      ></textarea>
+    </section>
+    <section class="secret">
+      <h2 id="secret-title">{{ t().foe.secret }}</h2>
+      <textarea
+        class="quiet"
+        rows="3"
+        data-testid="notes"
+        aria-labelledby="secret-title"
+        [appText]="sheet.notes"
+        (appTextChange)="store.set({ notes: $event })"
+      ></textarea>
+    </section>
+  </main>
+}

@@ -1,0 +1,100 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: $space-6 $space-3;
+  padding: $space-8 $gutter $space-4;
+}
+.ability {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  text-align: center;
+}
+h3 {
+  margin-bottom: $space-2;
+  font: 700 #{$text-md}/#{1.1} $font-body;
+}
+.die {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: $space-2;
+  width: min(100%, 12rem);
+  aspect-ratio: 200 / 216;
+  svg {
+    position: absolute;
+    inset: 0;
+  }
+  .face {
+    fill: color-mix(in srgb, $color-ground 82%, white);
+    stroke: $color-hero;
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+  .edges {
+    fill: none;
+    stroke: white;
+    stroke-opacity: 0.14;
+    stroke-width: 2.5;
+  }
+  app-bonus {
+    position: relative;
+    width: 1.8em;
+    font: 400 clamp(2.25rem, 5vw, 4.25rem) / 1.05 $font-title;
+  }
+}
+.score {
+  position: relative;
+  width: 3.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: $line solid $color-soft;
+  background: $color-black;
+  font-size: $text-lg;
+  font-weight: 700;
+  text-align: center;
+}
+.save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin-top: $space-1;
+  button {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    min-height: $control;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  app-bonus {
+    font-weight: 700;
+  }
+}
+:host(.short) {
+  padding: $space-3 $gutter $space-2;
+  .die {
+    width: min(100%, 7.25rem);
+    gap: 0;
+  }
+  .die app-bonus {
+    font-size: clamp(2rem, 3vw, 2.875rem);
+  }
+  .score {
+    height: 1.75rem;
+  }
+  h3 {
+    margin-bottom: $space-1;
+  }
+}
+@media (max-width: $medium) {
+  :host {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

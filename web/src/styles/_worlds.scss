@@ -1,0 +1,64 @@
+// The colours of the composed landscapes: a place tinted by a light. The build stops if a text would be hard to read.
+@use 'sass:color';
+@use 'sass:map';
+@use 'sass:math';
+
+$places: (
+  'plain': #24451f,
+  'forest': #1d4422,
+  'mountain': #2b3a5c,
+  'desert': #663f12,
+  'sea': #10405c,
+  'jungle': #2c4414,
+  'ice': #1f4a70,
+  'swamp': #38431b,
+  'cave': #4a2a1c,
+  'space': #2a1a5a,
+);
+$lights: (
+  'day': #0f4a5c,
+  'dusk': #5c1c36,
+  'night': #101c4c,
+  'storm': #262d3a,
+);
+$text: #fff1dc;
+
+/// Measures how bright a colour is, as the accessibility rules do.
+@function luminance($color) {
+  $sum: 0;
+  @each $channel, $weight in ('red': 0.2126, 'green': 0.7152, 'blue': 0.0722) {
+    $value: math.div(color.channel($color, $channel, $space: rgb), 255);
+    $value: if(
+      $value <= 0.03928,
+      math.div($value, 12.92),
+      math.pow(math.div($value + 0.055, 1.055), 2.4)
+    );
+    $sum: $sum + $weight * $value;
+  }
+  @return $sum;
+}
+
+/// Measures the contrast between a light colour and a dark one.
+@function contrast($light, $dark) {
+  @return math.div(luminance($light) + 0.05, luminance($dark) + 0.05);
+}
+
+/// Writes the colours of every composed landscape.
+@mixin palettes {
+  @each $place, $own in $places {
+    @each $light, $tint in $lights {
+      $ground: color.mix($tint, $own, 40%);
+      $soft: color.mix(#fff3e0, color.scale($ground, $lightness: 45%, $space: hsl), 62%);
+      @if contrast($text, $ground) < 7 or contrast($soft, $ground) < 5 {
+        @error 'Hard to read: #{$place}, #{$light}: #{contrast($text, $ground)}, #{contrast($soft, $ground)}';
+      }
+      // A name reads place-building-light: what is built there changes no colour.
+      [data-world^='#{$place}-'][data-world$='-#{$light}'] {
+        --ground: #{$ground};
+        --ground-deep: #{color.mix(#000, $ground, 66%)};
+        --panel: #{color.mix(#000, $ground, 38%)};
+        --soft: #{$soft};
+      }
+    }
+  }
+}

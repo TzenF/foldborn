@@ -1,0 +1,67 @@
+// Design tokens: the only place where raw values live.
+
+// Colours. The ground changes with the world of the campaign (styles.scss); the rest never does.
+$color-ground: var(--ground);
+$color-ground-deep: var(--ground-deep);
+$color-panel: var(--panel);
+$color-soft: var(--soft); // secondary text on the ground
+$color-text: #fff1dc;
+$color-ink: #1d1020; // text on gold
+$color-black: #07070c;
+$color-hero: #ffc24a; // gold: the players, and what the reader can do
+$color-foe: #d23b2a; // red: the enemies
+$color-neutral: #acd3de; // pale blue: neither a player nor an enemy
+$color-error: #ffb3a3;
+$color-notes: #1c0b10; // the notes only the game master reads
+$color-reader: #2a2e33; // around the PDF
+
+// The hall of the campaigns, outside any world.
+$hall-light: #7a3b9c;
+$hall: #3a1b5e;
+$hall-deep: #150a28;
+$hall-wall: #1c1626;
+$hall-panel: #2a2038;
+$hall-floor: #110d18;
+$hall-soft: #cfc3dc;
+
+$font-title: 'Germania One', 'Trebuchet MS', sans-serif;
+$font-body: 'Alegreya Sans', 'Trebuchet MS', sans-serif;
+
+$text-sm: 1.0625rem; // 17px
+$text-md: 1.1875rem; // 19px
+$text-lg: 1.4375rem; // 23px
+$title-sm: 1.6875rem; // 27px
+$title-md: 2.25rem; // 36px
+$title-lg: clamp(2.75rem, 1.6rem + 4.2vw, 5.5rem); // 44 to 88px
+
+// The screen turned towards the players is read from two metres.
+$far-text: clamp(1.4375rem, 1.85vw, 2.25rem); // 27px on a laptop
+$far-title: clamp(3rem, 4.9vw, 5.75rem); // 70px
+$far-number: clamp(3rem, 5.4vw, 6rem); // 78px
+
+$space-1: 0.25rem;
+$space-2: 0.5rem;
+$space-3: 0.75rem;
+$space-4: 1rem;
+$space-6: 1.5rem;
+$space-8: 2rem;
+$space-12: 3rem;
+$gutter: clamp(1.25rem, 4.4vw, 4rem);
+
+$control: 2.875rem; // 46px: comfortable under a finger
+$control-lg: 3.625rem; // 58px
+$line: 2px;
+$panel-width: 21.5rem; // 344px: three elements side by side
+$context: 5.25rem; // 84px: a name and a button, or three lines of help
+$tile: 5.75rem; // 92px: an element and its name
+$token: 5.75rem; // 92px
+$token-sm: 3.25rem; // 52px
+$token-lg: 11.5rem; // 184px
+$door: 11rem; // 176px
+$form: 44rem; // 704px
+$map-card: 24rem; // 384px
+$chapter: 16.875rem; // 270px: a chapter in the tree
+$writing: 28rem; // 448px: a decision, beside the tree
+$dialog: 33rem; // 528px
+$fight-panel: clamp(20.5rem, 23.4vw, 32rem); // 337px on a laptop: the map keeps the rest
+$medium: 60rem; // 960px: under this, the panel goes below the board

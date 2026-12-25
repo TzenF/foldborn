@@ -1,0 +1,55 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+}
+h2 {
+  margin-bottom: $space-3;
+  font-size: $title-md;
+}
+.line {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 4.75rem auto auto 2rem;
+  align-items: center;
+  gap: 0 $space-2;
+  > :first-child {
+    text-align: center;
+  }
+}
+.weight {
+  display: flex;
+  align-items: center;
+  gap: $space-1;
+  input {
+    text-align: right;
+  }
+}
+.magic {
+  color: $color-hero;
+}
+.remove {
+  font-size: $text-lg;
+}
+.button {
+  margin-top: $space-3;
+}
+.coins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3 $space-4;
+  margin-top: $space-4;
+  > * {
+    width: 5.25rem;
+    color: $color-soft;
+  }
+  p {
+    width: auto;
+  }
+  input,
+  strong {
+    display: block;
+    padding: 0;
+    color: $color-text;
+    font: 400 #{$title-md}/#{1.2} $font-title;
+  }
+}

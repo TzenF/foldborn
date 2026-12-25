@@ -1,0 +1,112 @@
+<form (submit)="$event.preventDefault(); saved.emit()">
+  <h2>{{ t().tale.decision }}</h2>
+  <p class="soft">{{ t().tale.after(chapter()!.name, '') }}</p>
+  <label class="field">
+    {{ t().tale.question }}
+    <input
+      type="text"
+      data-testid="question"
+      [placeholder]="t().tale.ask"
+      [appText]="draft().question"
+      (appTextChange)="ask($event)"
+    />
+  </label>
+  @if (draft().choices.length) {
+    <h3>{{ t().tale.answers }}</h3>
+  }
+  @for (choice of draft().choices; track $index) {
+    <fieldset class="field" data-testid="answer" [class.taken]="choice.taken">
+      <legend class="visually-hidden">{{ t().tale.answer($index + 1) }}</legend>
+      <div class="line">
+        <input
+          type="text"
+          data-testid="answer-text"
+          [attr.aria-label]="t().tale.choice"
+          [placeholder]="t().tale.answer($index + 1)"
+          [appText]="choice.text"
+          (appTextChange)="say($index, $event)"
+        />
+        <button
+          type="button"
+          class="remove"
+          data-testid="remove-answer"
+          [attr.aria-label]="t().tale.removeChoice"
+          [title]="t().tale.removeChoice"
+          (click)="remove($index)"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16" /></svg>
+        </button>
+      </div>
+      <div class="line">
+        <span aria-hidden="true">{{ t().tale.leadsTo }}</span>
+        @if (freshOf(choice.to); as fresh) {
+          <input
+            type="text"
+            data-testid="answer-name"
+            [attr.aria-label]="t().tale.name"
+            [placeholder]="fresh.given"
+            [max]="60"
+            [appText]="fresh.name"
+            (appTextChange)="name(fresh.id, $event)"
+          />
+        } @else {
+          <select
+            data-testid="answer-to"
+            [attr.aria-label]="t().tale.destination"
+            (change)="lead($index, $any($event.target).value)"
+          >
+            <option value="" [selected]="!choice.to">{{ t().tale.pick }}</option>
+            @for (other of followers(); track other.id) {
+              <option [value]="other.id" [selected]="other.id === choice.to">
+                {{ other.name }}
+              </option>
+            }
+            <option [value]="NEW">{{ t().tale.newChapter }}</option>
+          </select>
+        }
+      </div>
+      @if (freshOf(choice.to) && canJoin()) {
+        <button type="button" class="link" data-testid="join" (click)="lead($index, '')">
+          {{ t().tale.join }}
+        </button>
+      }
+    </fieldset>
+  }
+  <button
+    type="button"
+    class="button"
+    data-testid="add-answer"
+    [disabled]="draft().choices.length >= MAX_CHOICES"
+    (click)="add()"
+  >
+    {{ t().tale.addChoice }}
+  </button>
+  @if (!chapter()!.choices.length && !exists() && !isWritten(draft())) {
+    <div class="instead">
+      <button type="button" class="link" data-testid="follow" (click)="followed.emit()">
+        {{ t().tale.follow }}
+      </button>
+      <button type="button" class="link" data-testid="end" (click)="ended.emit()">
+        {{ t().tale.endHere }}
+      </button>
+    </div>
+  }
+  <footer>
+    @if (failed(); as problem) {
+      <p class="error" role="alert">
+        {{ problem === 'outdated' ? t().tale.outdated : t().failed }}
+      </p>
+    }
+    <button type="submit" class="button button-main" data-testid="save" [disabled]="busy()">
+      {{ t().tale.done }}
+    </button>
+    <button type="button" class="link" data-testid="cancel" (click)="cancelled.emit()">
+      {{ t().cancel }}
+    </button>
+    @if (exists()) {
+      <button type="button" class="link" data-testid="remove-decision" (click)="removed.emit()">
+        {{ t().tale.removeDecision }}
+      </button>
+    }
+  </footer>
+</form>

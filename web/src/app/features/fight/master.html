@@ -1,0 +1,186 @@
+@let pawn = store.active();
+@let who = creature();
+<div class="content">
+  @if (store.notices().length) {
+    <div class="notices" role="alert" data-testid="notices">
+      @for (notice of store.notices(); track $index) {
+        <p>{{ notice }}</p>
+      }
+      <button
+        type="button"
+        class="button"
+        data-testid="read-notices"
+        (click)="store.notices.set([])"
+      >
+        {{ t().fight.understood }}
+      </button>
+    </div>
+  }
+  @if (pawn && who) {
+    @if (isBusy()) {
+      <div class="now" [class]="who.side" data-testid="now">
+        <app-creature-token [look]="who" />
+        <p>
+          <strong>{{ store.nameOf(pawn) }}</strong>&ngsp;<span class="soft">{{
+            t().fight.playing
+          }}</span>
+        </p>
+        <button
+          type="button"
+          class="link"
+          data-testid="close"
+          [attr.aria-label]="t().fight.close"
+          [title]="t().fight.close"
+          (click)="store.clear()"
+        >
+          ×
+        </button>
+      </div>
+      @if (store.panel() === 'order') {
+        <app-fight-order />
+      } @else if (store.panel() === 'tale') {
+        <app-map-tale [campaignId]="campaignId()" [mapId]="store.mapId()" [chapters]="tales()" />
+      } @else if (store.several()) {
+        <app-fight-group />
+      } @else if (store.chosen()[0]; as target) {
+        <app-fight-target [pawn]="target" />
+      } @else if (store.mark(); as mark) {
+        <app-mark-form
+          [mark]="mark"
+          (changed)="store.setMark($event)"
+          (removed)="dropMark(mark.id)"
+          (closed)="store.clear()"
+        />
+      } @else if (store.thing(); as thing) {
+        <app-fight-thing [thing]="thing" [cell]="store.cell()!" />
+      }
+    } @else {
+      <div class="title">
+        <h2 data-testid="active">{{ store.nameOf(pawn) }}</h2>
+        <a
+          data-testid="sheet"
+          [routerLink]="[
+            '/campaigns',
+            campaignId(),
+            who.side === 'hero' ? 'heroes' : 'foes',
+            who.id,
+          ]"
+          [queryParams]="{ map: store.mapId(), pawn: pawn.id, fight: 1 }"
+        >
+          {{ t().fight.sheet }}
+        </a>
+      </div>
+      <p class="soft" data-testid="left">
+        @if (who.side === 'hero' && health()?.hp === 0) {
+          {{ t().fight.isDown(who.name, who.player) }}
+        } @else {
+          {{
+            left() === null
+              ? t().fight.unknownSpeed
+              : t().fight.left(t().fight.length(left()!), left()!)
+          }}
+        }
+      </p>
+      <dl>
+        <div class="cells">
+          <dt>{{ t().fight.cells }}</dt>
+          <dd>
+            <app-stepper
+              [attr.aria-label]="t().fight.cells"
+              [value]="all() ?? 0"
+              [max]="maxCells"
+              (changed)="setCells($event)"
+            />
+          </dd>
+        </div>
+        @if (health(); as health) {
+          @if (health.hp !== null) {
+            <div>
+              <dt>{{ t().sheet.hp }}</dt>
+              <dd>
+                {{ health.hp }} {{ health.maxHp === null ? '' : t().fight.outOf(health.maxHp) }}
+              </dd>
+            </div>
+          }
+        }
+        @if (who.sheet.armor !== null) {
+          <div>
+            <dt>{{ t().fight.armor }}</dt>
+            <dd>{{ who.sheet.armor }}</dd>
+          </div>
+        }
+        @for (attack of who.sheet.attacks; track $index) {
+          <div>
+            <dt>{{ attack.name }}</dt>
+            <dd>
+              {{ attack.bonus }}{{ attack.bonus && attack.damage ? ', ' : '' }}{{ attack.damage }}
+            </dd>
+          </div>
+        }
+      </dl>
+      <p class="help">
+        <strong>{{ t().fight.click }}</strong>&ngsp;<span class="soft">{{
+          t().fight.clickHelp
+        }}</span>
+      </p>
+      <ul>
+        <li>
+          <button type="button" class="link" data-testid="order" (click)="open('order')">
+            {{ t().fight.changeOrder }}
+          </button>
+        </li>
+        <li>
+          <a
+            data-testid="edit-map"
+            [routerLink]="['/campaigns', campaignId(), 'maps', store.mapId()]"
+          >
+            {{ t().fight.editMap }}
+          </a>
+        </li>
+        <li>
+          <button type="button" class="link" data-testid="whole" (click)="toggleWhole()">
+            {{ store.scene().fight?.whole ? t().fight.closeUp : t().fight.wholeMap }}
+          </button>
+        </li>
+        <li>
+          <a data-testid="table" target="_blank" [routerLink]="['/table', store.mapId()]">
+            {{ t().fight.openTable }}
+          </a>
+        </li>
+        <li>
+          <button type="button" class="link" data-testid="finish" (click)="finish.emit()">
+            {{ t().fight.finish }}
+          </button>
+        </li>
+      </ul>
+    }
+  }
+</div>
+<footer>
+  <app-save-status [saves]="[store.save]" (reload)="reload.emit()" />
+  <div>
+    <button
+      type="button"
+      class="button"
+      data-testid="undo"
+      [disabled]="!store.canUndo()"
+      (click)="store.undo()"
+    >
+      {{ t().undo }}
+    </button>
+    @if (tales().length) {
+      <button
+        type="button"
+        class="button"
+        data-testid="read"
+        [attr.aria-expanded]="store.panel() === 'tale'"
+        (click)="open('tale')"
+      >
+        {{ store.panel() === 'tale' ? t().closeStory : t().readStory }}
+      </button>
+    }
+  </div>
+  <button type="button" class="button button-main" data-testid="next" (click)="store.next()">
+    {{ t().fight.next }}
+  </button>
+</footer>

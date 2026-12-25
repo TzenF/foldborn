@@ -1,0 +1,211 @@
+import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
+import type pg from 'pg';
+import { isBoard } from '../../rules/src/board.ts';
+import {
+  type CampaignContent,
+  type CreatureContent,
+  type HeroSave,
+  MAX_BYTES,
+  type NewCreature,
+  type NewMap,
+  type TrashKind,
+} from '../../rules/src/campaign.ts';
+import { sceneOf } from '../../rules/src/fight.ts';
+import { type MapState, isMapState } from '../../rules/src/map-state.ts';
+import { playersView } from '../../rules/src/players-view.ts';
+import { type ChapterContent, MAX_IMPORT_BYTES, type NewChapter } from '../../rules/src/story.ts';
+import { lastBackup, makeBackup } from './adapters/backups.ts';
+import {
+  addCampaign,
+  findCampaign,
+  findWorld,
+  listCampaigns,
+  saveCampaign,
+} from './adapters/campaigns.ts';
+import { addChapters, saveChapter } from './adapters/chapters.ts';
+import { addCreature, listCreatures, saveCreature } from './adapters/creatures.ts';
+import { addFile, findFile, typeOf } from './adapters/files.ts';
+import { addMap, findMap, renameMap, saveMap } from './adapters/maps.ts';
+import { listTrash, move } from './adapters/trash.ts';
+import { BY_ID, BY_KIND, CHANGED, FILE_NAME, NEW } from './schemas.ts';
+
+type ById = { Params: { id: string } };
+type ByKind = { Params: { id: string; kind: TrashKind } };
+type Versioned = { version: number };
+
+/** PostgreSQL's code for a reference to something that does not exist, or belongs to another campaign. */
+const UNKNOWN_REFERENCE = '23503';
+
+/** Answers what was found or done, or 404 when there is nothing. */
+function found<T>(reply: FastifyReply, result: T | undefined, code = 200): FastifyReply {
+  return result === undefined
+    ? reply.code(404).send({ message: 'Unknown, or in the trash' })
+    : reply.code(code).send(result);
+}
+
+/** Answers a save: its new version, or why it was refused. */
+function saved(reply: FastifyReply, result: Versioned | string): FastifyReply {
+  if (result === 'missing') return found(reply, undefined);
+  if (result === 'outdated') return reply.code(409).send({ message: 'Changed in another window' });
+  if (typeof result === 'string') return reply.code(400).send({ message: result });
+  return reply.send(result);
+}
+
+/** Removes the spaces around a name. */
+function trimmed<T extends { readonly name: string }>(content: T): T {
+  return { ...content, name: content.name.trim() };
+}
+
+/** Builds the API. It only checks and translates: the rules and the SQL live elsewhere. */
+export function buildApp(pool: pg.Pool): FastifyInstance {
+  // Strict: "12" is not 12, and an unknown property is an error instead of being dropped in silence.
+  const customOptions = { coerceTypes: false, removeAdditional: false, allowUnionTypes: true };
+  const app = Fastify({ ajv: { customOptions } });
+
+  app.setErrorHandler((error: Error & { code?: string; statusCode?: number }, _, reply) => {
+    if (error.code === UNKNOWN_REFERENCE) {
+      return reply.code(400).send({ message: 'This file is not from this campaign' });
+    }
+    const code = error.statusCode ?? 500;
+    if (code >= 500) console.error(error);
+    return reply.code(code).send({ message: code >= 500 ? 'Unexpected error' : error.message });
+  });
+
+  app.get('/api/health', async () => ({ status: 'ok' }));
+
+  app.get('/api/campaigns', () => listCampaigns(pool));
+  app.post<{ Body: CampaignContent }>(
+    '/api/campaigns',
+    { schema: { body: NEW.campaign } },
+    async (request, reply) => reply.code(201).send(await addCampaign(pool, trimmed(request.body))),
+  );
+  app.get<ById>('/api/campaigns/:id', { schema: { params: BY_ID } }, async (request, reply) =>
+    found(reply, await findCampaign(pool, request.params.id)),
+  );
+  app.put<ById & { Body: CampaignContent & Versioned }>(
+    '/api/campaigns/:id',
+    { schema: { params: BY_ID, body: CHANGED.campaign } },
+    async (request, reply) => {
+      const { version, ...content } = trimmed(request.body);
+      return saved(reply, await saveCampaign(pool, request.params.id, version, content));
+    },
+  );
+
+  app.post<ById & { Body: NewMap }>(
+    '/api/campaigns/:id/maps',
+    { schema: { params: BY_ID, body: NEW.map } },
+    async (request, reply) => {
+      if (!isBoard(request.body)) return reply.code(400).send({ message: 'Impossible map' });
+      return found(reply, await addMap(pool, request.params.id, trimmed(request.body)), 201);
+    },
+  );
+  app.put<ById & { Body: { name: string } }>(
+    '/api/maps/:id/name',
+    { schema: { params: BY_ID, body: CHANGED.mapName } },
+    async (request, reply) => {
+      const name = request.body.name.trim();
+      const renamed = await renameMap(pool, request.params.id, name);
+      return found(reply, renamed ? { name } : undefined);
+    },
+  );
+  app.put<ById & { Body: MapState & Versioned & { heroes: HeroSave[] } }>(
+    '/api/maps/:id/state',
+    { schema: { params: BY_ID, body: CHANGED.mapState } },
+    async (request, reply) => {
+      const { version, heroes, ...state } = request.body;
+      if (!isMapState(state)) return reply.code(400).send({ message: 'Impossible map' });
+      return saved(reply, await saveMap(pool, request.params.id, version, state, heroes));
+    },
+  );
+  // The screen turned towards the players only ever asks this: no secret is in the answer.
+  app.get<ById>('/api/maps/:id/players', { schema: { params: BY_ID } }, async (request, reply) => {
+    const map = await findMap(pool, request.params.id);
+    if (!map) return found(reply, undefined);
+    const [creatures, world] = await Promise.all([
+      listCreatures(pool, map.campaignId),
+      findWorld(pool, map.campaignId),
+    ]);
+    return reply.send(playersView(sceneOf(map, creatures), creatures, world));
+  });
+
+  app.get('/api/backups/last', async () => ({ backup: await lastBackup() }));
+  app.post('/api/backups', async (_, reply) => reply.code(201).send(await makeBackup(pool)));
+
+  app.post<ById & { Body: NewCreature }>(
+    '/api/campaigns/:id/creatures',
+    { schema: { params: BY_ID, body: NEW.creature } },
+    async (request, reply) =>
+      found(reply, await addCreature(pool, request.params.id, trimmed(request.body)), 201),
+  );
+  app.put<ById & { Body: CreatureContent & Versioned }>(
+    '/api/creatures/:id',
+    { schema: { params: BY_ID, body: CHANGED.creature } },
+    async (request, reply) => {
+      const { version, ...content } = trimmed(request.body);
+      return saved(reply, await saveCreature(pool, request.params.id, version, content));
+    },
+  );
+
+  app.post<ById & { Body: { chapters: NewChapter[] } }>(
+    '/api/campaigns/:id/chapters',
+    { bodyLimit: MAX_IMPORT_BYTES, schema: { params: BY_ID, body: NEW.chapters } },
+    async (request, reply) => {
+      const chapters = request.body.chapters.map(trimmed);
+      const added = await addChapters(pool, request.params.id, chapters);
+      return found(reply, added ? {} : undefined, 201);
+    },
+  );
+  app.put<ById & { Body: ChapterContent & Versioned }>(
+    '/api/chapters/:id',
+    { bodyLimit: MAX_IMPORT_BYTES, schema: { params: BY_ID, body: CHANGED.chapter } },
+    async (request, reply) => {
+      const { version, ...content } = trimmed(request.body);
+      return saved(reply, await saveChapter(pool, request.params.id, version, content));
+    },
+  );
+
+  app.get('/api/trash', () => listTrash(pool));
+  app.delete<ByKind>('/api/:kind/:id', { schema: { params: BY_KIND } }, async ({ params }, reply) =>
+    found(reply, (await move(pool, params.kind, params.id, 'trash')) ? {} : undefined),
+  );
+  app.post<ByKind>(
+    '/api/trash/:kind/:id/restore',
+    { schema: { params: BY_KIND } },
+    async ({ params }, reply) =>
+      found(reply, (await move(pool, params.kind, params.id, 'back')) ? {} : undefined),
+  );
+
+  app.register(async (files) => {
+    // Whatever the browser says about a file, only its content decides what it is.
+    files.removeAllContentTypeParsers();
+    files.addContentTypeParser('*', { parseAs: 'buffer' }, (_, content, done) =>
+      done(null, content),
+    );
+    files.post<ById & { Body: Buffer | undefined; Querystring: { name: string } }>(
+      '/api/campaigns/:id/files',
+      { bodyLimit: MAX_BYTES.pdf, schema: { params: BY_ID, querystring: FILE_NAME } },
+      async (request, reply) => {
+        const content = request.body ?? Buffer.alloc(0);
+        const type = typeOf(content);
+        if (!type) return reply.code(415).send({ message: 'Neither a picture nor a PDF' });
+        if (type !== 'application/pdf' && content.length > MAX_BYTES.image) {
+          return reply.code(413).send({ message: 'This picture is too large' });
+        }
+        const file = { name: request.query.name, type, content };
+        return found(reply, await addFile(pool, request.params.id, file), 201);
+      },
+    );
+  });
+  app.get<ById>('/api/files/:id', { schema: { params: BY_ID } }, async (request, reply) => {
+    const file = await findFile(pool, request.params.id);
+    if (!file) return found(reply, undefined);
+    return reply
+      .type(file.type)
+      .header('x-content-type-options', 'nosniff')
+      .header('cache-control', 'private, max-age=31536000, immutable')
+      .header('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`)
+      .send(file.content);
+  });
+
+  return app;
+}

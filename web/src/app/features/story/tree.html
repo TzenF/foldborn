@@ -1,0 +1,135 @@
+<div class="view">
+  <div
+    class="canvas"
+    [style.zoom]="drawing().scale"
+    [style.width.px]="drawing().width"
+    [style.height.px]="drawing().height"
+  >
+    <svg aria-hidden="true" [attr.width]="drawing().width" [attr.height]="drawing().height">
+      @for (branch of drawing().branches; track $index) {
+        <path [class]="branch.kind" [attr.d]="branch.d" />
+      }
+      @for (stub of hint(); track $index) {
+        <path class="hint" [attr.d]="stub.d" />
+        <rect
+          class="hint"
+          height="60"
+          [attr.x]="stub.x"
+          [attr.y]="stub.y"
+          [attr.width]="stub.width"
+        />
+      }
+      @for (shape of dice(); track shape.key) {
+        <path
+          [class]="'die ' + shape.kind"
+          [class.aside]="shape.aside"
+          [class.won]="shape.taken"
+          [class.selected]="selected() === shape.key"
+          [attr.d]="shape.d"
+        />
+      }
+    </svg>
+    <ol>
+      @for (card of drawing().cards; track card.key) {
+        <li [class.aside]="card.aside">
+          @if (card.choice !== null) {
+            <button
+              type="button"
+              class="card ghost"
+              data-testid="next"
+              [style.left.px]="card.x"
+              [style.top.px]="card.y"
+              [style.width.px]="card.width"
+              [attr.aria-label]="t().tale.nextOf(card.chapter.name)"
+              (click)="continued.emit({ from: card.chapter, choice: card.choice })"
+            >
+              <strong>{{ t().tale.next }}</strong>
+              <span>{{ stateOf(card) }}</span>
+            </button>
+          } @else {
+            @let chapter = card.chapter;
+            <a
+              class="card"
+              data-testid="chapter"
+              [routerLink]="
+                fresh().has(chapter.id)
+                  ? null
+                  : ['/campaigns', campaign().id, 'chapters', chapter.id]
+              "
+              [style.left.px]="card.x"
+              [style.top.px]="card.y"
+              [style.width.px]="card.width"
+              [class.long]="!compact() && chapter.name.length > 24"
+              [class.ghost]="fresh().has(chapter.id)"
+              [class.next]="next()?.id === chapter.id"
+              [class.won]="isTaken(card)"
+              [class.end]="chapter.ending"
+              [title]="chapter.name"
+            >
+              <strong>{{ chapter.name }}</strong>
+              <span>{{ stateOf(card) }}</span>
+            </a>
+            @if (card.turn === 'decision') {
+              <button
+                type="button"
+                class="turn"
+                data-testid="decision"
+                [attr.data-turn]="chapter.id"
+                [style.left.px]="card.x"
+                [style.top.px]="card.turnY"
+                [style.width.px]="card.turnWidth"
+                [class.long]="!compact() && chapter.question.length > 26"
+                [title]="chapter.question || t().tale.ask"
+                (click)="decided.emit({ from: chapter, more: false })"
+              >
+                <span>{{ chapter.question || t().tale.ask }}</span>
+              </button>
+              <button
+                type="button"
+                class="more"
+                data-testid="more"
+                [style.left.px]="card.x + card.turnWidth / 2"
+                [style.top.px]="card.turnY"
+                [attr.aria-label]="t().tale.moreOf(chapter.name)"
+                [title]="t().tale.addChoice"
+                (click)="decided.emit({ from: chapter, more: true })"
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2V18M2 10H18" /></svg>
+              </button>
+            } @else if (card.turn !== 'none') {
+              <button
+                type="button"
+                data-testid="decide"
+                [class]="drawing().compact ? 'more' : 'turn'"
+                [attr.data-turn]="chapter.id"
+                [style.left.px]="drawing().compact ? card.x + card.width / 2 : card.x"
+                [style.top.px]="drawing().compact ? card.y : card.turnY"
+                [style.width.px]="drawing().compact ? null : card.turnWidth"
+                [attr.aria-label]="t().tale.decideAfter(chapter.name)"
+                [title]="t().tale.decide"
+                (click)="decided.emit({ from: chapter, more: true })"
+              >
+                @if (!compact() && card.turnWidth > 100) {
+                  <span>{{ t().tale.decide }}</span>
+                } @else {
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2V18M2 10H18" /></svg>
+                }
+              </button>
+            }
+          }
+        </li>
+      }
+    </ol>
+    @for (label of drawing().labels; track $index) {
+      <span
+        data-testid="branch"
+        [class]="'label ' + label.kind"
+        [style.left.px]="label.x"
+        [style.top.px]="label.y"
+        [style.max-width.px]="label.width"
+        [title]="label.text"
+        >{{ label.text }}</span
+      >
+    }
+  </div>
+</div>

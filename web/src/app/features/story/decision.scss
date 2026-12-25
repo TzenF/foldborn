@@ -1,0 +1,106 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  min-height: 0;
+  background: $color-panel;
+  overflow: auto;
+}
+form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: $space-4;
+  min-height: 100%;
+  padding: $space-6 $space-8 0;
+}
+h2 {
+  font-size: $title-md;
+}
+h2 + p {
+  margin-top: -$space-3;
+}
+h3 {
+  margin-top: $space-2;
+  font: 700 #{$text-md}/#{1.2} $font-body;
+}
+fieldset {
+  display: grid;
+  gap: $space-2;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 0 $space-3;
+  border: 0;
+  border-left: 5px solid $color-soft;
+  &.taken {
+    border-left-color: $color-hero;
+  }
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  span {
+    flex: none;
+  }
+  input,
+  select {
+    flex: 1;
+    width: 0;
+    margin: 0;
+  }
+}
+[data-testid='answer-text'] {
+  font-weight: 700;
+}
+.remove {
+  flex: none;
+  width: $control;
+  height: $control;
+  padding: $space-3;
+  border: 0;
+  background: none;
+  color: $color-soft;
+  cursor: pointer;
+  &:hover {
+    color: $color-text;
+  }
+}
+svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+.link {
+  justify-self: start;
+  min-height: 2rem;
+  font-size: $text-sm;
+  text-align: left;
+}
+form > .button {
+  align-self: start;
+}
+.instead {
+  display: grid;
+}
+footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2 $space-6;
+  margin: auto (-$space-8) 0;
+  padding: $space-4 $space-8 $space-6;
+  background: $color-panel;
+  box-shadow: 0 0 $space-4 $space-2 $color-panel; // what scrolls fades under it
+}
+.error {
+  width: 100%;
+}
+@media (max-width: $medium) {
+  form {
+    padding-inline: $gutter;
+  }
+}

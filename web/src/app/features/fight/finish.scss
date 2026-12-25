@@ -1,0 +1,104 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, $form) minmax(0, 1fr);
+  align-content: start;
+  gap: $space-12;
+  padding: $space-8 $gutter;
+  background: $color-ground-deep;
+}
+app-board-view {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: auto;
+}
+@media (max-width: $medium) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+h1 {
+  margin-bottom: $space-2;
+  font-size: $far-title;
+}
+h2,
+legend {
+  margin: $space-6 0 $space-2;
+  padding: 0;
+  font: 400 #{$title-sm}/#{1.1} $font-title;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  min-height: 3.625rem;
+  font-size: $text-lg;
+  app-creature-token {
+    flex: none;
+    width: 2.875rem;
+  }
+  strong {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .soft {
+    min-width: 4rem;
+  }
+}
+.hp {
+  font: 400 #{$title-sm}/#{1} $font-title;
+}
+fieldset {
+  margin: $space-6 0 0;
+  padding: 0;
+  border: 0;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  margin-bottom: $space-3;
+  padding: $space-3 $space-4;
+  border: 3px solid $color-soft;
+  line-height: 1.25;
+  cursor: pointer;
+  &:has(:checked) {
+    border-color: $color-hero;
+  }
+  input {
+    flex: none;
+    width: 1.625rem;
+    height: 1.625rem;
+    margin: 0;
+    accent-color: $color-hero;
+  }
+  .soft {
+    display: block;
+  }
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3;
+  margin-top: $space-6;
+  > * {
+    min-height: $control-lg;
+  }
+}
+.copy {
+  min-height: 6rem;
+  margin-top: $space-6;
+  padding-top: $space-4;
+  border-top: $line solid $color-ground;
+  font-size: $text-lg;
+}
+[hidden] {
+  display: none;
+}

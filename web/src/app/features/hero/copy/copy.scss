@@ -1,0 +1,154 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  min-height: 100dvh;
+  background: linear-gradient($color-ground, $color-ground-deep);
+}
+.problem {
+  margin: 0 $gutter;
+}
+aside {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: $color-reader;
+}
+.file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-4;
+  min-height: $control-lg;
+  padding: 0 $space-4;
+  background: $color-black;
+  overflow-wrap: anywhere;
+  a {
+    flex: none;
+    font-weight: 700;
+  }
+}
+iframe {
+  flex: 1;
+  border: 0;
+}
+.none {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: $space-4;
+  height: 100%;
+  padding: $space-8;
+  text-align: center;
+}
+main {
+  display: grid;
+  align-content: start;
+  gap: $space-4;
+  padding: $space-4 $space-8 $space-6;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2 $space-4;
+  app-creature-token {
+    width: 4.5rem;
+  }
+}
+h1 {
+  flex: 1;
+  font-size: $title-md;
+}
+.words {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: $space-3 $space-4;
+}
+.scores {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: $space-3;
+  label {
+    font-size: $text-sm;
+    text-align: center;
+  }
+  input {
+    height: 3.75rem;
+    padding: 0;
+    font-size: $title-sm;
+    font-weight: 700;
+    text-align: center;
+  }
+  span {
+    display: block;
+    min-height: 2.25rem;
+    margin-top: $space-1;
+    color: $color-hero;
+    font: 400 #{$title-sm}/#{1.2} $font-title;
+  }
+}
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  p {
+    width: 100%;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-2;
+    min-height: 2.75rem;
+    padding: 0 $space-3;
+    border: $line solid $color-soft;
+    background: none;
+    font-size: $text-sm;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  [aria-pressed='true'] {
+    border-color: $color-hero;
+    background: $color-hero;
+    color: $color-ink;
+  }
+  app-training {
+    filter: brightness(0);
+  }
+}
+legend {
+  margin-bottom: $space-2;
+  font-weight: 700;
+}
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: $space-3;
+  .button {
+    min-height: $control-lg;
+  }
+}
+@media (max-width: $medium) {
+  main {
+    padding: $space-4;
+  }
+  .scores {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 45rem) {
+  :host {
+    grid-template-columns: 1fr;
+  }
+  aside {
+    position: static;
+    height: 60dvh;
+  }
+}

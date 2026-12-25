@@ -1,0 +1,106 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: linear-gradient($color-panel, $color-ground-deep);
+}
+.problem {
+  margin: 0 $gutter;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: $space-8;
+  margin: $space-3 0;
+  a {
+    flex: none;
+    width: clamp(7rem, 14vw, 12rem);
+  }
+  p {
+    min-height: 1.4em;
+    font-size: $text-lg;
+  }
+}
+h1 {
+  margin-bottom: $space-2;
+  font-size: $title-lg;
+  overflow-wrap: anywhere;
+}
+summary {
+  display: inline-block;
+  min-height: $control;
+  font-weight: 700;
+  line-height: $control;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.identity {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: $space-3 $space-4;
+  padding: $space-3 $space-4 $space-4;
+  background: $color-panel;
+}
+main {
+  display: grid;
+  grid-template-columns: 19rem minmax(0, 1fr) minmax(0, 0.85fr);
+  align-items: start;
+  gap: $space-8 $space-12;
+  padding: $space-6 $gutter $space-12;
+}
+.column {
+  display: grid;
+  gap: $space-8;
+}
+h2 {
+  margin-bottom: $space-3;
+  font-size: $title-md;
+}
+label {
+  display: block;
+  margin-bottom: $space-3;
+}
+.identity label {
+  margin: 0;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  h2 {
+    margin: 0;
+  }
+}
+section p {
+  margin-bottom: $space-3;
+}
+.secret {
+  padding: $space-4 $space-6;
+  border: 4px solid $color-foe;
+  background: $color-notes;
+  h2 {
+    font-size: $title-sm;
+  }
+}
+.link {
+  justify-self: start;
+}
+@media (max-width: 80rem) {
+  main {
+    grid-template-columns: 19rem minmax(0, 1fr);
+    > .column:last-child {
+      grid-column: 1 / -1;
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+  }
+}
+@media (max-width: 45rem) {
+  main,
+  main > .column:last-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

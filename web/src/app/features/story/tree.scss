@@ -1,0 +1,230 @@
+@use 'tokens' as *;
+
+@mixin two-lines {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+// The sizes of the cards, the decisions and the labels are those of layout.ts.
+:host {
+  --card: 72px;
+  --turn: 46px;
+  --label: 26px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+:host(.compact) {
+  --card: 30px;
+  --turn: 26px;
+  --label: 20px;
+}
+.view {
+  flex: 1;
+  min-height: 0;
+  padding: $space-2 $gutter $space-6;
+  overflow: auto;
+}
+.canvas {
+  position: relative;
+}
+svg {
+  display: block;
+  fill: none;
+}
+.canvas > svg {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  stroke: $color-soft;
+  stroke-width: 3;
+}
+path.aside:not(.die),
+.hint {
+  opacity: 0.4;
+  stroke-dasharray: 8 7;
+}
+path.taken {
+  stroke: $color-hero;
+  stroke-width: 6;
+}
+.die {
+  fill: $color-black;
+  stroke: $color-text;
+  &.ghost {
+    fill: $color-ground-deep;
+    stroke: $color-soft;
+    stroke-dasharray: 8 6;
+  }
+  &.aside {
+    stroke: color-mix(in srgb, $color-soft 45%, $color-ground-deep);
+  }
+  &.won,
+  &.selected {
+    stroke: $color-hero;
+  }
+  &.selected {
+    stroke-width: 5;
+  }
+}
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card,
+.turn,
+.more,
+.label {
+  position: absolute;
+  overflow: hidden;
+  border: 0;
+}
+.card,
+.turn,
+.label {
+  text-align: center;
+  transform: translateX(-50%);
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: var(--card);
+  padding: 0 $space-3;
+  background: $color-ground;
+  line-height: 1.2;
+  text-decoration: none;
+  outline: 0 solid $color-text;
+  strong {
+    overflow: hidden;
+    font: 400 1.5rem/1.15 $font-title;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &.long strong {
+    @include two-lines;
+    font-size: $text-md;
+    line-height: 1.05;
+  }
+  span {
+    overflow: hidden;
+    color: $color-soft;
+    font-size: $text-sm;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.card.end {
+  border-bottom: 6px solid $color-text;
+}
+.card.won {
+  outline: 3px solid $color-hero;
+}
+.card.next {
+  outline: 4px solid $color-text;
+  span {
+    color: inherit;
+    font-weight: 700;
+  }
+}
+.card.ghost {
+  background: $color-ground-deep;
+  outline: 3px dashed $color-soft;
+  outline-offset: -3px;
+}
+a.ghost {
+  pointer-events: none;
+}
+li.aside .card {
+  background: color-mix(in srgb, $color-ground 40%, $color-ground-deep);
+  color: $color-soft;
+}
+.turn {
+  height: var(--turn);
+  padding: 0 calc(var(--turn) * 0.4);
+  background: none;
+  font-weight: 700;
+  line-height: 1.05;
+  cursor: pointer;
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &.long span {
+    @include two-lines;
+    font-size: $text-sm;
+  }
+  svg {
+    height: 1.25rem;
+    margin: auto;
+  }
+}
+.more {
+  width: var(--turn);
+  height: var(--turn);
+  padding: 0.7rem;
+  background: none;
+  color: $color-hero;
+  cursor: pointer;
+}
+.turn svg,
+.more svg {
+  color: $color-hero;
+  stroke: currentColor;
+  stroke-width: 4;
+}
+.card:is(a, button):is(:hover, :focus-visible),
+.turn:hover,
+.more:hover {
+  outline: 3px solid $color-hero;
+  outline-offset: 0;
+}
+.label {
+  height: var(--label);
+  padding: 0 $space-2;
+  background: $color-black;
+  font-size: $text-sm;
+  font-weight: 700;
+  line-height: var(--label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  &.taken {
+    background: $color-hero;
+    color: $color-ink;
+  }
+  &.aside {
+    color: $color-soft;
+  }
+}
+// Everything at once: only the names, smaller.
+:host(.compact) {
+  .card {
+    height: var(--card);
+    padding: 0 $space-2;
+    strong {
+      font-size: 1.125rem;
+      line-height: 1.2;
+    }
+    span {
+      display: none;
+    }
+  }
+  .card.end {
+    border-bottom-width: 4px;
+  }
+  .turn {
+    font-size: $text-sm;
+  }
+  .more {
+    padding: 0.4rem;
+  }
+  .label {
+    font-size: 0.9375rem;
+  }
+}

@@ -1,0 +1,38 @@
+@use 'tokens' as *;
+
+// Wide enough for the sixteen silhouettes on two lines: the button to add stays in sight.
+dialog {
+  width: min(#{$form + 4rem}, calc(100vw - #{$space-8}));
+}
+h2 {
+  font-size: $title-md;
+}
+summary {
+  font-size: $text-sm;
+  cursor: pointer;
+}
+details p {
+  margin-top: $space-2;
+  font-size: $text-sm;
+  overflow-wrap: anywhere;
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax($token-sm + 1.25rem, 1fr));
+  gap: $space-2;
+  margin-top: $space-3;
+  label {
+    position: relative;
+    padding: $space-2 $space-1;
+    border: $line solid transparent;
+    font-size: $text-sm;
+    text-align: center;
+    cursor: pointer;
+    &:has(:checked) {
+      border-color: $color-hero;
+    }
+    &:has(:focus-visible) {
+      outline: 3px solid $color-text;
+    }
+  }
+}

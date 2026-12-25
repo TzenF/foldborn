@@ -1,0 +1,69 @@
+@if (campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (campaign.value()) {
+  <img class="landscape" [src]="pictureOf(campaign.value()!)" alt="" />
+  <main>
+    <div class="trail">
+      @if (campaign.value()!.ready) {
+        <a [routerLink]="['/campaigns', id()]">{{ campaign.value()!.name }}</a>
+      } @else {
+        <a [routerLink]="['/campaigns', id(), 'universe']">{{ t().backToUniverse }}</a>
+      }
+      <app-save-status [saves]="players()" (reload)="load()" />
+    </div>
+    <h1>{{ t().whoTitle }}</h1>
+    <p>{{ t().whoHelp }}</p>
+    <ul>
+      @for (player of players(); track player) {
+        <li [class.empty]="!player.current().name && !player.id()" data-testid="player">
+          <div class="icon">
+            @if (player.current().name || player.id()) {
+              <app-creature-token [look]="player.current()" />
+              @if (player.id(); as heroId) {
+                <a
+                  [routerLink]="['/campaigns', id(), 'heroes', heroId, 'icon']"
+                  [queryParams]="{ from: 'players' }"
+                >
+                  {{ t().changeIcon }}
+                </a>
+              }
+            } @else {
+              <span class="plus" aria-hidden="true">+</span>
+            }
+          </div>
+          <label class="field">
+            {{ t().heroName }}
+            <input
+              type="text"
+              [max]="maxName"
+              [placeholder]="t().nameIsEnough"
+              [appText]="player.current().name"
+              (appTextChange)="player.change({ name: $event })"
+            />
+          </label>
+          <label class="field">
+            {{ t().playedBy }}
+            <input
+              type="text"
+              [placeholder]="t().optional"
+              [appText]="player.current().player"
+              (appTextChange)="player.change({ player: $event })"
+            />
+          </label>
+          @if (player.id(); as heroId) {
+            @if (player.current().pdfName; as name) {
+              <a class="pdf" [routerLink]="['/campaigns', id(), 'heroes', heroId, 'copy']">
+                {{ name }}
+              </a>
+            } @else {
+              <app-pdf-button [campaignId]="id()" (attached)="player.change($event)" />
+            }
+          }
+        </li>
+      }
+    </ul>
+    <button type="button" class="button button-main" data-testid="open" (click)="openCampaign()">
+      {{ t().openCampaign }}
+    </button>
+  </main>
+}

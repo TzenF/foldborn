@@ -1,0 +1,46 @@
+<main>
+  <div class="trail">
+    <a routerLink="/">{{ t().allCampaigns }}</a>
+  </div>
+  <h1>{{ t().trash }}</h1>
+  @if (trash.problem(); as problem) {
+    <app-problem [kind]="problem" (retry)="load()" />
+  }
+  @if (trash.value(); as items) {
+    <p>{{ items.length ? t().trashHelp : t().trashEmpty }}</p>
+    <ul>
+      @for (item of items; track item.id) {
+        <li data-testid="item">
+          <div class="drawing">
+            @switch (item.kind) {
+              @case ('campaigns') {
+                <app-door [campaign]="item" />
+              }
+              @case ('maps') {
+                <app-board-view [board]="item" [pawns]="[]" [creatures]="[]" />
+              }
+              @case ('creatures') {
+                <app-creature-token [look]="item" />
+              }
+              @case ('chapters') {
+                <svg class="page" viewBox="0 0 60 80" aria-hidden="true">
+                  <path d="M4 4H42L56 18V76H4Z" />
+                  <path d="M14 24H40M14 36H46M14 48H46M14 60H34" />
+                </svg>
+              }
+            }
+          </div>
+          <h2>{{ item.name }}</h2>
+          <p class="content">{{ contentOf(item) }}</p>
+          <p>
+            <strong [class.error]="item.daysLeft <= soon">{{ t().days(item.daysLeft) }}</strong>
+            {{ t().toChange }}
+          </p>
+          <button type="button" class="button" data-testid="restore" (click)="restore(item)">
+            {{ t().takeBack }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</main>

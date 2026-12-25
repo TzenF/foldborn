@@ -1,0 +1,132 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  gap: $space-2;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  app-creature-token {
+    flex: none;
+    width: 3.625rem;
+  }
+  div {
+    flex: 1;
+    min-width: 0;
+  }
+  p {
+    line-height: 1.2;
+  }
+  a {
+    align-self: start;
+    font-weight: 700;
+  }
+}
+.player {
+  display: inline-block;
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+h2 {
+  font-size: $title-sm;
+  overflow-wrap: anywhere;
+}
+h3 {
+  font-size: $text-lg;
+}
+.life {
+  display: flex;
+  align-items: baseline;
+  gap: $space-2;
+  margin-bottom: (-$space-2);
+  strong {
+    font: 400 3.375rem/1 $font-title;
+  }
+}
+.bar {
+  height: $space-3;
+  background: $color-black;
+  div {
+    height: 100%;
+    background: $color-neutral;
+  }
+  .hero {
+    background: $color-hero;
+  }
+  .foe {
+    background: $color-foe;
+  }
+}
+form {
+  display: grid;
+  gap: $space-2;
+}
+.strike {
+  grid-template-columns: 5.5rem 1fr 1fr;
+  align-items: end;
+  label {
+    grid-column: 1 / 2;
+    white-space: nowrap;
+  }
+  .button {
+    min-height: 3.25rem;
+    padding: 0;
+  }
+}
+.field .points {
+  display: block;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: $space-1 $space-3;
+  border: $line solid $color-soft;
+  background: $color-black;
+  font-size: $title-sm;
+  font-weight: 700;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $space-2;
+  .button {
+    padding: $space-1 $space-2;
+    line-height: 1.05;
+    &:only-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+.main {
+  border-color: $color-hero;
+  background: $color-hero;
+  color: $color-ink;
+}
+.adding {
+  grid-template-columns: 1fr 5.5rem;
+  p {
+    grid-column: 1 / -1;
+    line-height: 1.2;
+  }
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  min-height: 2.25rem;
+  .quiet {
+    flex: 1;
+    min-width: 0;
+    font-weight: 700;
+    text-align: right;
+  }
+}
+.state {
+  border-bottom: $line solid $color-ground;
+  strong {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+}

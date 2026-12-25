@@ -1,0 +1,33 @@
+@use 'tokens' as *;
+
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-1 $space-8;
+  padding: $space-2 $gutter $space-3;
+  font-size: $text-sm;
+}
+span {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+svg {
+  width: $control;
+  fill: $color-black;
+  stroke: $color-text;
+  stroke-width: 3;
+}
+rect {
+  fill: $color-ground;
+  stroke: none;
+}
+.taken {
+  stroke: $color-hero;
+  stroke-width: 6;
+}
+@media (max-width: $medium) {
+  :host {
+    display: none;
+  }
+}

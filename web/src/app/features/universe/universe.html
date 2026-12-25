@@ -1,0 +1,109 @@
+@if (campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (choosing()) {
+  <app-moods [start]="content().world" (taken)="take($event)" (closed)="browse(false)" />
+} @else if (!id() || campaign.value()) {
+  <main>
+    <div class="trail">
+      @if (content().ready) {
+        <a [routerLink]="['/campaigns', save.id()]">{{ t().toCampaign }}</a>
+      } @else {
+        <a routerLink="/">{{ t().allCampaigns }}</a>
+      }
+      <app-save-status [saves]="[save]" (reload)="load()" />
+    </div>
+    <h1>{{ t().whereTitle }}</h1>
+    <label class="field">
+      {{ t().campaignName }}
+      <input
+        type="text"
+        data-testid="name"
+        [max]="maxName"
+        [placeholder]="t().campaignPlaceholder"
+        [appText]="content().name"
+        (appTextChange)="save.change({ name: $event })"
+      />
+    </label>
+    <label class="field">
+      {{ t().itsUniverse }}
+      <textarea
+        rows="4"
+        data-testid="universe"
+        [placeholder]="t().universePlaceholder"
+        [appText]="content().universe"
+        (appTextChange)="save.change({ universe: $event })"
+      ></textarea>
+    </label>
+    <fieldset>
+      <legend>{{ t().mood }}</legend>
+      <p class="soft">{{ t().moodHelp }}</p>
+      <div class="moods">
+        @for (world of worlds(); track world) {
+          <button
+            type="button"
+            [attr.data-testid]="'world-' + world"
+            [attr.aria-pressed]="!content().useImage && content().world === world"
+            (click)="choose(world)"
+          >
+            <img [src]="pictureOfWorld(world)" alt="" />
+            {{ nameOfWorld(world, t()) }}
+          </button>
+        }
+        <button type="button" data-testid="more-moods" (click)="browse(true)">
+          <span class="add many" aria-hidden="true"></span>
+          {{ t().moods.more }}
+        </button>
+        @if (content().imageId; as imageId) {
+          <button
+            type="button"
+            data-testid="own"
+            [attr.aria-pressed]="content().useImage"
+            (click)="useOwn()"
+          >
+            <img [src]="url(imageId)" alt="" />
+            {{ t().ownPicture }}
+          </button>
+        }
+        <label [class.off]="nameless()">
+          <span class="add" aria-hidden="true">+</span>
+          {{ content().imageId ? t().replaceFile : t().ownPicture }}
+          <input
+            type="file"
+            accept="image/*"
+            class="visually-hidden"
+            data-testid="picture"
+            [disabled]="nameless()"
+            (change)="send($event)"
+          />
+        </label>
+      </div>
+      @if (pictureProblem(); as problem) {
+        <p class="error" role="alert">{{ t().fileProblems[problem] }}</p>
+      }
+    </fieldset>
+    @if (content().ready) {
+      <button type="button" class="link" data-testid="delete" (click)="remove()">
+        {{ t().deleteCampaign }}
+      </button>
+    }
+  </main>
+  <aside>
+    <app-door [campaign]="content()" />
+    <p class="name">{{ content().name }}</p>
+    @if (content().ready) {
+      <a class="button button-main" [routerLink]="['/campaigns', save.id()]">
+        {{ t().openCampaign }}
+      </a>
+    } @else {
+      <button
+        type="button"
+        class="button button-main"
+        data-testid="next"
+        [disabled]="nameless()"
+        (click)="next()"
+      >
+        {{ t().toPlayers }}
+      </button>
+    }
+  </aside>
+}

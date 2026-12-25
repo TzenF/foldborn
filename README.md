@@ -1,0 +1,54 @@
+# Foldborn
+
+A combat map for tabletop role-playing games, made for a beginner Dungeon Master who plays around a real table.
+Draw maps, place the characters and the enemies, and find everything again at the next session.
+
+Personal project, at its fifth step. What works today:
+
+- campaigns set in any universe, written in your own words, with twenty drawn landscapes, one you compose from a place,
+  buildings and a light, or your own picture for ambience;
+- the story as a decision tree: chapters, one per session, and what the players have to decide between them. A decision
+  is added from the tree, paths can meet again, several endings are possible, and the path taken stays marked;
+- Word and text files turned into chapters, with a list of what could not be kept;
+- the text of the chapter beside its map, for the game master only;
+- enemies with a short sheet that fits on one screen, twelve of them ready to use;
+- players created with the campaign, each with a full fifth edition sheet: bonuses work themselves out and can be
+  corrected by hand, and free fields hold whatever your universe counts;
+- the PDF a player sent, open beside the fields while you copy it;
+- an icon for each player, drawn or cut from your own picture, independent of the sheet;
+- 22 maps ready to use, for sixteen kinds of places from a castle to a drifting ship: take one, change everything, the
+  model stays as it was. Or start from an empty ground, or from a copy of another map;
+- 70 grounds and elements to draw with: those that suit the place come first, a search finds the others by name, and each
+  one says whether you can walk on it;
+- a whole fight: groups of enemies placed in one click, some of them hidden, traps and notes, the order of the turns, how
+  far each one can go, hit points, states that end by themselves, doors that open and walls that break, with an undo;
+- a view for the players, on the same screen or in a second window, that never receives a secret;
+- a fight left in the middle and found again as it was, and a copy of the database when it ends;
+- players, enemies and neutral characters, placed, moved and taken off with the mouse, a finger or the keyboard;
+- a trash that keeps campaigns, chapters, players, enemies and maps for 30 days;
+- every action saved at once in a database, with undo while the map stays open;
+- an interface in English and in French.
+
+Next: the players' view on a tablet.
+
+## Start
+
+You need Docker, and nothing else.
+
+```bash
+make up
+```
+
+Then open <http://localhost:4301>. `make down` stops everything and keeps the campaigns; `make backup` copies them into
+`backups/`; `make` lists the other commands.
+
+## How it is made
+
+Angular shows the maps, a small Fastify server saves them in PostgreSQL, and the rules of the board are plain
+TypeScript functions that both sides share. See [docs/architecture.md](docs/architecture.md).
+
+The fonts are Germania One and Alegreya Sans (SIL Open Font License), served with the project so that it works offline.
+
+The enemies ready to use include material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast
+LLC, available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0
+International License, available at <https://creativecommons.org/licenses/by/4.0/legalcode>.

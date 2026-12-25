@@ -1,0 +1,142 @@
+@if (store.campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (store.hero(); as hero) {
+  @let sheet = store.sheet();
+  <header>
+    <nav class="trail">
+      <a [routerLink]="['/campaigns', id(), 'heroes', heroId()]" queryParamsHandling="preserve">
+        {{ t().sheet.backToSheet }}
+      </a>
+      <app-save-status [saves]="[store.save()!]" (reload)="load()" />
+    </nav>
+    <div class="who">
+      <app-creature-token [look]="hero" />
+      <div>
+        <h1>{{ t().sheet.spellsOf(hero.name) }}</h1>
+        <p>{{ t().sheet.spellsHelp }}</p>
+      </div>
+    </div>
+  </header>
+  <div class="strip">
+    <label class="field">
+      {{ t().sheet.spellAbility }}
+      <select
+        data-testid="ability"
+        [value]="sheet.spellAbility ?? ''"
+        (change)="setAbility($event)"
+      >
+        <option value="">{{ t().sheet.none }}</option>
+        @for (ability of abilities; track ability) {
+          <option [value]="ability" [selected]="ability === sheet.spellAbility">
+            {{ t().sheet.abilities[ability] }}
+          </option>
+        }
+      </select>
+    </label>
+    <div>
+      <strong>{{ t().sheet.spellDc }}</strong>
+      <app-bonus bonus="spellDc" [label]="t().sheet.spellDc" />
+      <app-corrected bonus="spellDc" />
+    </div>
+    <div>
+      <strong>{{ t().sheet.spellAttack }}</strong>
+      <app-bonus bonus="spellAttack" [label]="t().sheet.spellAttack" />
+      <app-corrected bonus="spellAttack" />
+    </div>
+  </div>
+  <main>
+    @for (group of levels(); track group.level) {
+      <section [attr.data-testid]="'level-' + group.level">
+        <div class="title">
+          <h2>{{ group.level ? t().sheet.spellLevel(group.level) : t().sheet.cantrips }}</h2>
+          @if (group.slots; as slots) {
+            <label class="slots">
+              {{ t().sheet.slots }}
+              <input
+                class="quiet"
+                data-testid="slots"
+                [limits]="slotLimits"
+                [appNumber]="slots.max"
+                (appNumberChange)="setSlots(group.level, $event)"
+              />
+            </label>
+          }
+        </div>
+        @if (group.slots; as slots) {
+          <app-pips
+            [count]="slots.max"
+            [full]="slots.max - slots.used"
+            [label]="t().sheet.slots"
+            (changed)="spend(group.level, $event)"
+          />
+        }
+        @for (line of group.spells; track line.at) {
+          <div class="spell" data-testid="spell">
+            <input
+              class="quiet name"
+              [placeholder]="t().sheet.spell.name"
+              [attr.aria-label]="t().sheet.spell.name"
+              [appText]="line.spell.name"
+              (appTextChange)="store.setLine('spells', line.at, { name: $event })"
+            />
+            <input
+              class="quiet effect"
+              [placeholder]="t().sheet.spell.effect"
+              [attr.aria-label]="t().sheet.spell.effect"
+              [appText]="line.spell.effect"
+              (appTextChange)="store.setLine('spells', line.at, { effect: $event })"
+            />
+            <button
+              type="button"
+              class="link remove"
+              [attr.aria-label]="t().sheet.removeLine(line.spell.name)"
+              (click)="remove(line.at)"
+            >
+              ×
+            </button>
+            <input
+              class="quiet"
+              [placeholder]="t().sheet.spell.range"
+              [attr.aria-label]="t().sheet.spell.range"
+              [appText]="line.spell.range"
+              (appTextChange)="store.setLine('spells', line.at, { range: $event })"
+            />
+            <input
+              class="quiet"
+              [placeholder]="t().sheet.spell.duration"
+              [attr.aria-label]="t().sheet.spell.duration"
+              [appText]="line.spell.duration"
+              (appTextChange)="store.setLine('spells', line.at, { duration: $event })"
+            />
+            <textarea
+              class="quiet"
+              rows="1"
+              [placeholder]="t().sheet.spell.description"
+              [attr.aria-label]="t().sheet.spell.description"
+              [appText]="line.spell.description"
+              (appTextChange)="store.setLine('spells', line.at, { description: $event })"
+            ></textarea>
+            <button
+              type="button"
+              class="link secret"
+              data-testid="secret"
+              [title]="t().fight.secretHelp"
+              [attr.aria-pressed]="line.spell.secret"
+              (click)="store.setLine('spells', line.at, { secret: !line.spell.secret })"
+            >
+              {{ t().fight.secret }}
+            </button>
+          </div>
+        }
+        <button type="button" class="button" data-testid="add-spell" (click)="add(group.level)">
+          {{ t().sheet.addSpell }}
+        </button>
+      </section>
+    }
+  </main>
+  @if (!showAll()) {
+    <button type="button" class="link all" data-testid="all" (click)="showAll.set(true)">
+      {{ t().sheet.showLevels }}
+    </button>
+  }
+}

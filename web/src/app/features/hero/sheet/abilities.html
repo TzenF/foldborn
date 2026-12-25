@@ -1,0 +1,44 @@
+@for (item of abilities; track item.ability) {
+  @let name = t().sheet.abilities[item.ability];
+  @let trained = store.sheet().saves.includes(item.ability);
+  <div class="ability">
+    <h3>{{ name }}</h3>
+    <div class="die">
+      <svg viewBox="0 0 200 216" aria-hidden="true">
+        <path class="face" d="M100 4L183 56V160L100 212L17 160V56Z" />
+        <path
+          class="edges"
+          d="M100 40L158 142H42ZM100 40V4M100 40L183 56M100 40L17 56M158 142L183 56M158 142L183 160M158 142L100 212M42 142L100 212M42 142L17 160M42 142L17 56"
+        />
+      </svg>
+      <app-bonus [bonus]="item.mod" [label]="t().sheet.bonusOf(name)" />
+      <input
+        class="score"
+        [attr.data-testid]="item.ability"
+        [attr.aria-label]="t().sheet.score(name)"
+        [limits]="limits"
+        [appNumber]="store.sheet().abilities[item.ability]"
+        (appNumberChange)="setScore(item.ability, $event)"
+      />
+    </div>
+    <app-corrected [bonus]="item.mod" />
+    <div class="save">
+      @if (short()) {
+        {{ t().sheet.save }}
+      } @else {
+        <button
+          type="button"
+          [attr.data-testid]="'train-' + item.ability"
+          [attr.aria-label]="t().sheet.saveOf(name) + ' : ' + t().sheet.training[trained ? 1 : 0]"
+          [attr.aria-pressed]="trained"
+          (click)="train(item.ability)"
+        >
+          <app-training [level]="trained ? 1 : 0" />
+          {{ t().sheet.save }}
+        </button>
+      }
+      <app-bonus [bonus]="item.save" [label]="t().sheet.saveOf(name)" />
+    </div>
+    <app-corrected [bonus]="item.save" />
+  </div>
+}

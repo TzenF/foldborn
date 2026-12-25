@@ -1,0 +1,63 @@
+@let hero = turn();
+@if (!view().fight) {
+  <h1 class="waiting" data-testid="waiting">{{ t().fight.waiting }}</h1>
+} @else if (active(); as pawn) {
+  <h1 data-testid="playing">{{ pawn.name }}</h1>
+  <p class="whose">
+    {{ hero ? (isDown() ? t().fight.youAreDown : t().fight.yourTurn) : t().fight.theirTurn }}
+  </p>
+}
+@if (hero) {
+  <dl>
+    @if (hero.hp !== null) {
+      <div>
+        <dt data-testid="hp">{{ hero.hp }}</dt>
+        <dd>
+          {{ t().fight.points }}
+          @if (hero.maxHp !== null) {
+            <br />{{ t().fight.outOf(hero.maxHp) }}
+          }
+        </dd>
+      </div>
+    }
+    @if (hero.cells !== null && !isDown()) {
+      <div>
+        <dt data-testid="cells">{{ t().fight.length(hero.cells) }}</dt>
+        <dd>{{ t().fight.toMove }}<br />{{ t().fight.inGold }}</dd>
+      </div>
+    }
+  </dl>
+  @if (hero.carries.length) {
+    <h2>{{ t().fight.carried }}</h2>
+    <ul class="carries" data-testid="carries" [class.long]="isLong()">
+      @for (name of hero.carries; track name) {
+        <li>{{ name }}</li>
+      }
+    </ul>
+  }
+} @else {
+  @if (next(); as pawn) {
+    <h2>{{ t().fight.afterwards }}</h2>
+    <div class="next" data-testid="afterwards">
+      <app-creature-token [look]="pawn" />
+      <p>
+        <strong>{{ pawn.name }}</strong>
+        @if (pawn.side === 'hero') {
+          {{ t().fight.getReady }}
+        }
+      </p>
+    </div>
+  }
+  @if (group().length) {
+    <h2>{{ t().fight.group }}</h2>
+    <ul class="group" data-testid="group">
+      @for (pawn of group(); track pawn.id) {
+        <li>
+          <app-creature-token [look]="pawn" />
+          <strong>{{ pawn.name }}</strong>
+          <span>{{ wordsOf(pawn, t()) }}</span>
+        </li>
+      }
+    </ul>
+  }
+}

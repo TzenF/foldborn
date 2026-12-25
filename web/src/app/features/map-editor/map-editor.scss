@@ -1,0 +1,246 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) $panel-width;
+  height: 100dvh;
+  background: $color-ground-deep;
+  // With its text open: the text, the map, the panel.
+  &:has(.reading) {
+    grid-template-columns: minmax(16rem, 26rem) minmax(0, 1fr) $panel-width;
+  }
+}
+.problem {
+  margin: 0 $gutter;
+}
+header {
+  display: flex;
+  grid-area: 1 / 1 / 2 / -2;
+  align-items: center;
+  gap: $space-6;
+  padding: $space-2 $space-4;
+  h1 {
+    flex: 1;
+    font-size: $title-sm;
+    line-height: 1.2;
+  }
+}
+// The page itself places the panel, which goes up to the top beside the title.
+main {
+  display: contents;
+}
+app-map-tale {
+  grid-row: 2 / 4;
+}
+.board {
+  grid-area: 2 / -3 / 3 / -2;
+  min-height: 0;
+  margin: 0 $space-4;
+  cursor: crosshair;
+  touch-action: none; // a finger draws instead of scrolling
+  user-select: none;
+  &.moving {
+    cursor: grab;
+  }
+}
+.hint {
+  grid-area: 3 / -3 / 4 / -2;
+  padding: $space-2 $space-4 $space-3;
+  color: $color-soft;
+}
+aside {
+  display: flex;
+  grid-area: 1 / -2 / -1 / -1;
+  flex-direction: column;
+  gap: $space-3;
+  min-height: 0;
+  padding: $space-2 $space-4 0;
+  background: $color-panel;
+}
+h2 {
+  margin-bottom: $space-2;
+  font-size: $text-lg;
+}
+.tabs {
+  display: flex;
+  button {
+    flex: 1;
+    min-height: $control;
+    padding: 0;
+    border: 0;
+    border-bottom: 4px solid $color-ground;
+    background: none;
+    color: $color-soft;
+    font: 400 #{$text-lg}/#{1} $font-title;
+    cursor: pointer;
+    &:hover {
+      color: $color-text;
+    }
+    &[aria-selected='true'] {
+      border-color: $color-hero;
+      color: $color-text;
+    }
+  }
+}
+.now {
+  display: grid;
+  gap: $space-3;
+}
+// Always the same height, so that what is below never moves under the finger.
+.context {
+  height: $context;
+  strong {
+    display: block;
+    margin-bottom: $space-2;
+    line-height: 1.1;
+  }
+}
+.chosen {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  height: 100%;
+  column-gap: $space-3;
+  :is(app-element-icon, app-creature-token) {
+    grid-row: span 2;
+    width: $token-sm;
+  }
+  strong {
+    align-self: end;
+    margin: 0;
+  }
+  > :is(strong, span):nth-child(-n + 2):not(app-element-icon + *, app-creature-token + *) {
+    grid-column: 1 / -1;
+  }
+  span {
+    color: $color-soft;
+    line-height: 1.2;
+  }
+}
+.gold {
+  border-color: $color-hero;
+}
+// The same height for a group to place and for a pawn chosen: the lists below stay still.
+.people {
+  min-height: calc(#{$context} + 7.25rem);
+  align-content: start;
+}
+.count,
+.hiding {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+  font-weight: 700;
+}
+.hiding .check {
+  line-height: 1.1;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $space-2;
+  .button {
+    padding: 0 $space-2;
+    line-height: 1.05;
+    text-align: center;
+  }
+}
+.rest {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: $space-4;
+  min-height: 0;
+  padding-bottom: $space-6;
+  overflow-y: auto;
+}
+button[aria-pressed='true'] {
+  border-color: $color-hero;
+  background: $color-hero;
+  color: $color-ink;
+}
+aside > .button-main {
+  flex: none;
+  margin-bottom: $space-4;
+}
+.tokens {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: $space-1;
+  button {
+    padding: $space-1 0;
+    border: $line solid transparent;
+    background: none;
+    font-size: $text-sm;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    &[aria-pressed='true'] {
+      background: $color-hero;
+    }
+  }
+  app-creature-token {
+    width: $token-sm;
+    margin: 0 auto $space-1;
+  }
+}
+.add {
+  align-self: start;
+  min-height: $control;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (max-width: $medium) {
+  :host,
+  :host:has(.reading) {
+    grid-template: auto minmax(0, 1fr) auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  :host:has(.reading) {
+    grid-template-columns: 1fr 1fr;
+  }
+  header,
+  .board,
+  .hint {
+    grid-column: 1 / -1;
+  }
+  app-map-tale {
+    grid-area: 4 / 1;
+  }
+  aside {
+    grid-area: 4 / -2 / 5 / -1;
+    overflow-y: auto;
+  }
+  .rest {
+    flex: none;
+    overflow: visible;
+  }
+}
+@media (min-width: 40rem) and (max-width: $medium) {
+  .now {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+}
+// On a phone, the text takes the place of the tools until it is closed.
+@media (max-width: 40rem) {
+  header {
+    flex-wrap: wrap;
+    gap: $space-2 $space-4;
+    h1 {
+      flex: 1 0 100%;
+      order: 1;
+    }
+  }
+  .reading {
+    app-map-tale {
+      grid-column: 1 / -1;
+    }
+    aside {
+      display: none;
+    }
+  }
+}

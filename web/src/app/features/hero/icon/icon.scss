@@ -1,0 +1,146 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+  min-height: 100dvh;
+  background: $color-panel;
+}
+.problem {
+  margin: 0 $gutter;
+}
+main {
+  display: grid;
+  align-content: start;
+  gap: $space-4;
+  padding: $space-6 $space-8 $space-6 $gutter;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+  app-creature-token {
+    flex: none;
+    width: 8rem;
+  }
+}
+h1 {
+  margin-bottom: $space-2;
+  font-size: clamp(2.5rem, 1.4rem + 3vw, 4.25rem);
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: $title-md;
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: $space-3 $space-2;
+  button {
+    padding: $space-1;
+    border: $line solid transparent;
+    background: none;
+    font-size: $text-sm;
+    line-height: 1.2;
+    cursor: pointer;
+    &[aria-pressed='true'] {
+      border-color: $color-hero;
+      font-weight: 700;
+    }
+  }
+}
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3;
+  button {
+    width: $control;
+    height: $control;
+    border: $line solid $color-soft;
+    border-radius: 50%;
+    cursor: pointer;
+    &[aria-pressed='true'] {
+      border: 4px solid $color-text;
+    }
+  }
+}
+aside {
+  display: grid;
+  align-content: start;
+  gap: $space-3;
+  padding: $space-6 $gutter $space-6 $space-8;
+  background: $color-ground;
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+}
+.window {
+  position: relative;
+  width: min(100%, 26.25rem);
+  aspect-ratio: 1;
+  background: $color-black;
+  cursor: grab;
+  touch-action: none;
+  overflow: hidden;
+  // Darkens what the round pawn will not show.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 6px solid $color-hero;
+    border-radius: 50%;
+    box-shadow: 0 0 0 20rem rgb(7 7 12 / 72%);
+    pointer-events: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  max-width: 26.25rem;
+  min-height: $control;
+  font-weight: 700;
+  input {
+    flex: 1;
+    accent-color: $color-hero;
+  }
+}
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: $space-6;
+}
+// Five cells of a map by three, as large as on a computer.
+.cells {
+  display: grid;
+  place-items: center;
+  width: 280px;
+  height: 168px;
+  margin-top: $space-2;
+  background: conic-gradient(at 2px 2px, transparent 75%, #96957d 0) 0 0 / 56px 56px $color-black;
+  canvas {
+    width: 50px;
+    border: 3px solid $color-hero;
+    border-radius: 50%;
+  }
+}
+@media (max-width: $medium) {
+  :host {
+    grid-template-columns: 1fr;
+  }
+  main,
+  aside {
+    padding: $space-6 $gutter;
+  }
+}

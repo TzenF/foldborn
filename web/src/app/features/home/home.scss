@@ -1,0 +1,112 @@
+@use 'tokens' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.hero {
+  display: flex;
+  flex: 1; // fills the screen until there are campaigns to show below
+  flex-direction: column;
+  background: radial-gradient(circle at 72% 55%, $hall-light, $hall 40%, $hall-deep 90%);
+  padding: $space-6 $gutter $space-8;
+}
+header,
+main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-8;
+}
+.brand {
+  font: 400 #{$title-md}/#{1} $font-title;
+}
+main {
+  flex: 1;
+}
+main img {
+  width: min(44vw, 58vh);
+  height: auto;
+}
+.pitch {
+  display: grid;
+  gap: $space-6;
+  justify-items: start;
+  h1 {
+    max-width: 13ch;
+    font-size: $title-lg;
+  }
+  p {
+    max-width: 28rem;
+    font-size: $text-lg;
+  }
+}
+.problem {
+  margin: 0 $gutter;
+}
+$row: 30rem; // a door, its floor and its name
+$floor: 19.5rem;
+section {
+  padding: $space-12 0 0;
+  background: $hall-wall url('/wall.svg');
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $space-2 $space-6;
+  padding: 0 $gutter $space-8;
+  h2 {
+    font-size: $title-lg;
+  }
+  a {
+    font-weight: 700;
+  }
+}
+// Each row of doors stands on its own floor.
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(3rem, 5.5vw, 5rem);
+  margin: 0;
+  padding: 0 calc(#{$gutter} + 1rem);
+  background: linear-gradient(transparent $floor, $hall-floor $floor) 0 0 / 100% $row;
+  list-style: none;
+  overflow: hidden;
+  a {
+    display: grid;
+    align-content: start;
+    width: $door;
+    height: $row;
+    padding-top: $space-6;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    &:hover strong {
+      text-decoration: underline;
+    }
+  }
+  svg {
+    width: 100%;
+    fill: none;
+    stroke: $color-text;
+    stroke-width: 5;
+    stroke-dasharray: 18 12;
+  }
+  strong {
+    margin-top: $space-4;
+    font: 400 #{$title-sm}/#{1.05} $font-title;
+  }
+  span {
+    margin-top: $space-1;
+    color: $hall-soft;
+    line-height: 1.2;
+  }
+}
+@media (max-width: 40rem) {
+  main {
+    flex-direction: column-reverse;
+  }
+}

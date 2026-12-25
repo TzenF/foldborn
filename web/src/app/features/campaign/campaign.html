@@ -1,0 +1,159 @@
+@if (campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+}
+@if (campaign.value(); as campaign) {
+  <header class="banner">
+    <img [src]="pictureOf(campaign)" alt="" />
+    <nav class="trail">
+      <a routerLink="/">{{ t().allCampaigns }}</a>
+      <a routerLink="universe" data-testid="edit">{{ t().editCampaign }}</a>
+      <app-language-switch />
+      <app-save-status [saves]="[save]" (reload)="load()" />
+    </nav>
+    <h1>{{ campaign.name }}</h1>
+    <p>{{ firstSentence(campaign.universe) }}</p>
+  </header>
+  @if (played(); as played) {
+    <section class="played" data-testid="played" aria-labelledby="played-title">
+      <app-board-view
+        [board]="played.map"
+        [tokens]="played.tokens"
+        [frame]="played.frame"
+        [style.--shape]="played.frame.width / played.frame.height"
+      />
+      <div>
+        <p>{{ t().fight.running }}</p>
+        <h2 id="played-title">{{ played.map.name }}</h2>
+        <p class="soft">{{ t().fight.playedNow(played.round, played.name) }}</p>
+      </div>
+      <a
+        class="button button-main"
+        data-testid="resume"
+        [routerLink]="['maps', played.map.id, 'fight']"
+      >
+        {{ t().fight.goBack }}
+      </a>
+    </section>
+  }
+  <main>
+    <section class="players" aria-labelledby="heroes-title">
+      <h2 id="heroes-title">{{ t().heroes }}</h2>
+      <ul>
+        @for (hero of heroes(); track hero.id) {
+          <li>
+            <a [routerLink]="['heroes', hero.id]" data-testid="hero">
+              <app-creature-token [look]="hero" />
+              <strong>{{ hero.name }}</strong>
+              <span>{{ roleOf(hero) }}</span>
+              <span class="soft">{{ stateOf(hero) }}</span>
+            </a>
+          </li>
+        }
+        <li>
+          <a routerLink="players" data-testid="add-hero">
+            <span class="plus" aria-hidden="true">+</span>
+            {{ t().addHero }}
+          </a>
+        </li>
+      </ul>
+    </section>
+    <div class="texts">
+      <section>
+        <h2>{{ t().story }}</h2>
+        @if (chapter(); as chapter) {
+          <a class="chapter" data-testid="chapter" [routerLink]="['chapters', chapter.id]">
+            <strong>{{ chapter.name }}</strong>
+            <span>{{ progressOf(chapter, chapter, language) }}</span>
+            <span class="opening">{{ opening() }}</span>
+          </a>
+          <a class="button" routerLink="story" data-testid="story">
+            {{ t().tale.open }}
+          </a>
+          <span class="soft">{{ t().tale.chapters(campaign.chapters.length) }}</span>
+        } @else {
+          <p>{{ t().tale.empty }}</p>
+          <a class="button" routerLink="story" data-testid="story">{{ t().tale.first }}</a>
+        }
+      </section>
+      <section>
+        <h2 id="universe-title">{{ t().universe }}</h2>
+        <textarea
+          class="quiet"
+          rows="3"
+          data-testid="universe"
+          aria-labelledby="universe-title"
+          [placeholder]="t().universeEmpty"
+          [appText]="save.current().universe"
+          (appTextChange)="save.change({ universe: $event })"
+        ></textarea>
+      </section>
+    </div>
+    <section aria-labelledby="maps-title">
+      <h2 id="maps-title">{{ t().maps }}</h2>
+      @if (!campaign.maps.length) {
+        <p>{{ t().noMap }}</p>
+      }
+      <ul class="maps">
+        @for (map of campaign.maps; track map.id) {
+          <li>
+            <a [routerLink]="['maps', map.id]" data-testid="map">
+              <app-board-view [board]="map" [pawns]="map.pawns" [creatures]="campaign.creatures" />
+              <strong>{{ map.name }}</strong>
+              <span>{{ summary(map) }}</span>
+            </a>
+          </li>
+        }
+        <li>
+          <a class="new-map" routerLink="maps/new" data-testid="new-map">{{ t().newMap }}</a>
+        </li>
+      </ul>
+    </section>
+    <section aria-labelledby="foes-title">
+      <h2 id="foes-title">{{ t().foes }}</h2>
+      <ul class="foes">
+        @for (foe of foes(); track foe.id) {
+          <li data-testid="foe">
+            <a [routerLink]="['foes', foe.id]">
+              <app-creature-token [look]="foe" />
+              {{ foe.name }}
+            </a>
+          </li>
+        }
+        <li>
+          <button
+            type="button"
+            data-testid="add-foe"
+            (click)="creatureDialog.open(campaign.id, 'foe', foes())"
+          >
+            <span class="plus" aria-hidden="true">+</span>
+            {{ t().addFoe }}
+          </button>
+        </li>
+      </ul>
+    </section>
+    <section aria-labelledby="others-title">
+      <h2 id="others-title">{{ t().fight.others }}</h2>
+      <ul class="foes">
+        @for (other of others(); track other.id) {
+          <li data-testid="other">
+            <a [routerLink]="['foes', other.id]">
+              <app-creature-token [look]="other" />
+              {{ other.name }}
+            </a>
+          </li>
+        }
+        <li>
+          <button
+            type="button"
+            data-testid="add-other"
+            (click)="creatureDialog.open(campaign.id, 'other')"
+          >
+            <span class="plus" aria-hidden="true">+</span>
+            {{ t().fight.addOther }}
+          </button>
+        </li>
+      </ul>
+    </section>
+  </main>
+}
+<app-creature-dialog #creatureDialog (added)="addCreature($event)" />

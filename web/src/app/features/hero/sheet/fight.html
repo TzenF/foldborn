@@ -1,0 +1,139 @@
+@let sheet = store.sheet();
+<div class="main">
+  <div class="health">
+    <strong>{{ t().sheet.hp }}</strong>
+    <div class="points">
+      <button
+        type="button"
+        class="button"
+        data-testid="lose"
+        [attr.aria-label]="t().sheet.loseHp"
+        (click)="heal(-1)"
+      >
+        −
+      </button>
+      <input
+        class="quiet number"
+        data-testid="hp"
+        [attr.aria-label]="t().sheet.hp"
+        [limits]="limits.hp"
+        [appNumber]="sheet.hp"
+        (appNumberChange)="store.set({ hp: $event })"
+      />
+      <span>{{ t().sheet.outOf }}</span>
+      <input
+        class="quiet number max"
+        data-testid="max-hp"
+        [attr.aria-label]="t().sheet.maxHp"
+        [limits]="limits.maxHp"
+        [appNumber]="sheet.maxHp"
+        (appNumberChange)="setMaxHp($event)"
+      />
+      <button type="button" class="button" [attr.aria-label]="t().sheet.gainHp" (click)="heal(1)">
+        +
+      </button>
+    </div>
+    <div class="bar"><div [style.width.%]="health()"></div></div>
+  </div>
+  <div>
+    <label>
+      <strong>{{ t().sheet.armor }}</strong>
+      <input
+        class="quiet number"
+        [limits]="limits.armor"
+        [appNumber]="sheet.armor"
+        (appNumberChange)="store.set({ armor: $event })"
+      />
+    </label>
+    <input
+      class="quiet"
+      [attr.aria-label]="t().sheet.words.armorNote"
+      [placeholder]="t().sheet.words.armorNote"
+      [appText]="sheet.armorNote"
+      (appTextChange)="store.set({ armorNote: $event })"
+    />
+  </div>
+  <div>
+    <strong>{{ t().sheet.initiative }}</strong>
+    <app-bonus class="number" bonus="initiative" [label]="t().sheet.initiative" />
+    <app-corrected bonus="initiative" />
+  </div>
+  <label>
+    <strong>{{ t().sheet.words.speed }}</strong>
+    <input
+      class="quiet number word"
+      [appText]="sheet.speed"
+      (appTextChange)="store.set({ speed: $event })"
+    />
+  </label>
+  <div>
+    <strong>{{ t().sheet.proficiency }}</strong>
+    <app-bonus class="number" bonus="proficiency" [label]="t().sheet.proficiency" />
+    <app-corrected bonus="proficiency" />
+  </div>
+  <div>
+    <label>
+      <strong>{{ t().sheet.words.hitDice }}</strong>
+      <input
+        class="quiet number word"
+        [appText]="sheet.hitDice"
+        (appTextChange)="store.set({ hitDice: $event })"
+      />
+    </label>
+    <label class="inline">
+      <input
+        class="quiet small"
+        [limits]="limits.hitDiceLeft"
+        [appNumber]="sheet.hitDiceLeft"
+        (appNumberChange)="store.set({ hitDiceLeft: $event })"
+      />
+      {{ t().sheet.hitDiceLeft }}
+    </label>
+  </div>
+</div>
+<div class="rest">
+  <label class="inline">
+    {{ t().sheet.tempHp }}
+    <input
+      class="quiet small"
+      [limits]="limits.tempHp"
+      [appNumber]="sheet.tempHp"
+      (appNumberChange)="store.set({ tempHp: $event })"
+    />
+  </label>
+  <div class="inline">
+    {{ t().sheet.deathSaves }}
+    <app-pips
+      [count]="deathSaves"
+      [full]="sheet.deathSuccesses"
+      [label]="t().sheet.deathSaves + ', ' + t().sheet.successes"
+      (changed)="store.set({ deathSuccesses: sheet.deathSuccesses + $event })"
+    />
+    {{ t().sheet.successes }}
+    <app-pips
+      class="failures"
+      [count]="deathSaves"
+      [full]="sheet.deathFailures"
+      [label]="t().sheet.deathSaves + ', ' + t().sheet.failures"
+      (changed)="store.set({ deathFailures: sheet.deathFailures + $event })"
+    />
+    {{ t().sheet.failures }}
+  </div>
+  <div class="inline">
+    <app-pips
+      [count]="1"
+      [full]="sheet.inspiration ? 1 : 0"
+      [label]="t().sheet.inspiration"
+      (changed)="store.set({ inspiration: $event > 0 })"
+    />
+    {{ t().sheet.inspiration }}
+  </div>
+  <label class="inline resistances">
+    {{ t().sheet.words.resistances }}
+    <input
+      class="quiet"
+      [appText]="sheet.resistances"
+      (appTextChange)="store.set({ resistances: $event })"
+    />
+  </label>
+</div>

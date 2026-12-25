@@ -1,0 +1,46 @@
+<main>
+  <div class="trail">
+    <button type="button" class="link" data-testid="back" (click)="closed.emit()">
+      {{ t().moods.back }}
+    </button>
+  </div>
+  <h1>{{ t().moods.title }}</h1>
+  <h2>{{ t().moods.ready }}</h2>
+  <div class="ready">
+    @for (item of ready; track item) {
+      <button
+        type="button"
+        [attr.data-testid]="'ready-' + item"
+        [attr.aria-pressed]="world() === item"
+        (click)="world.set(item)"
+      >
+        <img [src]="pictureOfWorld(item)" alt="" />
+        {{ nameOfWorld(item, t()) }}
+      </button>
+    }
+  </div>
+  <h2>{{ t().moods.compose }}</h2>
+  @for (row of rows(); track row.part) {
+    <h3>{{ row.title }}</h3>
+    <div class="parts">
+      @for (item of row.items; track item.name) {
+        <button
+          type="button"
+          [attr.data-testid]="row.part + '-' + $index"
+          [attr.aria-pressed]="item.chosen"
+          (click)="world.set(item.world)"
+        >
+          <img [src]="pictureOfWorld(item.shown)" alt="" />
+          {{ item.name }}
+        </button>
+      }
+    </div>
+  }
+</main>
+<aside>
+  <img [src]="pictureOfWorld(world())" alt="" data-testid="preview" />
+  <strong>{{ nameOfWorld(world(), t()) }}</strong>
+  <button type="button" class="button button-main" data-testid="take" (click)="taken.emit(world())">
+    {{ t().moods.take }}
+  </button>
+</aside>

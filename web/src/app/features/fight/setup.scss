@@ -1,0 +1,121 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: $space-6 clamp(#{$space-6}, 4.5vw, 4rem);
+  padding: $space-6 $gutter $space-8;
+  background: $color-ground-deep;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $space-2 $space-6;
+  a {
+    font-weight: 700;
+  }
+}
+h1 {
+  font-size: $far-title;
+}
+h2 {
+  font-size: $title-md;
+}
+.others {
+  margin: $space-6 0 $space-2;
+  font-size: $title-sm;
+}
+// The same height in both columns: the pawns stay side by side.
+.help {
+  min-height: 3.375rem;
+  margin: $space-2 0 $space-3;
+  line-height: 1.25;
+  .button {
+    width: 100%;
+  }
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  min-height: 3.875rem;
+  app-creature-token {
+    flex: none;
+    width: $token-sm;
+  }
+  > span {
+    flex: 1;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  > span > :not(strong) {
+    display: block;
+    min-height: 0;
+  }
+  strong {
+    font-size: $text-lg;
+  }
+  input {
+    width: 5.25rem;
+    height: 3rem;
+    border: $line solid $color-soft;
+    background: $color-black;
+    font-size: $title-sm;
+    font-weight: 700;
+    text-align: center;
+    &:focus {
+      border-color: $color-hero;
+      outline: $line solid $color-hero;
+    }
+  }
+}
+.order {
+  align-self: start;
+  padding: $space-4 $space-6 $space-6;
+  background: $color-panel;
+  ol {
+    margin: $space-3 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    min-height: $control;
+  }
+  app-creature-token {
+    flex: none;
+    width: 2.25rem;
+  }
+  strong {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .button-main {
+    width: 100%;
+  }
+}
+.rank,
+.total {
+  font: 400 #{$text-lg}/#{1} $font-title;
+}
+.rank {
+  width: 1.75rem;
+  color: $color-soft;
+  text-align: right;
+}
+.missing {
+  margin-bottom: $space-3;
+  color: $color-hero;
+  font-weight: 700;
+}
+@media (max-width: $medium) {
+  :host {
+    grid-template-columns: 1fr;
+  }
+}

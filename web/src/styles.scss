@@ -1,0 +1,306 @@
+@use '@fontsource/germania-one/latin-400.css' as germania;
+@use '@fontsource/alegreya-sans/latin-400.css' as alegreya;
+@use '@fontsource/alegreya-sans/latin-700.css' as alegreya-bold;
+@use 'tokens' as *;
+@use 'worlds';
+
+:root,
+[data-world='medieval'] {
+  --ground: #12302d;
+  --ground-deep: #0a1716;
+  --panel: #0c1f1d;
+  --soft: #a9c9bf;
+}
+[data-world='space'] {
+  --ground: #2a1a52;
+  --ground-deep: #110a26;
+  --panel: #1a1038;
+  --soft: #c9b8ee;
+}
+[data-world='ruins'] {
+  --ground: #48200f;
+  --ground-deep: #1c0c07;
+  --panel: #2c130a;
+  --soft: #e6bf9f;
+}
+[data-world='sea'] {
+  --ground: #10405c;
+  --ground-deep: #051421;
+  --panel: #08263a;
+  --soft: #acd3de;
+}
+[data-world='jungle'] {
+  --ground: #2c4414;
+  --ground-deep: #101a08;
+  --panel: #1a2a0c;
+  --soft: #cfdc9a;
+}
+[data-world='neon'] {
+  --ground: #4a1240;
+  --ground-deep: #1a0618;
+  --panel: #2d0a28;
+  --soft: #f2b3d8;
+}
+[data-world='forest'] {
+  --ground: #1d4422;
+  --ground-deep: #0a1a0d;
+  --panel: #112a15;
+  --soft: #b8d8a8;
+}
+[data-world='desert'] {
+  --ground: #5a3a12;
+  --ground-deep: #211405;
+  --panel: #38230a;
+  --soft: #edcf9c;
+}
+[data-world='ice'] {
+  --ground: #1f4468;
+  --ground-deep: #0a1826;
+  --panel: #122c45;
+  --soft: #bfdcf2;
+}
+[data-world='volcano'] {
+  --ground: #571616;
+  --ground-deep: #1e0707;
+  --panel: #360d0d;
+  --soft: #f0b5a4;
+}
+@include worlds.palettes;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #0a1716;
+  color: $color-text;
+  font: 400 #{$text-md}/#{1.4} $font-body;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-family: $font-title;
+  font-weight: 400;
+  line-height: 1;
+}
+a {
+  color: inherit;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid $color-text;
+  outline-offset: 3px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: $control;
+  padding: 0 $space-4;
+  border: $line solid $color-soft;
+  background: transparent;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  &:hover {
+    border-color: $color-text;
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+.button-main {
+  min-height: $control-lg;
+  padding: 0 $space-6;
+  border-color: $color-hero;
+  background: $color-hero;
+  color: $color-ink;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+dialog {
+  width: min(#{$dialog}, calc(100vw - #{$space-8}));
+  padding: $space-8;
+  border: $line solid $color-hero;
+  background: $color-panel;
+  color: $color-text;
+  &::backdrop {
+    background: rgb(0 0 0 / 65%);
+  }
+  form {
+    display: grid;
+    gap: $space-6;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend,
+  label {
+    font-weight: 700;
+  }
+}
+
+// A field in a box, for what is typed once: creating, copying, choosing.
+.field {
+  display: block;
+  font-weight: 700;
+}
+:is(.field, dialog) :is(input:is([type='text'], [type='number']), textarea, select) {
+  display: block;
+  width: 100%;
+  min-height: $control;
+  margin-top: $space-1;
+  padding: $space-2 $space-3;
+  border: $line solid $color-soft;
+  border-radius: 0;
+  background: $color-black;
+  font-weight: 400;
+  resize: none;
+}
+// A field that reads like the page around it: a sheet is read more often than written.
+.quiet {
+  width: 100%;
+  padding: $space-1 0;
+  border: 0;
+  border-bottom: $line dashed color-mix(in srgb, $color-soft 40%, transparent);
+  border-radius: 0;
+  background: none;
+  resize: none;
+  &:hover {
+    border-bottom-color: $color-soft;
+  }
+  &:focus {
+    outline: none;
+    border-bottom: $line solid $color-hero;
+    background: rgb(0 0 0 / 30%);
+  }
+}
+::placeholder {
+  color: $color-soft;
+  opacity: 0.75;
+}
+textarea {
+  display: block;
+  overflow: hidden; // it grows with its text (fields.ts)
+}
+
+// The top of a page: its picture on the right, melting into the ground.
+.banner {
+  position: relative;
+  padding: $space-4 $gutter $space-6;
+  background: $color-panel;
+  overflow: hidden;
+  > * {
+    position: relative;
+  }
+  > img {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: max(20rem, 48%);
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 58%; // where the landscapes have their subject
+    mask-image: linear-gradient(to right, transparent, #000 55%);
+    // With no room beside the words, the picture stays far behind them.
+    @media (max-width: $medium) {
+      width: 100%;
+      opacity: 0.3;
+      mask-image: none;
+    }
+  }
+}
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2 $space-6;
+  min-height: $control;
+  a {
+    font-weight: 700;
+  }
+}
+// A round button that adds someone.
+.plus {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 3px dashed $color-soft;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 35%);
+  font-size: $title-lg;
+  line-height: 1;
+}
+.link {
+  min-height: $control;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+// A word to turn on or off at the end of a line: magic, secret.
+.link[aria-pressed] {
+  color: $color-soft;
+  font-weight: 400;
+  text-decoration: none;
+  &:hover {
+    text-decoration: underline;
+  }
+  &[aria-pressed='true'] {
+    color: $color-hero;
+    font-weight: 700;
+  }
+}
+// A box to tick, and its words.
+.check {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  min-height: 2.25rem;
+  cursor: pointer;
+  input {
+    flex: none;
+    width: 1.625rem;
+    height: 1.625rem;
+    margin: 0;
+    accent-color: $color-hero;
+  }
+}
+.soft {
+  color: $color-soft;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: $space-3;
+}
+.error {
+  color: $color-error;
+}

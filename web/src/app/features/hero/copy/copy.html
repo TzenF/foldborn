@@ -1,0 +1,150 @@
+@if (store.campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (store.hero(); as hero) {
+  @let sheet = store.sheet();
+  <aside>
+    @if (frame(); as url) {
+      <div class="file">
+        <strong>{{ hero.pdfName }}</strong>
+        <a [href]="address()" target="_blank" rel="noopener">{{ t().sheet.newTab }}</a>
+      </div>
+      <iframe data-testid="frame" [src]="url" [title]="hero.pdfName"></iframe>
+    } @else {
+      <div class="none">
+        <p>{{ t().sheet.noPdf }}</p>
+        <app-pdf-button [campaignId]="id()" (attached)="store.change($event)" />
+      </div>
+    }
+  </aside>
+  <main>
+    <div class="top">
+      <app-creature-token [look]="hero" />
+      <h1>{{ t().sheet.essentials(hero.name) }}</h1>
+      <app-save-status [saves]="[store.save()!]" (reload)="load()" />
+    </div>
+    <div class="words">
+      @for (word of words; track word) {
+        <label class="field">
+          {{ t().sheet.words[word] }}
+          <input
+            type="text"
+            [attr.data-testid]="word"
+            [appText]="sheet[word]"
+            (appTextChange)="store.write(word, $event)"
+          />
+        </label>
+      }
+      <label class="field">
+        {{ t().sheet.level }}
+        <input
+          type="text"
+          data-testid="level"
+          [limits]="limits.level"
+          [appNumber]="sheet.level"
+          (appNumberChange)="store.set({ level: $event })"
+        />
+      </label>
+    </div>
+    <div class="scores">
+      @for (ability of abilities; track ability) {
+        <label class="field">
+          {{ t().sheet.abilities[ability] }}
+          <input
+            type="text"
+            [attr.data-testid]="ability"
+            [limits]="scores"
+            [appNumber]="sheet.abilities[ability]"
+            (appNumberChange)="setScore(ability, $event)"
+          />
+          <span>{{ bonusOf(ability) }}</span>
+        </label>
+      }
+    </div>
+    <div class="words">
+      <label class="field">
+        {{ t().sheet.maxHp }}
+        <input
+          type="text"
+          data-testid="max-hp"
+          [limits]="limits.maxHp"
+          [appNumber]="sheet.maxHp"
+          (appNumberChange)="setMaxHp($event)"
+        />
+      </label>
+      <label class="field">
+        {{ t().sheet.armor }}
+        <input
+          type="text"
+          data-testid="armor"
+          [limits]="limits.armor"
+          [appNumber]="sheet.armor"
+          (appNumberChange)="store.set({ armor: $event })"
+        />
+      </label>
+      <label class="field">
+        {{ t().sheet.words.speed }}
+        <input
+          type="text"
+          data-testid="speed"
+          [appText]="sheet.speed"
+          (appTextChange)="store.set({ speed: $event })"
+        />
+      </label>
+    </div>
+    <p class="soft">{{ t().sheet.essentialsHelp }}</p>
+    <fieldset>
+      <legend>{{ t().sheet.trainedSaves }}</legend>
+      @for (ability of abilities; track ability) {
+        <button
+          type="button"
+          [attr.data-testid]="'save-' + ability"
+          [attr.aria-pressed]="sheet.saves.includes(ability)"
+          (click)="trainSave(ability)"
+        >
+          {{ t().sheet.abilities[ability] }}
+        </button>
+      }
+    </fieldset>
+    <fieldset>
+      <legend>{{ t().sheet.trainedSkills }}</legend>
+      <p class="soft">{{ t().sheet.trainedHelp }}</p>
+      @for (item of skills(); track item.skill) {
+        @let level = sheet.skills[item.skill] ?? 0;
+        <button
+          type="button"
+          [attr.data-testid]="'skill-' + item.skill"
+          [attr.aria-pressed]="level > 0"
+          [attr.aria-label]="item.name + ' : ' + t().sheet.training[level]"
+          (click)="trainSkill(item.skill)"
+        >
+          {{ item.name }}
+          @if (level === 2) {
+            <app-training [level]="2" />
+          }
+        </button>
+      }
+    </fieldset>
+    <div class="end">
+      <a
+        class="button"
+        queryParamsHandling="preserve"
+        [routerLink]="['/campaigns', id(), 'heroes', heroId()]"
+      >
+        {{ t().sheet.fullSheet }}
+      </a>
+      @if (next(); as other) {
+        <a
+          class="button button-main"
+          data-testid="next"
+          [routerLink]="['/campaigns', id(), 'heroes', other.id, 'copy']"
+        >
+          {{ t().sheet.nextPlayer(other.name) }}
+        </a>
+      } @else {
+        <a class="button button-main" data-testid="next" [routerLink]="['/campaigns', id()]">
+          {{ t().openCampaign }}
+        </a>
+      }
+    </div>
+  </main>
+}

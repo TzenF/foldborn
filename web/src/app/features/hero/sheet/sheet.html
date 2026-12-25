@@ -1,0 +1,181 @@
+@if (store.campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (store.hero(); as hero) {
+  @let sheet = store.sheet();
+  <header class="banner">
+    <img [src]="pictureOf(store.campaign.value()!)" alt="" />
+    <nav class="trail">
+      @if (map(); as mapId) {
+        <a
+          data-testid="back"
+          [routerLink]="
+            fight()
+              ? ['/campaigns', id(), 'maps', mapId, 'fight']
+              : ['/campaigns', id(), 'maps', mapId]
+          "
+          [queryParams]="{ pawn: pawn(), chapter: chapter() }"
+        >
+          {{ fight() ? t().fight.resume : t().backToMap }}
+        </a>
+      } @else {
+        <a data-testid="back" [routerLink]="['/campaigns', id()]">
+          {{ store.campaign.value()!.name }}
+        </a>
+      }
+      <app-save-status [saves]="[store.save()!]" (reload)="load()" />
+    </nav>
+    <div class="who">
+      <a
+        routerLink="icon"
+        queryParamsHandling="preserve"
+        data-testid="icon"
+        [attr.aria-label]="t().changeIcon"
+        [title]="t().changeIcon"
+      >
+        <app-creature-token [look]="hero" />
+      </a>
+      <div>
+        <h1>{{ hero.name }}</h1>
+        <p data-testid="summary">{{ summary() }}</p>
+        <p class="soft">{{ details() }}</p>
+      </div>
+    </div>
+    <details [open]="isNew()">
+      <summary>{{ t().sheet.identity }}</summary>
+      <div class="identity">
+        <label class="field">
+          {{ t().sheet.name }}
+          <input
+            type="text"
+            data-testid="name"
+            [max]="maxName"
+            [appText]="hero.name"
+            (appTextChange)="store.change({ name: $event })"
+          />
+        </label>
+        <label class="field">
+          {{ t().playedBy }}
+          <input
+            type="text"
+            [appText]="hero.player"
+            (appTextChange)="store.change({ player: $event })"
+          />
+        </label>
+        @for (word of identity; track word) {
+          <label class="field">
+            {{ t().sheet.words[word] }}
+            <input
+              type="text"
+              [attr.data-testid]="word"
+              [appText]="sheet[word]"
+              (appTextChange)="store.write(word, $event)"
+            />
+          </label>
+        }
+        <label class="field">
+          {{ t().sheet.level }}
+          <input
+            type="text"
+            data-testid="level"
+            [limits]="limits.level"
+            [appNumber]="sheet.level"
+            (appNumberChange)="store.set({ level: $event })"
+          />
+        </label>
+        <label class="field">
+          {{ t().sheet.xp }}
+          <input
+            type="text"
+            [limits]="limits.xp"
+            [appNumber]="sheet.xp"
+            (appNumberChange)="store.set({ xp: $event })"
+          />
+        </label>
+      </div>
+    </details>
+  </header>
+  <app-fight />
+  <app-abilities />
+  <main>
+    <app-skills />
+    <div class="column">
+      <app-attacks />
+      <section>
+        <div class="line">
+          <h2>{{ t().sheet.spells }}</h2>
+          <a class="button" routerLink="spells" queryParamsHandling="preserve" data-testid="spells">
+            {{ sheet.spells.length ? t().sheet.openSpells : t().sheet.addSpell }}
+          </a>
+        </div>
+        @if (sheet.spells.length) {
+          <p>{{ t().sheet.spellCount(sheet.spells.length) }}</p>
+        }
+      </section>
+      <section>
+        <h2>{{ t().sheet.capacities }}</h2>
+        @for (part of capacities; track part) {
+          <label>
+            <strong>{{ t().sheet.parts[part] }}</strong>
+            <textarea
+              class="quiet"
+              rows="1"
+              [attr.data-testid]="part"
+              [appText]="sheet[part]"
+              (appTextChange)="store.write(part, $event)"
+            ></textarea>
+          </label>
+        }
+      </section>
+      <app-equipment />
+    </div>
+    <div class="column">
+      <section class="secret">
+        <h2 id="notes-title">{{ t().sheet.parts.notes }}</h2>
+        <textarea
+          class="quiet"
+          rows="3"
+          data-testid="notes"
+          aria-labelledby="notes-title"
+          [appText]="sheet.notes"
+          (appTextChange)="store.set({ notes: $event })"
+        ></textarea>
+      </section>
+      <app-extras />
+      <section>
+        <h2>{{ t().sheet.received }}</h2>
+        @if (hero.pdfName; as name) {
+          <p>
+            <strong>{{ name }}</strong>
+          </p>
+          <div class="line">
+            <a class="button" routerLink="copy" queryParamsHandling="preserve" data-testid="copy">
+              {{ t().sheet.openBeside }}
+            </a>
+            <app-pdf-button replace [campaignId]="id()" (attached)="store.change($event)" />
+          </div>
+        } @else {
+          <p class="soft">{{ t().sheet.noPdf }}</p>
+          <app-pdf-button [campaignId]="id()" (attached)="store.change($event)" />
+        }
+      </section>
+      <section>
+        <h2>{{ t().sheet.storyTitle }}</h2>
+        @for (part of story; track part) {
+          <label>
+            <strong>{{ t().sheet.parts[part] }}</strong>
+            <textarea
+              class="quiet"
+              rows="1"
+              [attr.data-testid]="part"
+              [appText]="sheet[part]"
+              (appTextChange)="store.write(part, $event)"
+            ></textarea>
+          </label>
+        }
+      </section>
+      <button type="button" class="link" data-testid="delete" (click)="remove()">
+        {{ t().sheet.remove }}
+      </button>
+    </div>
+  </main>
+}
