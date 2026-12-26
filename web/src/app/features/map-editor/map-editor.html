@@ -4,11 +4,17 @@
   <div class="top">
     <header>
       @if (chapter()) {
-        <a [routerLink]="['/campaigns', id(), 'chapters', chapter()]" data-testid="back">
+        <a
+          class="button"
+          [routerLink]="['/campaigns', id(), 'chapters', chapter()]"
+          data-testid="back"
+        >
           {{ t().backToChapter }}
         </a>
       } @else {
-        <a [routerLink]="['/campaigns', id()]" data-testid="back">{{ campaign.value()?.name }}</a>
+        <a class="button" [routerLink]="['/campaigns', id(), 'maps']" data-testid="back">{{
+          t().pages.maps
+        }}</a>
       }
       <h1>
         <input
@@ -203,7 +209,7 @@
                 </div>
                 <button
                   type="button"
-                  class="add"
+                  class="link add"
                   [attr.data-testid]="'add-' + group.side"
                   (click)="creatureDialog.open(id(), group.side, foes())"
                 >
@@ -212,7 +218,7 @@
                 @if (group.side === 'other') {
                   <button
                     type="button"
-                    class="add"
+                    class="link add"
                     data-testid="open-stranger"
                     (click)="stranger()?.open()"
                   >
@@ -266,7 +272,7 @@
           @if (!tales().length) {
             <app-note-loot [campaignId]="id()" (saved)="update($event)" />
           }
-          <button type="button" class="add" data-testid="delete" (click)="throwAway()">
+          <button type="button" class="link add" data-testid="delete" (click)="throwAway()">
             {{ t().deleteMap }}
           </button>
         }

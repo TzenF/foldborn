@@ -19,19 +19,32 @@ import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { Door } from '../../shared/door';
 import { TextField } from '../../shared/fields';
+import { LanguageSwitch } from '../../shared/language-switch';
+import { Place } from '../../shared/place';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
 import { pictureOfWorld, worldLike } from '../../shared/worlds';
+import { CampaignBar } from '../campaign/campaign-bar';
 import { Moods } from './moods';
 import { nameOfWorld } from './names';
 
-/** The page that creates a campaign, and later changes its name, its universe and its mood. */
+/** The page that creates a campaign, and later its settings: its name, its universe, its mood and the language. */
 @Component({
   selector: 'app-universe',
-  imports: [RouterLink, Door, Moods, Problem, SaveStatusLine, TextField],
+  imports: [
+    RouterLink,
+    CampaignBar,
+    Door,
+    LanguageSwitch,
+    Moods,
+    Place,
+    Problem,
+    SaveStatusLine,
+    TextField,
+  ],
   templateUrl: './universe.html',
   styleUrl: './universe.scss',
-  host: { '[attr.data-world]': 'content().world' },
+  host: { '[attr.data-world]': 'content().world', '[class.ready]': 'content().ready' },
 })
 export class UniversePage {
   /** Empty for a new campaign. */
@@ -62,6 +75,11 @@ export class UniversePage {
     ready: false,
   });
   protected readonly content = this.save.current;
+  /** The campaign as it is written now, for its menu; nothing while it is being created. */
+  protected readonly written = computed(() => {
+    const campaign = this.campaign.value();
+    return campaign && this.content().ready ? { ...campaign, ...this.content() } : null;
+  });
   protected readonly nameless = computed(() => !this.content().name.trim());
 
   /** Reads the campaign to change; a new one takes its own address as soon as it is saved. */

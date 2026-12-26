@@ -28,11 +28,12 @@ h1 {
   overflow-wrap: anywhere;
 }
 summary {
+  @include facet($color-action);
   display: inline-block;
   min-height: $control;
+  padding: 0 $space-6;
   font-weight: 700;
   line-height: $control;
-  text-decoration: underline;
   cursor: pointer;
 }
 .identity {

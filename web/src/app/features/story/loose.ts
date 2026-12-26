@@ -10,9 +10,12 @@ import { Language } from '../../core/language';
   template: `
     <h2>{{ t().tale.loose }}</h2>
     @for (chapter of chapters(); track chapter.id) {
-      <a data-testid="loose" [routerLink]="['/campaigns', campaignId(), 'chapters', chapter.id]">{{
-        chapter.name
-      }}</a>
+      <a
+        class="link"
+        data-testid="loose"
+        [routerLink]="['/campaigns', campaignId(), 'chapters', chapter.id]"
+        >{{ chapter.name }}</a
+      >
     }
   `,
   styleUrl: './loose.scss',

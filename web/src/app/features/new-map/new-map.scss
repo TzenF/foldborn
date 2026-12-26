@@ -6,6 +6,9 @@
   padding: $space-6 $gutter $space-12;
   background: $color-ground-deep;
 }
+app-campaign-bar {
+  margin: (-$space-6) calc(-1 * #{$gutter}) $space-6;
+}
 header {
   display: flex;
   flex-wrap: wrap;

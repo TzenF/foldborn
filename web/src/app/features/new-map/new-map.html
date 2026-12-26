@@ -2,14 +2,16 @@
   <app-problem [kind]="problem" (retry)="load()" />
 }
 @if (campaign.value(); as campaign) {
+  <app-campaign-bar [campaign]="campaign" on="maps" inside />
   <header>
     <h1>{{ t().newMap }}</h1>
     @if (chapter()) {
-      <a [routerLink]="['/campaigns', id(), 'chapters', chapter()]" data-testid="back">{{
-        t().backToChapter
-      }}</a>
-    } @else {
-      <a [routerLink]="['/campaigns', id()]" data-testid="back">{{ campaign.name }}</a>
+      <a
+        class="button"
+        [routerLink]="['/campaigns', id(), 'chapters', chapter()]"
+        data-testid="back"
+        >{{ t().backToChapter }}</a
+      >
     }
   </header>
   <main>

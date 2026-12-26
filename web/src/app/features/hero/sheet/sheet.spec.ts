@@ -120,12 +120,13 @@ describe('SheetPage', () => {
     );
   });
 
-  it('leads back to the map the reader comes from, else to the campaign', async () => {
+  it('leads back to the map the reader comes from, else leaves it to the menu', async () => {
     const { root } = await openHero(SheetPage, [WREN], {}, { map: 'crypt', pawn: 'p1' });
     expect(byId(root, 'back').getAttribute('href')).toBe('/campaigns/mill/maps/crypt?pawn=p1');
     TestBed.resetTestingModule();
     const other = await openHero(SheetPage);
-    expect(byId(other.root, 'back').getAttribute('href')).toBe('/campaigns/mill');
+    expect(other.root.querySelector('[data-testid="back"]')).toBeNull();
+    expect(byId(other.root, 'to-people').getAttribute('aria-current')).toBe('true');
   });
 
   it('puts the player in the trash after asking', async () => {
@@ -133,7 +134,7 @@ describe('SheetPage', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     click('delete');
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/campaigns', 'mill']));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/campaigns', 'mill', 'people']));
     expect(api.throwAway).toHaveBeenCalledWith('creatures', 'wren');
   });
 

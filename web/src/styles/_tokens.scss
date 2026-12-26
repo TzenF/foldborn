@@ -5,10 +5,13 @@ $color-ground: var(--ground);
 $color-ground-deep: var(--ground-deep);
 $color-panel: var(--panel);
 $color-soft: var(--soft); // secondary text on the ground
+$color-action: var(--action); // a button: the ground, brighter
+$color-action-light: var(--action-light);
 $color-text: #fff1dc;
 $color-ink: #1d1020; // text on gold
 $color-black: #07070c;
-$color-hero: #ffc24a; // gold: the players, and what the reader can do
+$color-hero: #ffc24a; // gold: the players, and the one thing to do first on a page
+$color-hero-light: #ffd785;
 $color-foe: #d23b2a; // red: the enemies
 $color-neutral: #acd3de; // pale blue: neither a player nor an enemy
 $color-error: #ffb3a3;
@@ -25,6 +28,8 @@ $hall-wall: #1c1626;
 $hall-panel: #2a2038;
 $hall-floor: #110d18;
 $hall-soft: #cfc3dc;
+$hall-action: #5b3485;
+$hall-action-light: #7446a6;
 
 $font-title: 'Germania One', 'Trebuchet MS', sans-serif;
 $font-body: 'Alegreya Sans', 'Trebuchet MS', sans-serif;
@@ -64,6 +69,8 @@ $gutter: clamp(1.25rem, 4.4vw, 4rem);
 $control: 2.875rem; // 46px: comfortable under a finger
 $control-lg: 3.625rem; // 58px
 $line: 2px;
+$cut: 9px; // the two cut corners of a button, like the faces of the die
+$bar: 4.75rem; // 76px: the menu of a campaign
 $panel-width: 21.5rem; // 344px: three elements side by side
 $context: 5.25rem; // 84px: a name and a button, or three lines of help
 $tile: 5.75rem; // 92px: an element and its name
@@ -82,5 +89,20 @@ $dialog: 33rem; // 528px
 $fight-panel: clamp(20.5rem, 23.4vw, 32rem); // 337px on a laptop: the map keeps the rest
 $medium: 60rem; // 960px: under this, the panel goes below the board
 $phone: 40rem; // 640px: a phone held upright
+$low: 52rem; // 832px high: the window of a small laptop
 $short: 45rem; // 720px high: a small phone held upright
 $flat: 30rem; // 480px high: a phone lying on its side
+
+/// Gives a button the shape of a face of the die, in the colour of --face. Its focus ring stays whole around it.
+@mixin facet($color) {
+  --face: #{$color};
+
+  border: 0;
+  background: linear-gradient(
+    135deg,
+    transparent $cut,
+    var(--face) calc(#{$cut} + 0.5px),
+    var(--face) calc(100% - #{$cut} - 0.5px),
+    transparent calc(100% - #{$cut})
+  );
+}

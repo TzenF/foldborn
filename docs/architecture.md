@@ -7,6 +7,22 @@ rules/   Pure functions shared by both: the board, the pawns, what is allowed.
 db/      Migrations, applied in order when the server starts.
 ```
 
+## The pages
+
+The first page is the die alone, as high as the window; the campaigns wait below. Every page of a campaign starts with
+the same menu (`features/campaign/campaign-bar.ts`): session, story, characters, maps, loot, then the search and the
+settings. A page that belongs to one of them (a chapter, a sheet, a new map) shows the menu too, with `inside`. Only a map
+and a fight take the whole screen, with one button to leave. A page adds a button to go back only when the reader comes
+from somewhere the menu does not know: the fight, the map or the chapter named in the address (`map`, `fight`, `chapter`).
+
+`/campaigns/:id` is the next session. `/campaigns/:id/universe` creates a campaign and `/campaigns/:id/settings` changes
+it: it is the same page, which shows the menu once the campaign is ready. The campaign opened last is remembered by the
+browser (`core/last-campaign.ts`), not by the database.
+
+There are two kinds of buttons, in `styles.scss`: `button` for what a page can do, with `button-main` in gold for the one
+to press first, and `link` for what matters less. Both take the shape of a face of the die from the mixin `facet`, whose
+colour is `--face`: change that variable, never the background.
+
 ## A map
 
 A map has two layers of the same size: the **ground**, which every cell has, and the **things** that stand on it. Each is

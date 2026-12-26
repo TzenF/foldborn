@@ -66,11 +66,19 @@
   --soft: #f0b5a4;
 }
 @include worlds.palettes;
+:root,
+[data-world] {
+  --action: oklch(from var(--ground) calc(l + 0.13) calc(c + 0.015) h);
+  --action-light: oklch(from var(--ground) calc(l + 0.21) calc(c + 0.02) h);
+}
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+html {
+  scroll-padding-top: calc(#{$bar} + #{$space-4}); // the menu stays over the page
 }
 body {
   margin: 0;
@@ -93,6 +101,7 @@ h3 {
 }
 a {
   color: inherit;
+  text-decoration: none;
 }
 button,
 input,
@@ -106,19 +115,20 @@ textarea {
   outline-offset: 3px;
 }
 
+// What a page can do. One of them is gold: the one to press first.
 .button {
+  @include facet($color-action);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: $control;
-  padding: 0 $space-4;
-  border: $line solid $color-soft;
-  background: transparent;
+  padding: 0 $space-6;
+  color: $color-text;
   font-weight: 700;
-  text-decoration: none;
+  text-align: center;
   cursor: pointer;
   &:hover {
-    border-color: $color-text;
+    --face: #{$color-action-light};
   }
   &:disabled {
     opacity: 0.45;
@@ -126,11 +136,27 @@ textarea {
   }
 }
 .button-main {
+  --face: #{$color-hero};
   min-height: $control-lg;
-  padding: 0 $space-6;
-  border-color: $color-hero;
-  background: $color-hero;
   color: $color-ink;
+  &:hover {
+    --face: #{$color-hero-light};
+  }
+}
+// What matters less, beside a text or in a list: correct, take out, choose something else.
+.link {
+  @include facet(color-mix(in srgb, $color-soft 16%, transparent));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-2;
+  min-height: $control;
+  padding: 0 $space-4;
+  font-weight: 700;
+  cursor: pointer;
+  &:hover {
+    --face: color-mix(in srgb, #{$color-soft} 32%, transparent);
+  }
 }
 
 .visually-hidden {
@@ -235,15 +261,13 @@ textarea {
     }
   }
 }
+// Under the menu: where the reader comes from, and whether all is saved.
 .trail {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: $space-2 $space-6;
+  gap: $space-2 $space-4;
   min-height: $control;
-  a {
-    font-weight: 700;
-  }
 }
 // A round button that adds someone.
 .plus {
@@ -278,27 +302,19 @@ textarea {
     }
   }
 }
-.link {
-  min-height: $control;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-}
 // A word to turn on or off at the end of a line: magic, secret.
 .link[aria-pressed] {
   color: $color-soft;
   font-weight: 400;
-  text-decoration: none;
-  &:hover {
-    text-decoration: underline;
-  }
   &[aria-pressed='true'] {
     color: $color-hero;
     font-weight: 700;
   }
+}
+// The address of a source, in a text about it.
+.source {
+  color: $color-soft;
+  text-decoration: underline;
 }
 // A box to tick, and its words.
 .check {

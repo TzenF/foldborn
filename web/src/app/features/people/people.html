@@ -1,0 +1,89 @@
+@if (campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (campaign.value(); as campaign) {
+  <app-campaign-bar [campaign]="campaign" on="people" />
+  <section class="players" aria-labelledby="heroes-title">
+    <div class="title">
+      <h1 id="heroes-title">{{ t().pages.players }}</h1>
+      <a
+        class="button"
+        data-testid="add-hero"
+        [routerLink]="['/campaigns', campaign.id, 'players']"
+      >
+        {{ t().addHero }}
+      </a>
+    </div>
+    <ul>
+      @for (hero of heroes(); track hero.id) {
+        <li>
+          <a data-testid="hero" [routerLink]="['/campaigns', campaign.id, 'heroes', hero.id]">
+            <app-creature-token [look]="hero" />
+            <span>
+              <strong>{{ hero.name }}</strong>
+              <span class="soft">{{ roleOf(hero) }}</span>
+              @if (hero.player) {
+                <span class="soft">{{ t().playedByName(hero.player) }}</span>
+              }
+              <app-health [sheet]="hero.sheet" />
+            </span>
+          </a>
+        </li>
+      } @empty {
+        <li>{{ t().pages.noHero }}</li>
+      }
+    </ul>
+  </section>
+  <main>
+    <section aria-labelledby="foes-title">
+      <div class="title">
+        <h2 id="foes-title">{{ t().pages.foes }}</h2>
+        <button
+          type="button"
+          class="button"
+          data-testid="add-foe"
+          (click)="dialog.open(campaign.id, 'foe', foes())"
+        >
+          {{ t().addFoe }}
+        </button>
+      </div>
+      @if (!foes().length) {
+        <p class="soft">{{ t().pages.noFoe }}</p>
+      }
+      <ul class="many">
+        @for (foe of foes(); track foe.id) {
+          <li>
+            <a data-testid="foe" [routerLink]="['/campaigns', campaign.id, 'foes', foe.id]">
+              <app-creature-token [look]="foe" />
+              {{ foe.name }}
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+    <section aria-labelledby="others-title">
+      <div class="title">
+        <h2 id="others-title">{{ t().pages.others }}</h2>
+        <button
+          type="button"
+          class="button"
+          data-testid="add-other"
+          (click)="dialog.open(campaign.id, 'other')"
+        >
+          {{ t().fight.addOther }}
+        </button>
+      </div>
+      <p class="soft">{{ t().pages.othersHelp }}</p>
+      <ul class="many">
+        @for (other of others(); track other.id) {
+          <li>
+            <a data-testid="other" [routerLink]="['/campaigns', campaign.id, 'foes', other.id]">
+              <app-creature-token [look]="other" />
+              {{ other.name }}
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  </main>
+}
+<app-creature-dialog #dialog (added)="add($event)" />

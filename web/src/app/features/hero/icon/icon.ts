@@ -6,6 +6,7 @@ import { CreatureToken } from '../../../shared/creature-token';
 import { GROUNDS } from '../../../shared/pawn';
 import { Problem } from '../../../shared/problem';
 import { SaveStatusLine } from '../../../shared/save-status';
+import { CampaignBar } from '../../campaign/campaign-bar';
 import { HeroPage } from '../hero-page';
 import { HeroStore } from '../hero-store';
 import { type View, changeView, squareOf, wholeView } from './frame';
@@ -21,7 +22,7 @@ const STEPS: Record<string, readonly [number, number]> = {
 /** The page that chooses what a player or an enemy looks like on the map. The sheet has no say in it. */
 @Component({
   selector: 'app-icon',
-  imports: [RouterLink, CreatureToken, Problem, SaveStatusLine],
+  imports: [CampaignBar, RouterLink, CreatureToken, Problem, SaveStatusLine],
   providers: [HeroStore],
   templateUrl: './icon.html',
   styleUrl: './icon.scss',

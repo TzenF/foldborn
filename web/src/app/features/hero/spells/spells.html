@@ -2,9 +2,14 @@
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (store.hero(); as hero) {
   @let sheet = store.sheet();
+  <app-campaign-bar [campaign]="store.campaign.value()!" on="people" inside />
   <header>
     <nav class="trail">
-      <a [routerLink]="['/campaigns', id(), 'heroes', heroId()]" queryParamsHandling="preserve">
+      <a
+        class="button"
+        [routerLink]="['/campaigns', id(), 'heroes', heroId()]"
+        queryParamsHandling="preserve"
+      >
         {{ t().sheet.backToSheet }}
       </a>
       <app-save-status [saves]="[store.save()!]" (reload)="load()" />

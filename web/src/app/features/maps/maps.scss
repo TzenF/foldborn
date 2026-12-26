@@ -1,0 +1,45 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: linear-gradient($color-ground, $color-ground-deep);
+}
+.problem {
+  margin: 0 $gutter;
+}
+main {
+  display: grid;
+  gap: $space-8;
+  padding: $space-8 $gutter $space-12;
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-4;
+}
+h1 {
+  font-size: clamp(2.5rem, 1.6rem + 2.4vw, 4.125rem);
+}
+h2 {
+  margin-bottom: $space-4;
+  font-size: $title-sm;
+  a {
+    color: $color-hero;
+  }
+}
+p {
+  font-size: $text-lg;
+}
+.maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  gap: $space-8;
+}
+.large {
+  --height: 18rem;
+
+  grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr));
+}

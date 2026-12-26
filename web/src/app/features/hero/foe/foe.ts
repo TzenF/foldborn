@@ -10,6 +10,7 @@ import { Place } from '../../../shared/place';
 import { Problem } from '../../../shared/problem';
 import { SaveStatusLine } from '../../../shared/save-status';
 import { pictureOf } from '../../../shared/worlds';
+import { CampaignBar } from '../../campaign/campaign-bar';
 import { BonusField, Corrected } from '../bonus';
 import { HeroPage } from '../hero-page';
 import { HeroStore } from '../hero-store';
@@ -20,6 +21,7 @@ import { Attacks } from '../sheet/attacks';
 @Component({
   selector: 'app-foe',
   imports: [
+    CampaignBar,
     NgTemplateOutlet,
     RouterLink,
     Abilities,
@@ -91,6 +93,6 @@ export class FoePage extends HeroPage {
     )
       return;
     await this.api.throwAway('creatures', this.heroId());
-    await this.router.navigate(['/campaigns', this.id()]);
+    await this.router.navigate(['/campaigns', this.id(), 'people']);
   }
 }

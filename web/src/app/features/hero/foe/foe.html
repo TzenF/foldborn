@@ -2,11 +2,18 @@
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (store.hero(); as foe) {
   @let sheet = store.sheet();
+  <app-campaign-bar
+    [campaign]="store.campaign.value()!"
+    on="people"
+    inside
+    [from]="{ map: map(), fight: fight(), pawn: pawn(), chapter: chapter(), who: who() }"
+  />
   <header class="banner">
     <img [src]="pictureOf(store.campaign.value()!)" alt="" />
     <nav class="trail">
       @if (map(); as mapId) {
         <a
+          class="button"
           data-testid="back"
           [routerLink]="
             fight()
@@ -19,15 +26,12 @@
         </a>
       } @else if (chapter()) {
         <a
+          class="button"
           data-testid="back"
           [routerLink]="['/campaigns', id(), 'chapters', chapter()]"
           [queryParams]="{ who: who() }"
         >
           {{ t().backToChapter }}
-        </a>
-      } @else {
-        <a data-testid="back" [routerLink]="['/campaigns', id()]">
-          {{ store.campaign.value()!.name }}
         </a>
       }
       <button type="button" class="link" data-testid="copy" (click)="copy()">

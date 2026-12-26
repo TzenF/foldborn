@@ -11,6 +11,7 @@ import { CLUES_EN, CLUES_FR, HANDOUTS_EN, HANDOUTS_FR, LAST_EN, LAST_FR } from '
 import { FIGHT_EN, FIGHT_FR } from './fight-texts';
 import { LOOT_EN, LOOT_FR } from './loot-texts';
 import { NAMES_EN, NAMES_FR } from './name-texts';
+import { PAGES_EN, PAGES_FR } from './page-texts';
 import { SEARCH_EN, SEARCH_FR } from './search-texts';
 import { STATES_EN, STATES_FR } from './state-texts';
 import { TABLE_EN, TABLE_FR } from './table-texts';
@@ -26,6 +27,7 @@ export const EN = {
   states: STATES_EN,
   names: NAMES_EN,
   loot: LOOT_EN,
+  pages: PAGES_EN,
   search: SEARCH_EN,
   table: TABLE_EN,
   tagline: 'Every campaign has its own world',
@@ -112,7 +114,6 @@ export const EN = {
   itsUniverse: 'Its universe, in your own words',
   universePlaceholder: 'Underwater steampunk. Copper cities at the bottom of an endless ocean…',
   toPlayers: 'Add the players',
-  toCampaign: 'Back to the campaign',
   deleteCampaign: 'Delete the campaign',
   confirmCampaign:
     'Put this campaign in the trash, with its players and maps? You can take it back for 30 days.',
@@ -126,7 +127,6 @@ export const EN = {
   openCampaign: 'Open the campaign',
 
   // The campaign
-  editCampaign: 'Edit the campaign',
   story: 'The story',
   universe: 'The universe',
   universeEmpty: 'Say here what this world is made of.',
@@ -217,10 +217,8 @@ export const EN = {
 
   // The story
   tale: {
-    open: 'Open the story',
     first: 'Write the first chapter',
     empty: 'Write a first chapter, or bring in a text you already have. Only you read it.',
-    chapters: (count: number) => (count === 1 ? '1 chapter' : `${count} chapters`),
     import: 'Import a text',
     add: 'Add a chapter',
     chapter: (number: number) => `Chapter ${number}`,
@@ -262,9 +260,7 @@ export const EN = {
     coming: (day: string) => `Next session, ${day}`,
     unwritten: 'Not written yet',
     pages: (count: number) => (count === 1 ? '1 page' : `${count} pages`),
-    universe: 'Read the universe again',
 
-    back: 'Back to the story',
     name: 'Title of the chapter',
     after: (chapter: string, choice: string) =>
       choice ? `After “${chapter}”, if: ${choice}` : `After “${chapter}”`,
@@ -890,6 +886,7 @@ export const FR: Texts = {
   states: STATES_FR,
   names: NAMES_FR,
   loot: LOOT_FR,
+  pages: PAGES_FR,
   search: SEARCH_FR,
   table: TABLE_FR,
   tagline: 'Chaque campagne a son monde',
@@ -978,7 +975,6 @@ export const FR: Texts = {
   itsUniverse: 'Son univers, avec tes mots',
   universePlaceholder: 'Steampunk sous-marin. Des cités de cuivre au fond d’un océan sans surface…',
   toPlayers: 'Ajouter les joueurs',
-  toCampaign: 'Revenir à la campagne',
   deleteCampaign: 'Supprimer la campagne',
   confirmCampaign:
     'Mettre cette campagne à la corbeille, avec ses joueurs et ses cartes ? Tu peux la récupérer pendant 30 jours.',
@@ -992,7 +988,6 @@ export const FR: Texts = {
   openCampaign: 'Ouvrir la campagne',
 
   // The campaign
-  editCampaign: 'Modifier la campagne',
   story: 'L’histoire',
   universe: 'L’univers',
   universeEmpty: 'Dis ici de quoi ce monde est fait.',
@@ -1080,10 +1075,8 @@ export const FR: Texts = {
 
   // The story
   tale: {
-    open: 'Ouvrir l’histoire',
     first: 'Écrire le premier chapitre',
     empty: 'Écris un premier chapitre, ou importe un texte que tu as déjà. Toi seul le lis.',
-    chapters: (count) => (count === 1 ? '1 chapitre' : `${count} chapitres`),
     import: 'Importer un texte',
     add: 'Ajouter un chapitre',
     chapter: (number) => `Chapitre ${number}`,
@@ -1125,9 +1118,7 @@ export const FR: Texts = {
     coming: (day) => `Prochaine séance, le ${day}`,
     unwritten: 'Pas encore écrit',
     pages: (count) => (count === 1 ? '1 page' : `${count} pages`),
-    universe: 'Relire l’univers',
 
-    back: 'Revenir à l’histoire',
     name: 'Titre du chapitre',
     after: (chapter, choice) =>
       choice ? `Après « ${chapter} », si : ${choice}` : `Après « ${chapter} »`,

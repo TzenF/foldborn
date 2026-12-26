@@ -1,191 +1,176 @@
 @use 'tokens' as *;
 
 :host {
-  display: block;
-  min-height: 100vh;
-  background: linear-gradient($color-panel, $color-ground-deep);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: $color-panel;
 }
 .problem {
   margin: 0 $gutter;
 }
-h1 {
-  margin: $space-8 0 $space-2;
-  font-size: $title-lg;
-  overflow-wrap: anywhere;
-}
-.banner p {
-  min-height: 1.4em;
-  font-size: $text-lg;
+// The world of the campaign, on the right, melting into the ground.
+.landscape {
+  position: absolute;
+  inset: 0 0 auto auto;
+  z-index: -1;
+  width: 62%;
+  height: max(70dvh, 34rem);
+  object-fit: cover;
+  object-position: 50% 58%;
+  mask-image: linear-gradient(to right, transparent, #000 60%);
 }
 main {
   display: grid;
-  gap: $space-12;
-  padding: 0 $gutter $space-12;
+  flex: 1;
+  align-content: center;
+  justify-items: start;
+  max-width: 52rem;
+  padding: $space-8 $gutter;
+  overflow-wrap: anywhere;
 }
-h2 {
-  margin-bottom: $space-4;
+h1 {
+  font-size: $title-lg;
+}
+main h2 {
+  margin-top: $space-8;
+  color: $color-hero;
   font-size: $title-md;
 }
-ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $space-6;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.state {
+  margin-top: $space-2;
+  font-size: $text-lg;
+  font-weight: 700;
 }
-.played {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: $space-8;
-  padding: $space-4 $gutter;
-  background: $color-black;
-  app-board-view {
-    width: min(100%, #{$map-card * 0.45} * var(--shape));
-    height: auto;
-    aspect-ratio: var(--shape);
-  }
-  h2 {
-    margin: $space-1 0;
-  }
-  @media (max-width: $medium) {
-    grid-template-columns: 1fr;
-    gap: $space-4;
-  }
-}
-.players {
-  margin: 0 calc(-1 * #{$gutter});
-  padding: $space-8 $gutter;
-  background: $color-ground;
-  li {
-    width: $token-lg;
-  }
-  a {
-    display: grid;
-    font-weight: 700;
-    line-height: 1.25;
-    text-align: center;
-    text-decoration: none;
-    overflow-wrap: anywhere;
-  }
-  a:hover strong {
-    text-decoration: underline;
-  }
-  strong {
-    margin-top: $space-3;
-    font: 400 #{$title-md}/#{1.05} $font-title;
-  }
-  a > span:not(.plus) {
-    font-weight: 400;
-  }
-  .plus {
-    width: 85%;
-    margin: 0 auto $space-3;
-  }
-}
-.players .loot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: $space-3 $space-4;
-  margin-top: $space-6;
-}
-.texts {
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: $space-8 $space-12;
-  textarea,
-  p {
-    font-size: $text-lg;
-    line-height: 1.5;
-  }
-  .button {
-    margin: $space-4 $space-4 0 0;
-  }
-}
-.chapter {
-  display: grid;
-  gap: $space-1;
-  padding: $space-4 $space-6;
-  background: $color-ground;
-  text-decoration: none;
-  &:hover {
-    outline: 3px solid $color-hero;
-  }
-  strong {
-    font: 400 #{$title-sm}/#{1.1} $font-title;
-    overflow-wrap: anywhere;
-  }
-}
-.opening {
+.told {
   display: -webkit-box;
-  color: $color-soft;
+  max-width: 38rem;
+  margin-top: $space-2;
+  font-size: $text-lg;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
-.maps {
-  margin-top: $space-4;
-  li {
-    width: min(#{$map-card}, 100%);
-    &:only-child {
-      width: 100%; // no map yet: the invitation takes the whole place
-    }
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-4;
+  margin-top: $space-6;
+  .button {
+    min-height: $control-lg;
   }
-  a {
-    display: grid;
-    text-decoration: none;
-  }
+}
+.played {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-6;
+  margin-top: $space-6;
   app-board-view {
-    height: $map-card * 0.6;
-    margin-bottom: $space-3;
+    width: min(100%, 11rem * var(--shape));
+    height: auto;
+    aspect-ratio: var(--shape);
     background: $color-black;
-    outline: 5px solid $color-black;
   }
-  a:hover app-board-view {
-    outline-color: $color-hero;
+  h2 {
+    margin: $space-1 0;
+  }
+}
+.below {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: $space-8 $space-12;
+  padding: $space-6 $gutter $space-8;
+  background: $color-ground-deep;
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-1 $space-6;
+  min-height: $control;
+  margin-bottom: $space-3;
+  h2 {
+    font-size: $title-sm;
+  }
+}
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-4 $space-6;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  width: 7rem;
+  text-align: center;
+  app-creature-token {
+    display: block;
+    width: 5.75rem;
+    margin: 0 auto $space-2;
   }
   strong {
-    font: 400 #{$title-sm}/#{1.1} $font-title;
+    display: block;
+    font: 400 #{$text-lg}/#{1.1} $font-title;
+    overflow-wrap: anywhere;
+  }
+  a:hover strong {
+    color: $color-hero;
   }
 }
-.maps .new-map {
-  place-items: center;
-  height: $map-card * 0.6;
-  border: 3px dashed $color-soft;
-  background: none;
-  font: 400 #{$title-sm}/#{1} $font-title;
-  cursor: pointer;
-  &:hover {
-    border-color: $color-text;
-  }
+.nobody {
+  width: auto;
 }
-.foes li {
-  width: $token;
-  font-weight: 700;
-  line-height: 1.15;
-  text-align: center;
-  overflow-wrap: anywhere;
-  app-creature-token,
-  .plus {
+.few {
+  --height: 8.5rem;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  gap: $space-6;
+}
+.maps {
+  flex: 1 1 20rem;
+  max-width: 34rem;
+}
+// A low window still shows the whole session at once.
+@media (max-height: $low) and (min-width: $medium) {
+  main {
+    padding-block: $space-4;
+    h2 {
+      margin-top: $space-4;
+    }
+  }
+  .ways,
+  .played {
+    margin-top: $space-4;
+  }
+  .played app-board-view {
+    width: calc(8rem * var(--shape));
+  }
+  .below {
+    padding-block: $space-3;
+  }
+  .title {
     margin-bottom: $space-2;
   }
-  a {
-    display: block;
+  li app-creature-token {
+    width: 4.25rem;
   }
-  button {
-    width: 100%;
-    padding: 0;
-    border: 0;
-    background: none;
-    font-weight: 700;
-    line-height: 1.15;
-    cursor: pointer;
+  .few {
+    --height: 6.5rem;
   }
 }
 @media (max-width: $medium) {
-  .texts {
-    grid-template-columns: 1fr;
+  .landscape {
+    width: 100%;
+    opacity: 0.35;
+  }
+  .maps {
+    flex-basis: 100%;
+    max-width: none;
   }
 }

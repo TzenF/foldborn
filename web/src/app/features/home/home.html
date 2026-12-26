@@ -7,12 +7,27 @@
     <div class="pitch">
       <h1>{{ t().tagline }}</h1>
       <p>{{ t().pitch }}</p>
-      <a class="button button-main" routerLink="/new" data-testid="new-campaign">
-        {{ t().newCampaign }}
-      </a>
+      <div class="ways">
+        <a class="button button-main" routerLink="/new" data-testid="new-campaign">
+          {{ t().newCampaign }}
+        </a>
+        @if (last(); as last) {
+          <a class="button" data-testid="resume" [routerLink]="address(last)">
+            <span>{{ t().pages.resume(last.name) }}</span>
+          </a>
+        }
+      </div>
     </div>
     <img src="/die.svg" alt="" width="800" height="800" />
   </main>
+  @if (campaigns.value(); as list) {
+    @if (list.length || thrown()) {
+      <button type="button" class="below" data-testid="below" (click)="goDown()">
+        {{ list.length ? t().pages.yours(list.length) : t().trashLink(thrown()) }}
+        <svg viewBox="0 0 34 20" aria-hidden="true"><path d="M3 3L17 16L31 3" /></svg>
+      </button>
+    }
+  }
 </div>
 
 @if (campaigns.problem(); as problem) {
@@ -20,11 +35,11 @@
 }
 @if (campaigns.value(); as list) {
   @if (list.length || thrown()) {
-    <section aria-labelledby="campaigns-title">
+    <section #doors aria-labelledby="campaigns-title">
       <div class="title">
         <h2 id="campaigns-title">{{ t().yourCampaigns }}</h2>
         @if (thrown(); as count) {
-          <a routerLink="/trash" data-testid="trash">{{ t().trashLink(count) }}</a>
+          <a class="button" routerLink="/trash" data-testid="trash">{{ t().trashLink(count) }}</a>
         }
       </div>
       <ul>

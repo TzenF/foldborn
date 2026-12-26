@@ -9,7 +9,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import type { Campaign } from '@rules/campaign';
 import { type Chapter, EMPTY_CHAPTER, justAdded, decides, leadTo, treeOf } from '@rules/story';
 import { Api } from '../../core/api';
@@ -17,26 +17,27 @@ import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { Problem } from '../../shared/problem';
 import { pictureOf } from '../../shared/worlds';
-import { CampaignSearch } from '../search/campaign-search';
+import { CampaignBar } from '../campaign/campaign-bar';
 import { DecisionPanel } from './decision';
 import { type Draft, chaptersToAdd, contentOf, isWritten, openDraft, withDraft } from './draft';
 import { ImportDialog } from './import';
 import { Legend } from './legend';
 import { Loose } from './loose';
 import { StoryTree } from './tree';
+import { UniverseDialog } from './universe-dialog';
 
 /** The whole story of a campaign, as a decision tree. */
 @Component({
   selector: 'app-story',
   imports: [
-    RouterLink,
-    CampaignSearch,
+    CampaignBar,
     DecisionPanel,
     ImportDialog,
     Legend,
     Loose,
     Problem,
     StoryTree,
+    UniverseDialog,
   ],
   templateUrl: './story.html',
   styleUrl: './story.scss',
@@ -73,7 +74,6 @@ export class StoryPage {
   protected readonly failed = signal<'failed' | 'outdated' | null>(null);
   protected readonly busy = signal(false);
   protected readonly tree = viewChild(StoryTree);
-  protected readonly search = viewChild(CampaignSearch);
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 

@@ -31,7 +31,7 @@ import { Language } from '../core/language';
     :host {
       display: inline-flex;
       align-items: center;
-      border: $line solid $color-soft;
+      background: $color-black;
     }
     strong,
     button {
@@ -43,8 +43,11 @@ import { Language } from '../core/language';
       height: $control;
       padding: 0;
       border: 0;
-      background: none;
+      background: $color-action;
       cursor: pointer;
+      &:hover {
+        background: $color-action-light;
+      }
       &:disabled {
         opacity: 0.4;
         cursor: default;

@@ -8,6 +8,7 @@ import { Language } from '../core/language';
   imports: [RouterLink],
   template: `
     <a
+      class="button"
       data-testid="way-back"
       [routerLink]="
         fight()

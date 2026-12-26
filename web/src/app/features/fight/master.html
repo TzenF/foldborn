@@ -100,6 +100,7 @@
       <div class="title">
         <h2 data-testid="active">{{ store.nameOf(pawn) }}</h2>
         <a
+          class="link"
           data-testid="sheet"
           [routerLink]="[
             '/campaigns',
@@ -198,6 +199,7 @@
         </li>
         <li>
           <a
+            class="link"
             data-testid="edit-map"
             [routerLink]="['/campaigns', campaignId(), 'maps', store.mapId()]"
           >
@@ -221,7 +223,12 @@
           </button>
         </li>
         <li>
-          <a data-testid="table" target="_blank" [routerLink]="['/table', store.mapId()]">
+          <a
+            class="link"
+            data-testid="table"
+            target="_blank"
+            [routerLink]="['/table', store.mapId()]"
+          >
             {{ t().fight.openTable }}
           </a>
         </li>

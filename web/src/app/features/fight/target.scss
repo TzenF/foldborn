@@ -102,9 +102,11 @@ form {
   }
 }
 .main {
-  border-color: $color-hero;
-  background: $color-hero;
+  --face: #{$color-hero};
   color: $color-ink;
+  &:hover {
+    --face: #{$color-hero-light};
+  }
 }
 .adding {
   grid-template-columns: 1fr 5.5rem;

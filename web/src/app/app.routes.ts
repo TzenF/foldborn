@@ -33,6 +33,18 @@ export const routes: Routes = [
   {
     path: 'campaigns/:id',
     loadComponent: () => import('./features/campaign/campaign').then((m) => m.CampaignPage),
+  },
+  {
+    path: 'campaigns/:id/people',
+    loadComponent: () => import('./features/people/people').then((m) => m.PeoplePage),
+  },
+  {
+    path: 'campaigns/:id/maps',
+    loadComponent: () => import('./features/maps/maps').then((m) => m.MapsPage),
+  },
+  {
+    path: 'campaigns/:id/settings',
+    loadComponent: () => import('./features/universe/universe').then((m) => m.UniversePage),
     canDeactivate,
   },
   {

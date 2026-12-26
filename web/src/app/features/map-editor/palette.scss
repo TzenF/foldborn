@@ -105,7 +105,7 @@ summary {
     display: none;
   }
   &:hover span {
-    text-decoration: underline;
+    color: $color-text;
   }
   span {
     flex: 1;

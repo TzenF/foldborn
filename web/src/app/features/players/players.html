@@ -2,12 +2,15 @@
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (campaign.value()) {
   <img class="landscape" [src]="pictureOf(campaign.value()!)" alt="" />
+  @if (campaign.value()!.ready) {
+    <app-campaign-bar [campaign]="campaign.value()!" on="people" inside />
+  }
   <main>
     <div class="trail">
-      @if (campaign.value()!.ready) {
-        <a [routerLink]="['/campaigns', id()]">{{ campaign.value()!.name }}</a>
-      } @else {
-        <a [routerLink]="['/campaigns', id(), 'universe']">{{ t().backToUniverse }}</a>
+      @if (!campaign.value()!.ready) {
+        <a class="button" [routerLink]="['/campaigns', id(), 'universe']">{{
+          t().backToUniverse
+        }}</a>
       }
       <app-save-status [saves]="players()" (reload)="load()" />
     </div>
@@ -21,6 +24,7 @@
               <app-creature-token [look]="player.current()" />
               @if (player.id(); as heroId) {
                 <a
+                  class="link"
                   [routerLink]="['/campaigns', id(), 'heroes', heroId, 'icon']"
                   [queryParams]="{ from: 'players' }"
                 >
@@ -63,7 +67,7 @@
       }
     </ul>
     <button type="button" class="button button-main" data-testid="open" (click)="openCampaign()">
-      {{ t().openCampaign }}
+      {{ campaign.value()!.ready ? t().tale.done : t().openCampaign }}
     </button>
   </main>
 }

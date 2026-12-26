@@ -324,7 +324,7 @@ export class MapEditor {
   protected async throwAway(): Promise<void> {
     if (!window.confirm(this.t().confirmMap) || !(await this.canLeave())) return;
     await this.api.throwAway('maps', this.mapId());
-    await this.router.navigate(['/campaigns', this.id()]);
+    await this.router.navigate(['/campaigns', this.id(), 'maps']);
   }
 
   /** Finds the address of the sheet of a creature. */

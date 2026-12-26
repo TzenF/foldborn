@@ -18,6 +18,7 @@ import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { BoardView } from '../../shared/board-view';
 import { Problem } from '../../shared/problem';
+import { CampaignBar } from '../campaign/campaign-bar';
 
 /** Something a map can start from. */
 interface Start {
@@ -36,7 +37,7 @@ const EMPTY = { width: 24, height: 15 };
 /** The page where a map begins: a ready-made one, just a ground, or a copy of another map. */
 @Component({
   selector: 'app-new-map',
-  imports: [RouterLink, BoardView, Problem],
+  imports: [RouterLink, BoardView, CampaignBar, Problem],
   templateUrl: './new-map.html',
   styleUrl: './new-map.scss',
   host: { '[attr.data-world]': 'campaign.value()?.world' },

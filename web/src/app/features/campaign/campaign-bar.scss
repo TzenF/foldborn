@@ -1,0 +1,108 @@
+@use 'tokens' as *;
+
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: block;
+}
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(1rem, 2.4vw, 2.5rem);
+  min-height: $bar;
+  padding: 0 $gutter;
+  background: $color-ground-deep;
+}
+a,
+button {
+  display: flex;
+  align-items: center;
+  color: $color-soft;
+  &:hover {
+    color: $color-text;
+  }
+}
+.home {
+  gap: $space-3;
+  min-width: 0;
+  color: $color-text;
+  line-height: 1.1;
+  img {
+    flex: none;
+  }
+  > span {
+    display: grid;
+    min-width: 0;
+  }
+  .soft {
+    font-size: $text-sm;
+    font-weight: 700;
+  }
+  strong {
+    font: 400 #{$text-lg}/#{1.2} $font-title;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+nav {
+  display: flex;
+  gap: clamp(1rem, 2.6vw, 2.5rem);
+  a {
+    padding-top: 5px;
+    border-bottom: 5px solid transparent;
+    font: 400 #{$title-sm}/#{1} $font-title;
+    white-space: nowrap;
+  }
+}
+:is(nav, .tools) [aria-current] {
+  border-color: $color-hero;
+  color: $color-text;
+}
+.tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: clamp(0.75rem, 2vw, 1.75rem);
+  button,
+  a {
+    gap: $space-2;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  svg {
+    flex: none;
+    width: 1.375rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+  .full {
+    fill: currentColor;
+    stroke: none;
+  }
+  [aria-current] svg {
+    color: $color-hero;
+  }
+}
+// With less room, the menu goes on its own line.
+@media (max-width: 72rem) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 $space-4;
+    padding-top: $space-2;
+  }
+  nav {
+    grid-area: 2 / 1 / 3 / 3;
+    min-height: $control;
+    overflow-x: auto;
+    // What scrolls cuts what sticks out: the frame of the keyboard stays inside.
+    a:focus-visible {
+      outline-offset: -$line;
+    }
+  }
+}

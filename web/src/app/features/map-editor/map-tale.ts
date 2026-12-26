@@ -88,6 +88,7 @@ const PARTS: readonly TalePart[] = ['text', 'clues', 'handouts'];
             <span id="others">{{ t().tale.otherMaps(others().length) }}</span>
             @for (map of others(); track map.id) {
               <a
+                class="link"
                 data-testid="other-map"
                 [routerLink]="['/campaigns', campaign().id, 'maps', map.id]"
                 [queryParams]="{ chapter: chapter.id }"
@@ -105,6 +106,7 @@ const PARTS: readonly TalePart[] = ['text', 'clues', 'handouts'];
           </section>
         }
         <a
+          class="link"
           [routerLink]="['/campaigns', campaign().id, 'chapters', chapter.id]"
           data-testid="edit-tale"
         >

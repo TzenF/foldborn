@@ -62,6 +62,7 @@ import { Paper } from '../../shared/paper';
     } @else {
       <p class="soft">{{ t().handouts.none }}</p>
       <a
+        class="link"
         [routerLink]="['/campaigns', campaignId(), 'chapters', chapter().id]"
         data-testid="prepare"
       >

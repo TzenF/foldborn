@@ -113,7 +113,11 @@ h2 {
   }
 }
 .gold {
-  border-color: $color-hero;
+  --face: #{$color-hero};
+  color: $color-ink;
+  &:hover {
+    --face: #{$color-hero-light};
+  }
 }
 // The same height for a group to place and for a pawn chosen: the lists below stay still.
 .people {
@@ -182,11 +186,6 @@ aside > .button-main {
 }
 .add {
   align-self: start;
-  min-height: $control;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-decoration: underline;
   cursor: pointer;
 }
 @media (max-width: $medium) {

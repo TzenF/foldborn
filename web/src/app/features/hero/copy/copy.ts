@@ -19,6 +19,7 @@ import { NumberField, TextField } from '../../../shared/fields';
 import { PdfButton } from '../../../shared/pdf-button';
 import { Problem } from '../../../shared/problem';
 import { SaveStatusLine } from '../../../shared/save-status';
+import { CampaignBar } from '../../campaign/campaign-bar';
 import { HeroPage } from '../hero-page';
 import { HeroStore } from '../hero-store';
 import { Training } from '../../../shared/pips';
@@ -28,6 +29,7 @@ import { namedSkills } from '../sheet/skills';
 @Component({
   selector: 'app-copy',
   imports: [
+    CampaignBar,
     RouterLink,
     CreatureToken,
     NumberField,

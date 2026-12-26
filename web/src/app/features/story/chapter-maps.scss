@@ -26,7 +26,6 @@ a:not(.button),
   border: $line solid transparent;
   background: $color-ground;
   text-align: left;
-  text-decoration: none;
   cursor: pointer;
   &:hover {
     border-color: $color-hero;

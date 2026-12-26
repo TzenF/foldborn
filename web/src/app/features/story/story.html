@@ -2,31 +2,28 @@
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (campaign.value(); as campaign) {
   <img class="landscape" [src]="pictureOf(campaign)" alt="" />
+  <app-campaign-bar [campaign]="campaign" on="story" />
   <header>
-    <nav class="trail">
-      <a data-testid="back" [routerLink]="['/campaigns', id()]">{{ campaign.name }}</a>
-      <a [routerLink]="['/campaigns', id(), 'universe']">{{ t().tale.universe }}</a>
-      @if (!draft()) {
-        <button type="button" class="link" data-testid="open-search" (click)="search()?.open()">
-          {{ t().search.open }}
-        </button>
-      }
-    </nav>
     <div class="title">
       <h1>{{ t().story }}</h1>
-      @if (chapters().length && !draft()) {
+      @if (!draft()) {
         <div class="actions">
-          @if (large() || tree()?.compact()) {
-            <button type="button" class="button" data-testid="view" (click)="large.set(!large())">
-              {{ large() ? t().tale.overview : t().tale.cards }}
+          <button type="button" class="button" data-testid="universe" (click)="universe.open()">
+            {{ t().pages.readUniverse }}
+          </button>
+          @if (chapters().length) {
+            @if (large() || tree()?.compact()) {
+              <button type="button" class="button" data-testid="view" (click)="large.set(!large())">
+                {{ large() ? t().tale.overview : t().tale.cards }}
+              </button>
+            }
+            <button type="button" class="button" data-testid="import" (click)="importer.open()">
+              {{ t().tale.import }}
+            </button>
+            <button type="button" class="button" data-testid="add" (click)="add()">
+              {{ t().tale.add }}
             </button>
           }
-          <button type="button" class="button" data-testid="import" (click)="importer.open()">
-            {{ t().tale.import }}
-          </button>
-          <button type="button" class="button" data-testid="add" (click)="add()">
-            {{ t().tale.add }}
-          </button>
         </div>
       }
     </div>
@@ -78,8 +75,6 @@
       </button>
     </div>
   }
-}
-@if (campaign.value(); as campaign) {
-  <app-search [campaign]="campaign" />
+  <app-universe-dialog #universe [campaign]="campaign" />
 }
 <app-import-dialog #importer [campaignId]="id()" (added)="load()" />

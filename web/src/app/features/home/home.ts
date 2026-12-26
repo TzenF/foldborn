@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type CampaignSummary, firstSentence } from '@rules/campaign';
 import { Api } from '../../core/api';
 import { Language } from '../../core/language';
+import { LastCampaign } from '../../core/last-campaign';
 import { Loaded } from '../../core/loaded';
 import { Door } from '../../shared/door';
 import { LanguageSwitch } from '../../shared/language-switch';
@@ -20,8 +21,12 @@ export class Home {
   protected readonly campaigns = new Loaded<CampaignSummary[]>();
   /** How many things are in the trash. */
   protected readonly thrown = signal(0);
+  /** The campaign to go on with. */
+  protected readonly last = computed(() => this.opened.among(this.campaigns.value() ?? []));
   protected readonly firstSentence = firstSentence;
   private readonly api = inject(Api);
+  private readonly opened = inject(LastCampaign);
+  private readonly doors = viewChild<ElementRef<HTMLElement>>('doors');
 
   /** Asks for the campaigns as soon as the page exists. */
   constructor() {
@@ -40,5 +45,11 @@ export class Home {
   /** Leads to a campaign, or to where its creation stopped. */
   protected address({ id, ready }: CampaignSummary): string[] {
     return ready ? ['/campaigns', id] : ['/campaigns', id, 'players'];
+  }
+
+  /** Goes down to the campaigns, under the first screen. */
+  protected goDown(): void {
+    const isCalm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.doors()?.nativeElement.scrollIntoView?.({ behavior: isCalm ? 'auto' : 'smooth' });
   }
 }

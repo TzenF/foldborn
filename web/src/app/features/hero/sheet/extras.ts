@@ -64,7 +64,6 @@ import { HeroStore } from '../hero-store';
     }
     .link {
       font-size: $text-lg;
-      text-decoration: none;
     }
     .button {
       margin-top: $space-3;

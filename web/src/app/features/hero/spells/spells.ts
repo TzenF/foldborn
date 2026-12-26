@@ -13,6 +13,7 @@ import { CreatureToken } from '../../../shared/creature-token';
 import { NumberField, TextField } from '../../../shared/fields';
 import { Problem } from '../../../shared/problem';
 import { SaveStatusLine } from '../../../shared/save-status';
+import { CampaignBar } from '../../campaign/campaign-bar';
 import { BonusField, Corrected } from '../bonus';
 import { HeroPage } from '../hero-page';
 import { HeroStore } from '../hero-store';
@@ -22,6 +23,7 @@ import { Pips } from '../../../shared/pips';
 @Component({
   selector: 'app-spells',
   imports: [
+    CampaignBar,
     RouterLink,
     BonusField,
     Corrected,

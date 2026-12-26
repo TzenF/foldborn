@@ -1,0 +1,47 @@
+@if (campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (campaign.value(); as campaign) {
+  <app-campaign-bar [campaign]="campaign" on="maps" />
+  <main>
+    <div class="title">
+      <h1>{{ t().maps }}</h1>
+      <a
+        class="button button-main"
+        data-testid="new-map"
+        [routerLink]="['/campaigns', campaign.id, 'maps', 'new']"
+      >
+        {{ t().newMap }}
+      </a>
+    </div>
+    @if (next().length) {
+      <section aria-labelledby="next-title" data-testid="next">
+        <h2 id="next-title">
+          {{ t().pages.forNext }}
+          <a [routerLink]="['/campaigns', campaign.id, 'chapters', chapter()!.id]">{{
+            chapter()!.name
+          }}</a>
+        </h2>
+        <div class="maps large">
+          @for (map of next(); track map.id) {
+            <app-map-card [campaign]="campaign" [map]="map" />
+          }
+        </div>
+      </section>
+    }
+    @if (others().length) {
+      <section [attr.aria-label]="t().pages.moreMaps" data-testid="others">
+        @if (next().length) {
+          <h2>{{ t().pages.moreMaps }}</h2>
+        }
+        <div class="maps">
+          @for (map of others(); track map.id) {
+            <app-map-card [campaign]="campaign" [map]="map" [note]="chaptersOf(map)" />
+          }
+        </div>
+      </section>
+    }
+    @if (!campaign.maps.length) {
+      <p data-testid="none">{{ t().noMap }}</p>
+    }
+  </main>
+}

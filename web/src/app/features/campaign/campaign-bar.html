@@ -1,0 +1,41 @@
+<div class="bar">
+  <a class="home" routerLink="/" data-testid="home">
+    <img src="/die.svg" alt="" width="46" height="46" />
+    <span>
+      <span class="soft">{{ t().pages.campaigns }}</span>
+      <strong>{{ campaign().name }}</strong>
+    </span>
+  </a>
+  <nav [attr.aria-label]="campaign().name">
+    @for (page of pages; track page.name) {
+      <a
+        [routerLink]="['/campaigns', campaign().id].concat(page.path)"
+        [attr.data-testid]="'to-' + page.name"
+        [attr.aria-current]="currentOf(page.name)"
+      >
+        {{ t().pages[page.name] }}
+      </a>
+    }
+  </nav>
+  <div class="tools">
+    <button type="button" data-testid="open-search" (click)="search().open()">
+      <svg viewBox="0 0 22 22" aria-hidden="true">
+        <circle cx="9" cy="9" r="6.5" />
+        <path d="M14 14L20 20" />
+      </svg>
+      {{ t().pages.search }}
+    </button>
+    <a
+      [routerLink]="['/campaigns', campaign().id, 'settings']"
+      data-testid="to-settings"
+      [attr.aria-current]="currentOf('settings')"
+    >
+      <svg viewBox="0 0 22 22" aria-hidden="true">
+        <path d="M1 6H21M1 16H21" />
+        <path class="full" d="M5 2H11V10H5ZM12 12H18V20H12Z" />
+      </svg>
+      {{ t().pages.settings }}
+    </a>
+  </div>
+</div>
+<app-search [campaign]="campaign()" [from]="from()" />

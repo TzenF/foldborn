@@ -1,14 +1,16 @@
 @if (campaign.problem(); as problem) {
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (campaign.value(); as campaign) {
+  <app-campaign-bar
+    [campaign]="campaign"
+    on="loot"
+    [from]="{ map: map(), fight: fight(), pawn: pawn() }"
+  />
   <header class="banner">
     <img [src]="pictureOf(campaign)" alt="" />
-    <nav class="trail">
-      @if (map(); as mapId) {
-        <app-way-back [campaignId]="id()" [map]="mapId" [fight]="fight()" [pawn]="pawn()" />
-      }
-      <a data-testid="back" [routerLink]="['/campaigns', id()]">{{ t().loot.back }}</a>
-    </nav>
+    @if (map(); as mapId) {
+      <app-way-back [campaignId]="id()" [map]="mapId" [fight]="fight()" [pawn]="pawn()" />
+    }
     <h1>{{ t().loot.title }}</h1>
     <p>{{ t().loot.help }}</p>
   </header>
@@ -127,7 +129,7 @@
             <div class="given" data-testid="given" [appPlace]="'loot:' + one.loot.id">
               <app-creature-token [look]="one.hero" />
               <p>
-                <a [routerLink]="['/campaigns', id(), 'heroes', one.hero.id]">{{
+                <a class="link" [routerLink]="['/campaigns', id(), 'heroes', one.hero.id]">{{
                   one.hero.name
                 }}</a>
                 {{ t().loot.carries }}&ngsp;<strong>{{ one.loot.name }}</strong>

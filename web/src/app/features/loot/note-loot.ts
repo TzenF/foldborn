@@ -58,7 +58,7 @@ import { Drafts } from '../../core/notes';
     } @else if (last() && !isOnPage()) {
       <p class="soft" role="status" data-testid="noted">
         {{ t().loot.noted(last()) }}
-        <a [routerLink]="['/campaigns', campaignId(), 'loot']">{{ t().loot.see }}</a>
+        <a class="link" [routerLink]="['/campaigns', campaignId(), 'loot']">{{ t().loot.see }}</a>
       </p>
     }
   `,

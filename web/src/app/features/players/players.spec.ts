@@ -14,9 +14,9 @@ describe('PlayersPage', () => {
   };
 
   /** Opens the page of a campaign that is being created. */
-  async function open(creatures = MILL.creatures) {
+  async function open(creatures = MILL.creatures, ready = false) {
     let count = 0;
-    api.campaign.mockResolvedValue({ ...MILL, creatures, ready: false });
+    api.campaign.mockResolvedValue({ ...MILL, creatures, ready });
     api.saveCampaign.mockReset().mockResolvedValue({ version: 2 });
     api.addCreature.mockReset().mockImplementation(async (_, creature) => ({
       ...creature,
@@ -62,6 +62,14 @@ describe('PlayersPage', () => {
     expect(saved.find(({ player }) => player === 'Sam')?.name).toBe('Wren');
     expect(new Set(saved.map(({ color }) => color)).size).toBe(4);
     expect(api.saveCampaign.mock.lastCall![2].ready).toBe(true);
+  });
+
+  it('goes back to the characters when the campaign was already open', async () => {
+    const { root } = await open(MILL.creatures, true);
+    expect(byId(root, 'to-people').getAttribute('aria-current')).toBe('true');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    byId(root, 'open').click();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/campaigns', 'mill', 'people']));
   });
 
   it('finds the players already added, and a place for the next', async () => {

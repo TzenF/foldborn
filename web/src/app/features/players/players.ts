@@ -12,11 +12,12 @@ import { PdfButton } from '../../shared/pdf-button';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
 import { pictureOf } from '../../shared/worlds';
+import { CampaignBar } from '../campaign/campaign-bar';
 
 /** The page where the players are added in a row, right after the universe or at any time later. */
 @Component({
   selector: 'app-players',
-  imports: [RouterLink, CreatureToken, PdfButton, Problem, SaveStatusLine, TextField],
+  imports: [RouterLink, CampaignBar, CreatureToken, PdfButton, Problem, SaveStatusLine, TextField],
   templateUrl: './players.html',
   styleUrl: './players.scss',
   host: { '[attr.data-world]': 'campaign.value()?.world' },
@@ -75,7 +76,7 @@ export class PlayersPage {
         return;
       }
     }
-    await this.router.navigate(['/campaigns', campaign.id]);
+    await this.router.navigate(['/campaigns', campaign.id, ...(campaign.ready ? ['people'] : [])]);
   }
 
   /** Adds an empty place, with a look nobody has yet. */

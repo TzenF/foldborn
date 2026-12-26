@@ -64,4 +64,20 @@ describe('Home', () => {
     const root = await show();
     expect(byId(root, 'problem')).not.toBeNull();
   });
+
+  it('goes on with the campaign opened last, without going down to the doors', async () => {
+    localStorage.setItem('foldborn-campaign', 'abyss');
+    const root = await open([SUMMARY, { ...SUMMARY, id: 'abyss', name: 'The Copper Abyss' }]);
+    expect(byId(root, 'resume').textContent).toContain('Go on with “The Copper Abyss”');
+    expect(byId(root, 'resume').getAttribute('href')).toBe('/campaigns/abyss');
+    expect(byId(root, 'below').textContent).toContain('Your 2 campaigns');
+    localStorage.removeItem('foldborn-campaign');
+  });
+
+  it('only offers to create when there is nothing yet', async () => {
+    const root = await open([]);
+    expect(root.querySelector('[data-testid="resume"]')).toBeNull();
+    expect(root.querySelector('[data-testid="below"]')).toBeNull();
+    expect(byId(root, 'new-campaign').getAttribute('href')).toBe('/new');
+  });
 });

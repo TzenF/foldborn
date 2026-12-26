@@ -185,7 +185,7 @@ export class CampaignSearch {
     const { map, fight, pawn } = this.from();
     switch (kind) {
       case 'universe':
-        await open([], 'universe');
+        await open(['settings'], 'universe');
         break;
       case 'chapter':
         await open(['chapters', id], null, { map, fight, pawn });

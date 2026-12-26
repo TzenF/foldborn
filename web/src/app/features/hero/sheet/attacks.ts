@@ -90,7 +90,6 @@ import { HeroStore } from '../hero-store';
     .remove {
       grid-area: 1 / 4;
       font-size: $text-lg;
-      text-decoration: none;
     }
   `,
 })

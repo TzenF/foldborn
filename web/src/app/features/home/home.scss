@@ -3,14 +3,16 @@
 :host {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  --action: #{$hall-action};
+  --action-light: #{$hall-action-light};
 }
+// The first screen, whole: the campaigns wait below.
 .hero {
   display: flex;
-  flex: 1; // fills the screen until there are campaigns to show below
+  min-height: 100dvh;
   flex-direction: column;
   background: radial-gradient(circle at 72% 55%, $hall-light, $hall 40%, $hall-deep 90%);
-  padding: $space-6 $gutter $space-8;
+  padding: $space-6 $gutter $space-4;
 }
 header,
 main {
@@ -26,7 +28,7 @@ main {
   flex: 1;
 }
 main img {
-  width: min(44vw, 58vh);
+  width: min(47vw, 74dvh);
   height: auto;
 }
 .pitch {
@@ -42,12 +44,52 @@ main img {
     font-size: $text-lg;
   }
 }
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-4;
+  max-width: 100%;
+  .button {
+    min-height: $control-lg;
+    max-width: 100%;
+    font-size: $text-lg;
+  }
+  // A long name is cut: the campaign is still recognised.
+  span {
+    max-width: 24rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.below {
+  display: grid;
+  justify-items: center;
+  align-self: center;
+  gap: $space-2;
+  padding: $space-2 $space-6;
+  border: 0;
+  background: none;
+  font: 400 #{$title-sm}/#{1} $font-title;
+  cursor: pointer;
+  svg {
+    width: 2.125rem;
+    fill: none;
+    stroke: $color-hero;
+    stroke-width: 5;
+  }
+  &:hover {
+    color: $color-hero;
+  }
+}
 .problem {
   margin: 0 $gutter;
 }
 $row: 30rem; // a door, its floor and its name
 $floor: 19.5rem;
 section {
+  scroll-margin-top: calc(-1 * (#{$bar} + #{$space-4})); // no menu here to leave room for
+  min-height: 100dvh;
   padding: $space-12 0 0;
   background: $hall-wall url('/wall.svg');
 }
@@ -60,9 +102,6 @@ section {
   padding: 0 $gutter $space-8;
   h2 {
     font-size: $title-lg;
-  }
-  a {
-    font-weight: 700;
   }
 }
 // Each row of doors stands on its own floor.
@@ -82,10 +121,9 @@ ul {
     height: $row;
     padding-top: $space-6;
     text-align: center;
-    text-decoration: none;
     overflow-wrap: anywhere;
     &:hover strong {
-      text-decoration: underline;
+      color: $color-hero;
     }
   }
   svg {

@@ -56,7 +56,7 @@ import { NumberField } from '../../shared/fields';
     }
     .count {
       display: inline-flex;
-      border: $line solid $color-soft;
+      background: $color-black;
     }
     .count > * {
       width: $control;
@@ -68,7 +68,11 @@ import { NumberField } from '../../shared/fields';
       text-align: center;
     }
     .count > button {
+      background: $color-action;
       cursor: pointer;
+      &:hover {
+        background: $color-action-light;
+      }
     }
   `,
 })

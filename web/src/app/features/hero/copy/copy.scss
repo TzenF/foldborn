@@ -3,18 +3,22 @@
 :host {
   display: grid;
   grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   min-height: 100dvh;
   background: linear-gradient($color-ground, $color-ground-deep);
+}
+app-campaign-bar {
+  grid-column: 1 / -1;
 }
 .problem {
   margin: 0 $gutter;
 }
 aside {
   position: sticky;
-  top: 0;
+  top: $bar;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: calc(100dvh - #{$bar});
   background: $color-reader;
 }
 .file {
@@ -127,6 +131,8 @@ legend {
   font-weight: 700;
 }
 .end {
+  position: sticky;
+  bottom: $space-3;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;

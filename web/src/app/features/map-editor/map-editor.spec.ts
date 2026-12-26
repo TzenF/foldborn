@@ -339,7 +339,7 @@ describe('MapEditor', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     click('tab-map');
     click('delete');
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/campaigns', 'mill']));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/campaigns', 'mill', 'maps']));
     expect(api.throwAway).toHaveBeenCalledWith('maps', 'crypt');
   });
 

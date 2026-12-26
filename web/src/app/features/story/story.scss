@@ -23,7 +23,7 @@
   mask-image: linear-gradient(transparent 6%, #000 40%);
 }
 header {
-  padding: $space-3 $gutter $space-2;
+  padding: $space-6 $gutter $space-2;
 }
 .title,
 .actions {
@@ -46,10 +46,13 @@ main {
 // The decision takes the whole height, on the right of the tree.
 :host(.writing) {
   padding-right: $writing;
+  app-campaign-bar {
+    margin-right: -$writing;
+  }
 }
 app-decision {
   position: absolute;
-  inset: 0 0 0 auto;
+  inset: $bar 0 0 auto;
   width: $writing;
 }
 @media (max-width: $medium) {

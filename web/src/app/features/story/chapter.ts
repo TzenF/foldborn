@@ -44,7 +44,7 @@ import { Portrait } from '../cast/portrait';
 import { ClueList } from '../clues/clue-list';
 import { ChapterHandouts } from '../handouts/chapter-handouts';
 import { NoteLoot } from '../loot/note-loot';
-import { CampaignSearch } from '../search/campaign-search';
+import { CampaignBar } from '../campaign/campaign-bar';
 import { ChapterCast } from './chapter-cast';
 import { ChapterMaps } from './chapter-maps';
 
@@ -56,7 +56,7 @@ const NEW = 'new';
   selector: 'app-chapter',
   imports: [
     RouterLink,
-    CampaignSearch,
+    CampaignBar,
     ChapterCast,
     ChapterHandouts,
     ChapterMaps,
@@ -114,7 +114,6 @@ export class ChapterPage {
       }
     );
   });
-  protected readonly search = viewChild(CampaignSearch);
   /** The chapters and the choices that lead here. */
   protected readonly before = computed(() =>
     this.chapters().flatMap((from) =>

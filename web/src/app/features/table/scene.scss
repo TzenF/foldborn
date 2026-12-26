@@ -27,8 +27,7 @@ main {
   position: absolute;
   right: $space-3;
   bottom: $space-3;
-  border-color: $color-text;
-  background: $color-black;
+  --face: #{$color-black};
 }
 app-players-panel {
   grid-area: 2 / 2;

@@ -118,4 +118,22 @@ describe('UniversePage', () => {
     byId(root, 'delete').click();
     await vi.waitFor(() => expect(api.throwAway).toHaveBeenCalledWith('campaigns', 'mill'));
   });
+
+  it('becomes the settings once the campaign is open, with the language and no way to create', async () => {
+    const { fixture, root } = await open('mill');
+    expect(root.querySelector('h1')!.textContent).toBe('Settings');
+    expect(byId(root, 'to-settings').getAttribute('aria-current')).toBe('page');
+    expect(root.querySelector('[data-testid="next"]')).toBeNull();
+    type(byId(root, 'name'), 'The White Mill');
+    fixture.detectChanges();
+    expect(byId(root, 'home').textContent).toContain('The White Mill');
+    byId(root, 'language').click();
+    fixture.detectChanges();
+    expect(root.querySelector('h1')!.textContent).toBe('Réglages');
+  });
+
+  it('has no menu while the campaign is being created', async () => {
+    const { root } = await open();
+    expect(root.querySelector('app-campaign-bar')).toBeNull();
+  });
 });

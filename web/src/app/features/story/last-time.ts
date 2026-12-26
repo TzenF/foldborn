@@ -8,11 +8,12 @@ import { Language, daysOf, today } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { Problem } from '../../shared/problem';
 import { pictureOf } from '../../shared/worlds';
+import { CampaignBar } from '../campaign/campaign-bar';
 
 /** What happened the last time, to tell before the chapter starts; the notes of that day stay apart, for the game master. */
 @Component({
   selector: 'app-last-time',
-  imports: [RouterLink, Problem],
+  imports: [RouterLink, CampaignBar, Problem],
   templateUrl: './last-time.html',
   styleUrl: './last-time.scss',
   host: { '[attr.data-world]': 'campaign.value()?.world' },

@@ -10,6 +10,7 @@ import { Place } from '../../../shared/place';
 import { Problem } from '../../../shared/problem';
 import { SaveStatusLine } from '../../../shared/save-status';
 import { pictureOf } from '../../../shared/worlds';
+import { CampaignBar } from '../../campaign/campaign-bar';
 import { HeroPage } from '../hero-page';
 import { HeroStore } from '../hero-store';
 import { Abilities } from './abilities';
@@ -23,6 +24,7 @@ import { Skills } from './skills';
 @Component({
   selector: 'app-sheet',
   imports: [
+    CampaignBar,
     RouterLink,
     Abilities,
     Attacks,
@@ -103,6 +105,6 @@ export class SheetPage extends HeroPage {
   protected async remove(): Promise<void> {
     if (!window.confirm(this.t().sheet.confirmRemove) || !(await this.canLeave())) return;
     await this.api.throwAway('creatures', this.heroId());
-    await this.router.navigate(['/campaigns', this.id()]);
+    await this.router.navigate(['/campaigns', this.id(), 'people']);
   }
 }

@@ -12,6 +12,7 @@ import { Place } from '../../shared/place';
 import { Problem } from '../../shared/problem';
 import { WayBack } from '../../shared/way-back';
 import { pictureOf } from '../../shared/worlds';
+import { CampaignBar } from '../campaign/campaign-bar';
 import { LootCount } from './loot-count';
 import { NoteLoot } from './note-loot';
 import { PurseView } from './purse';
@@ -22,6 +23,7 @@ import { PurseView } from './purse';
   imports: [
     NgTemplateOutlet,
     RouterLink,
+    CampaignBar,
     CreatureToken,
     LootCount,
     NoteLoot,

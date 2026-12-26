@@ -10,6 +10,7 @@
     <h2 data-testid="portrait">{{ who.name }}</h2>
     <p class="soft">{{ summary() }}</p>
     <a
+      class="link"
       data-testid="portrait-sheet"
       [routerLink]="['/campaigns', campaignId(), who.side === 'hero' ? 'heroes' : 'foes', who.id]"
       [queryParams]="from()"
