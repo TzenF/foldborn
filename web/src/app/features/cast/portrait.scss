@@ -32,6 +32,9 @@ h2 {
 .link {
   justify-self: start;
 }
+header .link {
+  margin-top: $space-2;
+}
 .cross {
   flex: none;
   align-self: start;

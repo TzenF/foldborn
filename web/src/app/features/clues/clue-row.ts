@@ -67,7 +67,7 @@ import { Language } from '../../core/language';
     form {
       flex: 1;
       .link {
-        margin-right: $space-6;
+        margin: $space-3 $space-3 $space-2 0;
       }
     }
     label:not(.visually-hidden) {

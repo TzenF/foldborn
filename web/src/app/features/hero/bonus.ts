@@ -75,6 +75,9 @@ export class BonusField {
       display: block;
     }
     button {
+      min-height: $control-sm;
+      margin: $space-2 0;
+      padding: $space-1 $space-3;
       color: $color-hero;
       font-size: $text-sm;
       line-height: 1.1;

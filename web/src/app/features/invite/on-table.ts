@@ -47,7 +47,7 @@ import { ShownNow } from '../handouts/shown-now';
       align-items: center;
       justify-content: space-between;
       gap: $space-1 $space-4;
-      padding: $space-1 $space-1 $space-1 $space-4;
+      padding: $space-2 $space-2 $space-2 $space-4;
       background: $color-panel;
     }
     :host:empty {

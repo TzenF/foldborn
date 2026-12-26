@@ -34,7 +34,7 @@ li {
 }
 app-qr {
   // As large as the window allows with the address still in sight: it is scanned from across the table.
-  width: clamp(#{$token-lg}, calc(100dvh - 36rem), 100%);
+  width: clamp(#{$token-lg}, calc(100dvh - 40rem), 100%);
   margin: $space-2 auto 0;
 }
 .count {
@@ -69,4 +69,6 @@ app-qr {
 .button:last-child {
   position: sticky;
   bottom: 0;
+  background-color: $color-panel; // what scrolls stays under it, cut corners included
+  box-shadow: 0 0 0 $space-2 $color-panel;
 }

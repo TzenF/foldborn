@@ -11,13 +11,19 @@ h2 {
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr) 4.75rem auto auto 2rem;
   align-items: center;
-  gap: 0 $space-2;
+  gap: $space-1 $space-2;
+  padding: $space-1 0;
   > :first-child {
     text-align: center;
+  }
+  .link {
+    min-height: $control-sm;
+    padding: 0 $space-3;
   }
 }
 .line .hides {
   grid-column: 2 / -1;
+  margin-top: $space-1;
   color: $color-error;
   font-size: $text-sm;
 }
@@ -32,7 +38,8 @@ h2 {
 .magic {
   color: $color-hero;
 }
-.remove {
+.line .remove {
+  padding: 0;
   font-size: $text-lg;
 }
 .button {
@@ -56,5 +63,26 @@ h2 {
     padding: 0;
     color: $color-text;
     font: 400 #{$title-md}/#{1.2} $font-title;
+  }
+}
+// On a phone, the two words go under the name.
+@media (max-width: $phone) {
+  .line {
+    grid-template-columns: 2.5rem minmax(0, 1fr) 4.75rem 2rem;
+    .link {
+      grid-row: 2;
+      grid-column: 2;
+      justify-self: start;
+      margin-top: $space-2;
+    }
+    .secret {
+      grid-column: 3 / -1;
+      justify-self: end;
+    }
+    .remove {
+      grid-area: 1 / 4;
+      justify-self: stretch;
+      margin: 0;
+    }
   }
 }

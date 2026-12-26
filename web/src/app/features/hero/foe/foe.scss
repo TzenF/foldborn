@@ -15,6 +15,7 @@
   display: flex;
   align-items: center;
   gap: $space-6;
+  margin-top: $space-3;
   > a {
     flex: none;
     width: clamp(6rem, 9vw, 8.5rem);

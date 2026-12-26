@@ -132,11 +132,14 @@ legend {
 }
 .end {
   position: sticky;
-  bottom: $space-3;
+  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: $space-3;
+  padding: $space-3 0;
+  background: $color-ground-deep;
+  box-shadow: 0 0 $space-3 $space-2 $color-ground-deep; // what scrolls fades under it
   .button {
     min-height: $control-lg;
   }

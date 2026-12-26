@@ -38,8 +38,7 @@ p {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0 $space-6;
-  margin: (-$space-3) 0;
+  gap: $space-2 $space-6;
 }
 .lists {
   display: grid;

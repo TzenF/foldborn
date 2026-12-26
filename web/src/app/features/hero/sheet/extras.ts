@@ -63,6 +63,8 @@ import { HeroStore } from '../hero-store';
       text-align: right;
     }
     .link {
+      min-height: $control-sm;
+      padding: 0;
       font-size: $text-lg;
     }
     .button {

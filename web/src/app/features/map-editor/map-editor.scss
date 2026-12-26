@@ -83,11 +83,16 @@ h2 {
 }
 .named {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: $space-3;
+  margin-bottom: $space-2;
+  strong {
+    margin: 0;
+  }
   .link {
     flex: none;
+    min-height: $control-sm;
   }
 }
 .chosen {
@@ -185,8 +190,7 @@ aside > .button-main {
   }
 }
 .add {
-  align-self: start;
-  cursor: pointer;
+  margin: $space-3 $space-2 0 0;
 }
 @media (max-width: $medium) {
   :host,

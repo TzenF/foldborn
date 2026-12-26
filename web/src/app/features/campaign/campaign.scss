@@ -53,6 +53,9 @@ main h2 {
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
+.whole {
+  display: block;
+}
 .ways {
   display: flex;
   flex-wrap: wrap;

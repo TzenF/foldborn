@@ -129,7 +129,10 @@ form {
   }
 }
 .state {
-  border-bottom: $line solid $color-ground;
+  gap: $space-2;
+  .link {
+    padding: 0 $space-3;
+  }
   .name {
     flex: 1;
     line-height: 1.15;

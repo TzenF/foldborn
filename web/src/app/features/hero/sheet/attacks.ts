@@ -83,12 +83,17 @@ import { HeroStore } from '../hero-store';
     .note {
       grid-column: 2 / 4;
     }
+    .link {
+      min-height: $control-sm;
+    }
     .secret {
       grid-area: 2 / 1;
       justify-self: start;
+      margin-top: $space-2;
     }
     .remove {
       grid-area: 1 / 4;
+      padding: 0;
       font-size: $text-lg;
     }
   `,

@@ -68,11 +68,12 @@ $gutter: clamp(1.25rem, 4.4vw, 4rem);
 
 $control: 2.875rem; // 46px: comfortable under a finger
 $control-lg: 3.625rem; // 58px
+$control-sm: 2.25rem; // 36px: a button inside a line, with room above and below
 $line: 2px;
 $cut: 9px; // the two cut corners of a button, like the faces of the die
 $bar: 4.75rem; // 76px: the menu of a campaign
 $panel-width: 21.5rem; // 344px: three elements side by side
-$context: 5.25rem; // 84px: a name and a button, or three lines of help
+$context: 5.75rem; // 92px: a name and a button, or three lines of help
 $tile: 5.75rem; // 92px: an element and its name
 $token: 5.75rem; // 92px
 $token-sm: 3.25rem; // 52px

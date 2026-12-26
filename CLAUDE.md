@@ -44,4 +44,6 @@ After changing a `package.json`, refresh `package-lock.json`, then `make up` reb
 - Every text is in `core/texts.ts`, those of a fight in `core/fight-texts.ts`, those of the players'
   screens in `core/table-texts.ts`, in both languages. Raw style values live in `styles/_tokens.scss`.
 - Design: dark worlds, strong colours, large contrasts of scale. Gold is for the players and for the main action, one per
-  page; red for the enemies. A button looks like one: no underlined text. No uppercase labels above titles, no rounded card kits, no empty-looking page.
+  page; red for the enemies. A button looks like one: no underlined text. Two buttons never touch: at least `$space-2`
+  between them, on every side, also inside a line that repeats. No uppercase labels above titles, no rounded card kits,
+  no empty-looking page.

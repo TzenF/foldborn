@@ -15,7 +15,7 @@ header {
   display: flex;
   align-items: center;
   gap: $space-6;
-  margin-top: $space-2;
+  margin-top: $space-3;
   app-creature-token {
     flex: none;
     width: 8rem;
@@ -45,7 +45,7 @@ h1 {
 }
 main {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(23rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(23rem, 100%), 1fr));
   gap: $space-12 $space-8;
   padding: $space-8 $gutter $space-6;
 }
@@ -72,7 +72,7 @@ h2 {
 }
 .spell {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) 2rem;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) auto;
   gap: 0 $space-3;
   padding: $space-3 0 $space-4;
   border-top: $line solid color-mix(in srgb, $color-soft 30%, transparent);
@@ -86,13 +86,25 @@ h2 {
   textarea {
     grid-column: 1 / 3;
   }
-  .secret {
-    justify-self: start;
+  .link {
+    justify-self: end;
+    min-height: $control-sm;
   }
   .remove {
+    width: $control-sm;
+    padding: 0;
     font-size: $text-lg;
   }
 }
 .all {
   margin: 0 $gutter $space-8;
+}
+@media (max-width: $phone) {
+  .strip {
+    grid-template-columns: 1fr 1fr;
+    gap: $space-4;
+    > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
 }
