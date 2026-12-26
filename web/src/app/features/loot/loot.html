@@ -54,9 +54,6 @@
                   <button type="button" class="link" (click)="corrected.set(null)">
                     {{ t().loot.cancel }}
                   </button>
-                  <button type="button" class="link" data-testid="remove" (click)="remove(one)">
-                    {{ t().loot.remove }}
-                  </button>
                 </div>
               </form>
             } @else {
@@ -69,6 +66,7 @@
                   <span class="soft">{{ t().loot.foundIn(chapter) }}</span>
                 }
               </div>
+              <app-loot-count [loot]="one" (changed)="count(one, $event)" />
               <button
                 type="button"
                 class="link"
@@ -80,16 +78,30 @@
               </button>
               @if (heroes().length) {
                 <div class="heroes">
-                  <span class="soft">{{ t().loot.giveTo }}</span>
+                  <span class="soft">{{
+                    t().loot.giveTo(one.quantity, wholeLot() === one.id)
+                  }}</span>
                   @for (hero of heroes(); track hero.id) {
                     <button
                       type="button"
                       data-testid="give"
-                      [attr.aria-label]="t().loot.give(one.name, hero.name)"
+                      [attr.aria-label]="
+                        t().loot.give(one.name, hero.name, wholeLot() === one.id ? one.quantity : 1)
+                      "
                       [title]="hero.name"
                       (click)="give(one, hero.id)"
                     >
                       <app-creature-token [look]="hero" />
+                    </button>
+                  }
+                  @if (one.quantity > 1) {
+                    <button
+                      type="button"
+                      class="link"
+                      data-testid="whole-lot"
+                      (click)="wholeLot.set(wholeLot() === one.id ? null : one.id)"
+                    >
+                      {{ wholeLot() === one.id ? t().loot.oneByOne : t().loot.giveAll }}
                     </button>
                   }
                 </div>
@@ -99,11 +111,16 @@
         } @empty {
           <p class="soft">{{ t().loot.empty }}</p>
         }
+        @if (removed(); as one) {
+          @if (!one.heroId) {
+            <ng-container [ngTemplateOutlet]="undone" [ngTemplateOutletContext]="{ one }" />
+          }
+        }
         @if (!heroes().length) {
           <p class="soft">{{ t().loot.noHero }}</p>
         }
       </section>
-      @if (given().length) {
+      @if (given().length || removed()?.heroId) {
         <section>
           <h2>{{ t().loot.given }}</h2>
           @for (one of given(); track one.loot.id) {
@@ -115,16 +132,22 @@
                 }}</a>
                 {{ t().loot.carries }}&ngsp;<strong>{{ one.loot.name }}</strong>
               </p>
+              <app-loot-count [loot]="one.loot" (changed)="count(one.loot, $event)" />
               <button
                 type="button"
                 class="link"
                 data-testid="take-back"
                 [attr.aria-label]="t().loot.takeBackItem(one.loot.name, one.hero.name)"
-                (click)="give(one.loot, null)"
+                (click)="takeBack(one.loot)"
               >
                 {{ t().loot.takeBack }}
               </button>
             </div>
+          }
+          @if (removed(); as one) {
+            @if (one.heroId) {
+              <ng-container [ngTemplateOutlet]="undone" [ngTemplateOutletContext]="{ one }" />
+            }
           }
         </section>
       }
@@ -132,3 +155,12 @@
     <app-purse [campaignId]="id()" [purse]="campaign.purse" [heroes]="heroes()" [act]="act" />
   </main>
 }
+
+<ng-template #undone let-one="one">
+  <p class="undone" role="status" data-testid="removed">
+    {{ t().loot.removed(one.name) }}
+    <button type="button" class="link" data-testid="undo-remove" (click)="undo(one)">
+      {{ t().loot.undo }}
+    </button>
+  </p>
+</ng-template>

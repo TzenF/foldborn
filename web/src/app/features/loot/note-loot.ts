@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MAX_WORDS } from '@rules/campaign';
-import { MAX_HIDES, type Treasure } from '@rules/loot';
+import { MAX_HIDES, type Treasure, readFound } from '@rules/loot';
 import { Api } from '../../core/api';
 import { Language } from '../../core/language';
 import { Drafts } from '../../core/notes';
@@ -112,7 +112,7 @@ export class NoteLoot {
     if (!name || this.isBusy()) return;
     this.isBusy.set(true);
     try {
-      const loot = { name, hides: this.hides(), chapterId: this.chapterId() };
+      const loot = { ...readFound(name), hides: this.hides(), chapterId: this.chapterId() };
       this.saved.emit(await this.api.addLoot(this.campaignId(), loot));
       this.drafts.set(this.key(), '');
       this.drafts.set(`${this.key()}:hides`, '');

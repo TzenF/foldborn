@@ -13,8 +13,10 @@ const RING: Loot = {
   hides: 'It calls the drowned.',
   chapterId: 'below',
   heroId: null,
+  quantity: 1,
 };
 const AXE: Loot = { ...RING, id: 'axe', name: 'Axe', hides: '', heroId: 'brann' };
+const POTIONS: Loot = { ...RING, id: 'potions', name: 'Potion', hides: '', quantity: 3 };
 const FULL: Treasure = {
   loot: [RING, AXE],
   purse: { coins: { ...NO_COINS, gp: 131, sp: 45, cp: 1 }, share: null },
@@ -25,8 +27,9 @@ describe('LootPage', () => {
     campaign: vi.fn(),
     addLoot: vi.fn<Api['addLoot']>(),
     writeLoot: vi.fn<Api['writeLoot']>(),
-    dropLoot: vi.fn<Api['dropLoot']>(),
+    countLoot: vi.fn<Api['countLoot']>(),
     giveLoot: vi.fn<Api['giveLoot']>(),
+    takeLootBack: vi.fn<Api['takeLootBack']>(),
     fillPurse: vi.fn<Api['fillPurse']>(),
     sharePurse: vi.fn<Api['sharePurse']>(),
     undoShare: vi.fn<Api['undoShare']>(),
@@ -66,20 +69,21 @@ describe('LootPage', () => {
   it('gives an item with one click, and takes it back', async () => {
     const { root, click } = await open();
     const given = { ...FULL, loot: [{ ...RING, heroId: 'wren' }, AXE] };
-    api.giveLoot.mockResolvedValueOnce(given).mockResolvedValueOnce(FULL);
+    api.giveLoot.mockResolvedValue(given);
+    api.takeLootBack.mockResolvedValue(FULL);
     await click('give', 1);
-    expect(api.giveLoot).toHaveBeenCalledWith('ring', 'wren');
+    expect(api.giveLoot).toHaveBeenCalledWith('ring', 'wren', 1);
     expect(root.querySelector('[data-testid="to-give"]')).toBeNull();
     expect(root.querySelectorAll('[data-testid="given"]')).toHaveLength(2);
     await click('take-back', 1);
-    expect(api.giveLoot).toHaveBeenLastCalledWith('ring', null);
+    expect(api.takeLootBack).toHaveBeenCalledWith('ring');
     expect(byId(root, 'to-give').textContent).toContain('Ring');
   });
 
   it('notes an item with Enter, and keeps it in the field when that fails', async () => {
     const { fixture, root } = await open();
     const field = byId<HTMLInputElement>(root, 'new-loot');
-    type(field, 'Spyglass');
+    type(field, '2 spyglasses');
     fixture.detectChanges();
     type(byId<HTMLInputElement>(root, 'new-hides'), 'Cracked');
     api.addLoot.mockRejectedValueOnce(new Error('No connection'));
@@ -93,22 +97,22 @@ describe('LootPage', () => {
       await settle(fixture);
     };
     await enter();
-    expect(field.value).toBe('Spyglass');
+    expect(field.value).toBe('2 spyglasses');
     expect(byId(root, 'new-loot').closest('app-note-loot')!.textContent).toContain('not kept');
     await enter();
     expect(api.addLoot).toHaveBeenLastCalledWith('mill', {
-      name: 'Spyglass',
+      name: 'spyglasses',
       hides: 'Cracked',
       chapterId: null,
+      quantity: 2,
     });
     expect(field.value).toBe('');
     expect(root.querySelectorAll('[data-testid="to-give"]')).toHaveLength(2);
   });
 
-  it('corrects an item, and forgets it after asking', async () => {
+  it('corrects an item', async () => {
     const { root, click } = await open();
     api.writeLoot.mockResolvedValue(FULL);
-    api.dropLoot.mockResolvedValue({ ...FULL, loot: [] });
     await click('correct');
     byId<HTMLInputElement>(root, 'name').value = 'Ring';
     await click('keep');
@@ -116,13 +120,64 @@ describe('LootPage', () => {
       name: 'Ring',
       hides: 'It calls the drowned.',
     });
-    await click('correct');
-    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
-    await click('remove');
-    expect(api.dropLoot).not.toHaveBeenCalled();
-    await click('remove');
-    expect(api.dropLoot).toHaveBeenCalledWith('ring');
-    ask.mockRestore();
+  });
+
+  it('counts what is used, one click each, even when the clicks are quick', async () => {
+    const { root, fixture, click } = await open({ loot: [POTIONS] });
+    api.countLoot.mockImplementation(async (_, quantity) => ({
+      ...FULL,
+      loot: [{ ...POTIONS, quantity }],
+    }));
+    byId(root, 'one-less').click();
+    byId(root, 'one-less').click();
+    await settle(fixture);
+    expect(api.countLoot.mock.calls).toEqual([
+      ['potions', 2],
+      ['potions', 1],
+    ]);
+    expect(byId<HTMLInputElement>(root, 'quantity').value).toBe('1');
+    await click('one-more');
+    expect(api.countLoot).toHaveBeenLastCalledWith('potions', 2);
+    type(byId<HTMLInputElement>(root, 'quantity'), '12');
+    await settle(fixture);
+    expect(api.countLoot).toHaveBeenLastCalledWith('potions', 12);
+  });
+
+  it('takes out what is used up, or removed, and can undo it', async () => {
+    const { root, click } = await open();
+    api.countLoot
+      .mockResolvedValueOnce({ ...FULL, loot: [AXE] })
+      .mockResolvedValueOnce(FULL)
+      .mockResolvedValueOnce({ ...FULL, loot: [RING] })
+      .mockResolvedValueOnce(FULL);
+    await click('one-less');
+    expect(api.countLoot).toHaveBeenLastCalledWith('ring', 0);
+    expect(root.querySelector('[data-testid="to-give"]')).toBeNull();
+    expect(byId(root, 'removed').textContent).toContain('No more “Ring of the captain”.');
+    await click('undo-remove');
+    expect(api.countLoot).toHaveBeenLastCalledWith('ring', 1);
+    expect(byId(root, 'to-give').textContent).toContain('Ring');
+    expect(root.querySelector('[data-testid="removed"]')).toBeNull();
+
+    // The same for what someone carries.
+    await click('remove', 1);
+    expect(api.countLoot).toHaveBeenLastCalledWith('axe', 0);
+    expect(root.querySelector('[data-testid="given"]')).toBeNull();
+    await click('undo-remove');
+    expect(byId(root, 'given').textContent).toContain('Axe');
+  });
+
+  it('gives one at a time, or the whole lot', async () => {
+    const { root, click } = await open({ loot: [POTIONS] });
+    api.giveLoot.mockResolvedValue({ ...FULL, loot: [{ ...POTIONS, quantity: 2 }] });
+    expect(byId(root, 'to-give').textContent).toContain('Give 1 to');
+    await click('give');
+    expect(api.giveLoot).toHaveBeenLastCalledWith('potions', 'brann', 1);
+    await click('whole-lot');
+    expect(byId(root, 'to-give').textContent).toContain('Give all 2 to');
+    await click('give', 1);
+    expect(api.giveLoot).toHaveBeenLastCalledWith('potions', 'wren', 2);
+    expect(byId(root, 'to-give').textContent).toContain('Give 1 to');
   });
 
   it('says what each one would receive, shares, and undoes it', async () => {

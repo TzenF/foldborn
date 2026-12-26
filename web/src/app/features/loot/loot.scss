@@ -68,7 +68,7 @@ h2 {
   flex-wrap: wrap;
   align-items: center;
   gap: $space-2;
-  button {
+  button:not(.link) {
     width: $token-sm;
     padding: 0;
     border: 0;
@@ -82,6 +82,7 @@ h2 {
 }
 .given {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: $space-4;
   padding: $space-1 0;
@@ -90,10 +91,14 @@ h2 {
     width: $token-sm;
   }
   p {
-    flex: 0 1 auto;
+    flex: 1 1 16rem;
     overflow-wrap: anywhere;
   }
   a {
     font-weight: 700;
   }
+}
+.undone {
+  padding: $space-2 0;
+  overflow-wrap: anywhere;
 }

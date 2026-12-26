@@ -541,7 +541,11 @@ describe('FightPage', () => {
       click('end');
       write('new-loot', '3 potions');
       click('note-loot');
-      expect(api.addLoot.mock.lastCall![1]).toMatchObject({ name: '3 potions', hides: '' });
+      expect(api.addLoot.mock.lastCall![1]).toMatchObject({
+        name: 'potions',
+        quantity: 3,
+        hides: '',
+      });
     });
 
     it('says when the copy failed, and tries again', async () => {

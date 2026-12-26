@@ -379,7 +379,12 @@ describe('MapEditor', () => {
     fixture.detectChanges();
     click('note-loot');
     await settle(fixture);
-    expect(api.addLoot.mock.lastCall![1]).toEqual({ name: 'Ring', hides: '', chapterId: 'below' });
+    expect(api.addLoot.mock.lastCall![1]).toEqual({
+      name: 'Ring',
+      hides: '',
+      chapterId: 'below',
+      quantity: 1,
+    });
   });
 
   it('reminds that the players see this map while it is on the table', async () => {

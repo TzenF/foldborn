@@ -100,14 +100,19 @@ export class Api {
     return this.put(`/api/loot/${id}`, { name, hides });
   }
 
-  /** Forgets something the group found. */
-  dropLoot(id: string): Promise<Treasure> {
-    return firstValueFrom(this.http.delete<Treasure>(`/api/loot/${id}`));
+  /** Changes how many there are of something the group found; none takes it out of the loot. */
+  countLoot(id: string, quantity: number): Promise<Treasure> {
+    return this.put(`/api/loot/${id}/quantity`, { quantity });
   }
 
-  /** Puts something on the sheet of a character, or takes it back when there is none. */
-  giveLoot(id: string, heroId: string | null): Promise<Treasure> {
-    return this.put(`/api/loot/${id}/hero`, { heroId });
+  /** Puts some of a thing on the sheet of a character. */
+  giveLoot(id: string, heroId: string, quantity: number): Promise<Treasure> {
+    return this.put(`/api/loot/${id}/hero`, { heroId, quantity });
+  }
+
+  /** Takes a thing back from the sheet of who carries it. */
+  takeLootBack(id: string): Promise<Treasure> {
+    return firstValueFrom(this.http.delete<Treasure>(`/api/loot/${id}/hero`));
   }
 
   /** Adds coins to the purse of the group, or takes some out when they are negative. */

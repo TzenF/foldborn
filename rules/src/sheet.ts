@@ -85,6 +85,8 @@ export interface Item extends Carried {
   readonly magic: boolean;
   /** What it hides, for the game master alone. */
   readonly hides: string;
+  /** The thing the group found, when it comes from there: the number is then the same on both pages. */
+  readonly lootId?: string;
 }
 
 /** A line the reader adds for what the sheet does not foresee: oxygen, sanity, reputation… */

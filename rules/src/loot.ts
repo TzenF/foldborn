@@ -1,4 +1,12 @@
-import { COINS, type Coin, type Item, MAX_COINS, NEW_LINES, type Sheet } from './sheet.ts';
+import {
+  COINS,
+  type Coin,
+  type Item,
+  MAX_COINS,
+  MAX_QUANTITY,
+  NEW_LINES,
+  type Sheet,
+} from './sheet.ts';
 
 /** Something the group found. */
 export interface Loot {
@@ -10,10 +18,12 @@ export interface Loot {
   readonly chapterId: string | null;
   /** The player's character who carries it now; nothing as long as nobody has it. */
   readonly heroId: string | null;
+  /** How many there are. For what was given, it is read on the sheet of who carries it. */
+  readonly quantity: number;
 }
 
 /** What is written about something just found. */
-export type NewLoot = Pick<Loot, 'name' | 'hides' | 'chapterId'>;
+export type NewLoot = Pick<Loot, 'name' | 'hides' | 'chapterId' | 'quantity'>;
 
 export type Coins = Readonly<Record<Coin, number>>;
 
@@ -92,13 +102,54 @@ export function opposite(coins: Coins): Coins {
   return forEach((coin) => -coins[coin] || 0);
 }
 
-/** Writes something found as a line of a sheet. “3 potions” already says how many. */
-export function itemOf({ name, hides }: Pick<Loot, 'name' | 'hides'>): Item {
-  return { ...NEW_LINES.items, name, hides, quantity: /^\d/.test(name) ? null : 1 };
+/** Reads how many there are at the start of what was typed: “3 potions”, or “3 x potions”. */
+export function readFound(text: string): Pick<Loot, 'name' | 'quantity'> {
+  const [, number, name] = /^([1-9]\d{0,4})\s*[x×]?\s+(\S.*)$/.exec(text.trim()) ?? [];
+  return number && name
+    ? { name: name.trim(), quantity: Number(number) }
+    : { name: text.trim(), quantity: 1 };
 }
 
-/** Takes a thing back from a sheet: the last line of that name, if it is still there. */
-export function takeBack(sheet: Sheet, { name }: Pick<Loot, 'name'>): Sheet {
-  const at = sheet.items.map((item) => item.name.trim()).lastIndexOf(name.trim());
-  return { ...sheet, items: sheet.items.filter((_, index) => index !== at) };
+/** Writes something found as a line of a sheet. */
+export function itemOf(
+  { id, name, hides }: Pick<Loot, 'id' | 'name' | 'hides'>,
+  quantity: number,
+): Item {
+  return { ...NEW_LINES.items, name, hides, quantity, lootId: id };
+}
+
+/** Finds the line of a sheet that comes from something found; -1 when it is no longer there. */
+export function lineOf({ items }: Sheet, { id, name }: Pick<Loot, 'id' | 'name'>): number {
+  const at = items.findIndex(({ lootId }) => lootId === id);
+  if (at >= 0) return at;
+  // What was given before the lines knew where they come from is found by its name.
+  return items.map((item) => !item.lootId && item.name.trim() === name.trim()).lastIndexOf(true);
+}
+
+/** Tells what a line of a sheet holds: without a number, its name may say how many. */
+export function heldIn({ name, hides, quantity }: Item): Pick<Loot, 'name' | 'hides' | 'quantity'> {
+  return quantity === null ? { ...readFound(name), hides } : { name: name.trim(), hides, quantity };
+}
+
+/** Changes how many a line of a sheet holds; none takes the line off. */
+export function recount(sheet: Sheet, at: number, id: string, quantity: number): Sheet {
+  return {
+    ...sheet,
+    items: sheet.items.flatMap((item, index) => {
+      if (index !== at) return [item];
+      return quantity > 0 ? [{ ...item, name: heldIn(item).name, quantity, lootId: id }] : [];
+    }),
+  };
+}
+
+/** Tells whether two things found are the same, and can be counted together. */
+export function areAlike(
+  one: Pick<Loot, 'name' | 'hides' | 'quantity'>,
+  other: Pick<Loot, 'name' | 'hides' | 'quantity'>,
+): boolean {
+  return (
+    one.name === other.name &&
+    one.hides === other.hides &&
+    one.quantity + other.quantity <= MAX_QUANTITY
+  );
 }

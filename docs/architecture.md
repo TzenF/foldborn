@@ -177,10 +177,19 @@ page also holds secrets, in a red frame: it is made to be read by the game maste
 
 ### What the group found
 
-`loot` holds the items: a name, what it hides, the chapter where it was found, and who carries it. The **common purse**
-is on the campaign, with the last share. Giving an item writes a line in the equipment of the sheet, in the same
+`loot` holds the items: a name, how many, what it hides, the chapter where it was found, and who carries it. The **common
+purse** is on the campaign, with the last share. Giving an item writes a line in the equipment of the sheet, in the same
 transaction, and taking it back removes that line. Coins go in and out as differences, never as a total, so two windows
 cannot erase each other. What an item hides (`hides`) follows it on the sheet, and never reaches the players' view.
+
+**One number.** While an item waits, `loot.quantity` says how many there are. Once given, only the sheet does: its line
+carries the id of the item (`lootId`), and the page of the loot reads the name and the number there. A line taken off the
+sheet is no longer among what was given. Items are given one by one or all together, and those already received are
+counted with them when the name and the secret are the same (`areAlike`).
+
+At zero, the item leaves the list but its row stays, with the line of the sheet (`loot.line`), so that it can be put back
+as it was. Only the last one used up in a campaign is kept. “3 potions” is read as 3 of “potions” when it is noted
+(`readFound`), never when it is corrected: “10 foot pole” can be written that way.
 
 ### Searching
 

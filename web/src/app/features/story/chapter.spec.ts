@@ -238,7 +238,14 @@ describe('ChapterPage', () => {
 
   it('notes what they find in this chapter, and what it hides', async () => {
     const { fixture, root, click } = await open();
-    const loot = { id: 'l', name: 'Ring', hides: '', chapterId: 'below', heroId: null };
+    const loot = {
+      id: 'l',
+      name: 'Ring',
+      hides: '',
+      chapterId: 'below',
+      heroId: null,
+      quantity: 1,
+    };
     api.addLoot.mockResolvedValue({ loot: [loot], purse: MILL.purse });
     type(byId<HTMLInputElement>(root, 'new-loot'), ' Ring ');
     fixture.detectChanges();
@@ -248,6 +255,7 @@ describe('ChapterPage', () => {
     expect(api.addLoot).toHaveBeenCalledWith('mill', {
       name: 'Ring',
       hides: 'Cursed',
+      quantity: 1,
       chapterId: 'below',
     });
     expect(byId(root, 'noted').textContent).toContain('“Ring” is in the loot of the group.');

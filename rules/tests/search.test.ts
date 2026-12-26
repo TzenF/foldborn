@@ -54,7 +54,9 @@ const HARBOUR: Campaign = {
     chapter('c2', 'Le retour au port', { summary: 'Ils ont vu deux phares.' }),
   ],
   creatures: [
-    creature('oda', 'hero', 'Oda', { items: [itemOf({ name: 'Plan du phare', hides: 'Faux.' })] }),
+    creature('oda', 'hero', 'Oda', {
+      items: [itemOf({ id: 'l0', name: 'Plan du phare', hides: 'Faux.' }, 1)],
+    }),
     creature('maelle', 'other', 'Maëlle', { notes: '18 décembre\nSon père gardait le phare.' }),
     creature('noye', 'foe', 'Noyé', { features: 'Il fuit la lumière du phare.' }),
   ],
@@ -72,7 +74,16 @@ const HARBOUR: Campaign = {
       fight: null,
     },
   ],
-  loot: [{ id: 'l1', name: 'Lampe', hides: 'Vient du phare.', chapterId: 'c1', heroId: null }],
+  loot: [
+    {
+      id: 'l1',
+      name: 'Lampe',
+      hides: 'Vient du phare.',
+      chapterId: 'c1',
+      heroId: null,
+      quantity: 1,
+    },
+  ],
   purse: { coins: NO_COINS, share: null },
 };
 const INDEX = prepare(HARBOUR);

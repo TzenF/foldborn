@@ -78,9 +78,10 @@ function each(names: readonly string[], value: object): Shape {
   return Object.fromEntries(names.map((name) => [name, value]));
 }
 
-/** Describes a list of lines. */
-function lines(properties: Shape, maxItems = MAX_LINES): object {
-  return { type: 'array', maxItems, items: object(properties) };
+/** Describes a list of lines; some of their properties may be missing. */
+function lines(properties: Shape, maxItems = MAX_LINES, optional: Shape = {}): object {
+  const line = { ...object(properties), properties: { ...properties, ...optional } };
+  return { type: 'array', maxItems, items: line };
 }
 
 const SHEET = object({
@@ -120,14 +121,18 @@ const SHEET = object({
     description: TEXT,
     secret: YES_NO,
   }),
-  items: lines({
-    name: SHORT,
-    quantity: maybe(MAX_QUANTITY),
-    weight: { type: ['number', 'null'], minimum: 0, maximum: MAX_QUANTITY },
-    magic: YES_NO,
-    secret: YES_NO,
-    hides: SHORT_SECRET,
-  }),
+  items: lines(
+    {
+      name: SHORT,
+      quantity: maybe(MAX_QUANTITY),
+      weight: { type: ['number', 'null'], minimum: 0, maximum: MAX_QUANTITY },
+      magic: YES_NO,
+      secret: YES_NO,
+      hides: SHORT_SECRET,
+    },
+    MAX_LINES,
+    { lootId: UUID },
+  ),
   coins: object(each(COINS, maybe(MAX_COINS))),
   extras: lines({ name: SHORT, value: SHORT }),
 });
@@ -216,7 +221,7 @@ export const FILE_NAME = object({ name: { type: 'string', minLength: 1, maxLengt
 const FOUND: Shape = { name: SHORT_NAME, hides: SHORT_SECRET };
 
 export const NEW = {
-  loot: object({ ...FOUND, chapterId: NO_UUID }),
+  loot: object({ ...FOUND, chapterId: NO_UUID, quantity: whole(1, MAX_QUANTITY) }),
   note: object({
     day: { type: 'string', minLength: 1, maxLength: 40, pattern: '^[^\\n]+$' },
     text: { type: 'string', maxLength: MAX_NOTE, pattern: '\\S' },
@@ -256,7 +261,8 @@ export const CHANGED = {
     sheet: SHEET,
   }),
   loot: object(FOUND),
-  carrier: object({ heroId: NO_UUID }),
+  lootCount: object({ quantity: whole(0, MAX_QUANTITY) }),
+  carrier: object({ heroId: UUID, quantity: whole(1, MAX_QUANTITY) }),
   purse: object({ coins: object(each(COINS, whole(-MAX_COINS, MAX_COINS))) }),
   names: object({
     lists: { type: 'array', uniqueItems: true, items: { enum: NAME_LISTS } },

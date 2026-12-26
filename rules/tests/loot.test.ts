@@ -2,15 +2,19 @@ import { describe, expect, it } from 'vitest';
 import {
   NO_COINS,
   addCoins,
+  areAlike,
   canSpend,
   hasCoins,
+  heldIn,
   itemOf,
+  lineOf,
   opposite,
   pay,
+  readFound,
+  recount,
   shareOut,
-  takeBack,
 } from '../src/loot.ts';
-import { EMPTY_SHEET, MAX_COINS } from '../src/sheet.ts';
+import { EMPTY_SHEET, MAX_COINS, MAX_QUANTITY, NEW_LINES } from '../src/sheet.ts';
 
 describe('the purse of the group', () => {
   it('shares each metal equally and keeps what is left', () => {
@@ -47,23 +51,50 @@ describe('the purse of the group', () => {
 });
 
 describe('something found', () => {
-  it('becomes a line of a sheet, with what it hides', () => {
-    expect(itemOf({ name: 'Ring', hides: 'It calls the drowned.' })).toMatchObject({
-      name: 'Ring',
-      quantity: 1,
-      hides: 'It calls the drowned.',
-      secret: false,
-    });
-    expect(itemOf({ name: '3 potions', hides: '' }).quantity).toBeNull();
+  it('says how many there are when it begins with a number', () => {
+    expect(readFound(' 3 potions ')).toEqual({ name: 'potions', quantity: 3 });
+    expect(readFound('20 x arrows')).toEqual({ name: 'arrows', quantity: 20 });
+    for (const name of ['Ring', '+1 sword', '2nd key', '0 lamp', '12', 'Rope of 15 m'])
+      expect(readFound(name)).toEqual({ name, quantity: 1 });
   });
 
-  it('comes back from a sheet once, and only if it is still there', () => {
-    const rope = itemOf({ name: 'Rope', hides: '' });
-    const sheet = { ...EMPTY_SHEET, items: [rope, itemOf({ name: 'Ring', hides: '' }), rope] };
-    expect(takeBack(sheet, { name: 'Rope' }).items.map(({ name }) => name)).toEqual([
-      'Rope',
-      'Ring',
-    ]);
-    expect(takeBack(sheet, { name: 'Lamp' }).items).toHaveLength(3);
+  it('becomes a line of a sheet, with what it hides', () => {
+    expect(itemOf({ id: 'ring', name: 'Ring', hides: 'It calls the drowned.' }, 2)).toMatchObject({
+      name: 'Ring',
+      quantity: 2,
+      hides: 'It calls the drowned.',
+      secret: false,
+      lootId: 'ring',
+    });
+  });
+
+  it('is found again on a sheet, even under another name', () => {
+    const rope = itemOf({ id: 'rope', name: 'Rope', hides: '' }, 1);
+    const own = { ...NEW_LINES.items, name: 'Lamp' };
+    const sheet = { ...EMPTY_SHEET, items: [own, { ...rope, name: 'Long rope' }, own] };
+    expect(lineOf(sheet, { id: 'rope', name: 'Rope' })).toBe(1);
+    // A line written before it said where it comes from.
+    expect(lineOf(sheet, { id: 'lamp', name: 'Lamp' })).toBe(2);
+    expect(lineOf(sheet, { id: 'axe', name: 'Axe' })).toBe(-1);
+  });
+
+  it('is counted on the sheet, and leaves it when there is none left', () => {
+    const old = { ...NEW_LINES.items, name: '3 potions', quantity: null, weight: 0.5 };
+    const sheet = { ...EMPTY_SHEET, items: [NEW_LINES.items, old] };
+    expect(heldIn(old)).toEqual({ name: 'potions', hides: '', quantity: 3 });
+    expect(recount(sheet, 1, 'potions', 2).items[1]).toEqual({
+      ...old,
+      name: 'potions',
+      quantity: 2,
+      lootId: 'potions',
+    });
+    expect(recount(sheet, 1, 'potions', 0).items).toEqual([NEW_LINES.items]);
+  });
+
+  it('is only counted with the same thing, and never beyond the limit', () => {
+    const potion = { name: 'Potion', hides: '', quantity: 1 };
+    expect(areAlike(potion, { ...potion, quantity: 4 })).toBe(true);
+    expect(areAlike(potion, { ...potion, hides: 'Poison' })).toBe(false);
+    expect(areAlike(potion, { ...potion, quantity: MAX_QUANTITY })).toBe(false);
   });
 });

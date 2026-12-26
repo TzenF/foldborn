@@ -1,7 +1,9 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type Campaign, MAX_WORDS } from '@rules/campaign';
 import { type Loot, MAX_HIDES, type Treasure } from '@rules/loot';
+import { MAX_QUANTITY } from '@rules/sheet';
 import { Api } from '../../core/api';
 import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
@@ -10,13 +12,24 @@ import { Place } from '../../shared/place';
 import { Problem } from '../../shared/problem';
 import { WayBack } from '../../shared/way-back';
 import { pictureOf } from '../../shared/worlds';
+import { LootCount } from './loot-count';
 import { NoteLoot } from './note-loot';
 import { PurseView } from './purse';
 
 /** What the group found and nobody carries yet, what was given, and the money they share. */
 @Component({
   selector: 'app-loot',
-  imports: [RouterLink, CreatureToken, NoteLoot, Place, Problem, PurseView, WayBack],
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    CreatureToken,
+    LootCount,
+    NoteLoot,
+    Place,
+    Problem,
+    PurseView,
+    WayBack,
+  ],
   templateUrl: './loot.html',
   styleUrl: './loot.scss',
   host: { '[attr.data-world]': 'campaign.value()?.world' },
@@ -48,6 +61,10 @@ export class LootPage {
   );
   /** The item being corrected. */
   protected readonly corrected = signal<string | null>(null);
+  /** The item that is given all at once, when there are several. */
+  protected readonly wholeLot = signal<string | null>(null);
+  /** What was just taken out of the loot, to undo it. */
+  protected readonly removed = signal<Loot | null>(null);
   protected readonly hasFailed = signal(false);
   private readonly api = inject(Api);
   /** The change being saved: the next one waits, so that the last answer is always the latest. */
@@ -87,9 +104,34 @@ export class LootPage {
     return done;
   };
 
-  /** Puts an item on the sheet of a character, or takes it back. */
-  protected give({ id }: Loot, heroId: string | null): void {
-    void this.act((api) => api.giveLoot(id, heroId));
+  /** Puts one of these on the sheet of a character, or all of them. */
+  protected give({ id, quantity }: Loot, heroId: string): void {
+    const count = this.wholeLot() === id ? quantity : 1;
+    this.wholeLot.set(null);
+    void this.act((api) => api.giveLoot(id, heroId, count));
+  }
+
+  /** Takes an item back from who carries it. */
+  protected takeBack({ id }: Loot): void {
+    void this.act((api) => api.takeLootBack(id));
+  }
+
+  /** Changes how many there are, from what is there once the last change is over: two quick clicks count twice. */
+  protected async count({ id }: Loot, next: (quantity: number) => number): Promise<void> {
+    let before: Loot | undefined;
+    let quantity = 0;
+    const isDone = await this.act(async (api) => {
+      before = this.campaign.value()?.loot.find((one) => one.id === id);
+      if (!before) return this.campaign.value()!;
+      quantity = Math.min(MAX_QUANTITY, Math.max(0, next(before.quantity)));
+      return api.countLoot(id, quantity);
+    });
+    if (isDone && before && !quantity) this.removed.set(before);
+  }
+
+  /** Puts back what was just taken out. */
+  protected async undo({ id, quantity }: Loot): Promise<void> {
+    if (await this.act((api) => api.countLoot(id, quantity))) this.removed.set(null);
   }
 
   /** Corrects an item. */
@@ -97,12 +139,6 @@ export class LootPage {
     event.preventDefault();
     if (!name.trim()) return;
     if (await this.act((api) => api.writeLoot(id, { name, hides }))) this.corrected.set(null);
-  }
-
-  /** Forgets an item, after asking. */
-  protected remove({ id, name }: Loot): void {
-    if (!window.confirm(this.t().loot.confirmRemove(name))) return;
-    void this.act((api) => api.dropLoot(id));
   }
 
   /** Names the chapter where an item was found. */

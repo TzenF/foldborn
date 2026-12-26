@@ -15,7 +15,7 @@ Personal project, at its sixth step. What works today:
   follow into the next chapter;
 - a name for someone nobody had planned, in two clicks, from ten lists of names or your own;
 - a search over the whole campaign, whose answer is read without leaving the page or the fight;
-- what the group finds, given to a player with one click, and a common purse shared in equal parts;
+- what the group finds, counted, used up or given to a player with one click, and a common purse shared in equal parts;
 - a page to tell what happened last time: the summary, what the players chose, what they learned;
 - a picture or a letter shown to the players in two clicks, on their screens or full screen on yours;
 - the maps of each chapter on its page, one click away, and the text of the chapter beside them, for the game master only;

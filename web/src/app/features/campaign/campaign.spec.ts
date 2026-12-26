@@ -51,8 +51,8 @@ describe('CampaignPage', () => {
 
   it('leads to the loot of the group, and says how much waits there', async () => {
     const loot = [
-      { id: 'a', name: 'Ring', hides: '', chapterId: null, heroId: null },
-      { id: 'b', name: 'Axe', hides: '', chapterId: null, heroId: 'brann' },
+      { id: 'a', name: 'Ring', hides: '', chapterId: null, heroId: null, quantity: 1 },
+      { id: 'b', name: 'Axe', hides: '', chapterId: null, heroId: 'brann', quantity: 1 },
     ];
     const { root } = await open(MILL.creatures, MILL.maps, loot);
     expect(byId(root, 'loot').getAttribute('href')).toBe('/loot');

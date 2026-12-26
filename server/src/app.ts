@@ -38,10 +38,11 @@ import {
 import { addFile, findFile, typeOf } from './adapters/files.ts';
 import {
   addLoot,
-  dropLoot,
+  countLoot,
   fillPurse,
   giveLoot,
   sharePurse,
+  takeLootBack,
   undoShare,
   writeLoot,
 } from './adapters/loot.ts';
@@ -291,13 +292,20 @@ export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
     { schema: { params: BY_ID, body: CHANGED.loot } },
     async ({ params, body }, reply) => saved(reply, await writeLoot(pool, params.id, noted(body))),
   );
-  app.delete<ById>('/api/loot/:id', { schema: { params: BY_ID } }, async ({ params }, reply) =>
-    saved(reply, await dropLoot(pool, params.id)),
+  app.put<ById & { Body: Pick<NewLoot, 'quantity'> }>(
+    '/api/loot/:id/quantity',
+    { schema: { params: BY_ID, body: CHANGED.lootCount } },
+    async ({ params, body }, reply) =>
+      saved(reply, await countLoot(pool, params.id, body.quantity)),
   );
-  app.put<ById & { Body: { heroId: string | null } }>(
+  app.put<ById & { Body: { heroId: string; quantity: number } }>(
     '/api/loot/:id/hero',
     { schema: { params: BY_ID, body: CHANGED.carrier } },
-    async ({ params, body }, reply) => saved(reply, await giveLoot(pool, params.id, body.heroId)),
+    async ({ params, body }, reply) =>
+      saved(reply, await giveLoot(pool, params.id, body.heroId, body.quantity)),
+  );
+  app.delete<ById>('/api/loot/:id/hero', { schema: { params: BY_ID } }, async ({ params }, reply) =>
+    saved(reply, await takeLootBack(pool, params.id)),
   );
   app.post<ById & { Body: { coins: Coins } }>(
     '/api/campaigns/:id/purse',

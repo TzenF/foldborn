@@ -8,6 +8,7 @@ import { MAX_CLUES } from '../../rules/src/clues.ts';
 import { type MapState, NEW_PAWN, changePawn } from '../../rules/src/map-state.ts';
 import { hurt, sceneOf, startFight, vitalsOf } from '../../rules/src/fight.ts';
 import { MAX_TEXT } from '../../rules/src/limits.ts';
+import type { Loot } from '../../rules/src/loot.ts';
 import { EMPTY_SHEET, type Sheet, trainSkill } from '../../rules/src/sheet.ts';
 import { type Chapter, EMPTY_CHAPTER, type NewChapter, justAdded } from '../../rules/src/story.ts';
 import { connect, migrate } from '../src/adapters/database.ts';
@@ -233,7 +234,13 @@ describe('someone met on the way', () => {
 
 describe('what the group found', () => {
   const COINS = { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
-  const RING = { name: ' Ring of the captain ', hides: ' It calls the drowned. ', chapterId: null };
+  const RING = {
+    name: ' Ring of the captain ',
+    hides: ' It calls the drowned. ',
+    chapterId: null,
+    quantity: 1,
+  };
+  const POTIONS = { name: 'Potion', hides: '', chapterId: null, quantity: 3 };
 
   /** Reads the sheet of a character. */
   async function sheetOf(campaignId: string, id: string) {
@@ -253,42 +260,112 @@ describe('what the group found', () => {
     const written = await call('PUT', `/loot/${ring.id}`, { name: 'Ring', hides: '' });
     expect(written.json.loot).toEqual([{ ...ring, name: 'Ring', hides: '' }]);
     expect((await call('GET', `/campaigns/${id}`)).json.loot).toEqual(written.json.loot);
-    expect((await call('DELETE', `/loot/${ring.id}`)).json.loot).toEqual([]);
-    expect((await call('DELETE', `/loot/${ring.id}`)).status).toBe(404);
+    const gone = await call('PUT', `/loot/${ring.id}/quantity`, { quantity: 0 });
+    expect(gone.json.loot).toEqual([]);
+    expect((await call('GET', `/campaigns/${id}`)).json.loot).toEqual([]);
     expect((await call('POST', `/campaigns/${id}/loot`, { ...RING, name: ' ' })).status).toBe(400);
   });
 
   it('goes on the sheet of a character, and comes back', async () => {
     const { id, skeleton } = await campaign();
     const wren = await hero(id);
-    const oda = await hero(id, 'Oda');
     const [ring] = (await call('POST', `/campaigns/${id}/loot`, RING)).json.loot;
-    const given = await call('PUT', `/loot/${ring.id}/hero`, { heroId: wren.id });
-    expect(given.json.loot[0].heroId).toBe(wren.id);
+    /** Gives the ring to someone. */
+    const give = (heroId: string) => call('PUT', `/loot/${ring.id}/hero`, { heroId, quantity: 1 });
+    expect((await give(skeleton.id)).status).toBe(404);
+    expect((await give(wren.id)).json.loot).toEqual([{ ...ring, heroId: wren.id }]);
     const after = await sheetOf(id, wren.id);
     expect(after.version).toBe(2);
     expect(after.sheet.items).toMatchObject([
       { name: 'Ring of the captain', hides: 'It calls the drowned.', quantity: 1 },
     ]);
-    // An old window cannot erase it, and it cannot be corrected or forgotten here while someone has it.
+    // An old window cannot erase it, and nobody else can receive it while someone has it.
     const old = changed(wren, {});
     expect((await call('PUT', `/creatures/${wren.id}`, old)).status).toBe(409);
-    expect((await call('DELETE', `/loot/${ring.id}`)).status).toBe(404);
+    expect((await give(wren.id)).status).toBe(404);
 
-    await call('PUT', `/loot/${ring.id}/hero`, { heroId: oda.id });
+    const back = await call('DELETE', `/loot/${ring.id}/hero`);
+    expect(back.json.loot).toEqual([ring]);
     expect((await sheetOf(id, wren.id)).sheet.items).toEqual([]);
-    expect((await sheetOf(id, oda.id)).sheet.items).toHaveLength(1);
-    const back = await call('PUT', `/loot/${ring.id}/hero`, { heroId: null });
-    expect(back.json.loot[0].heroId).toBeNull();
-    expect((await sheetOf(id, oda.id)).sheet.items).toEqual([]);
-    expect((await call('PUT', `/loot/${ring.id}/hero`, { heroId: skeleton.id })).status).toBe(404);
+    expect((await call('DELETE', `/loot/${ring.id}/hero`)).status).toBe(404);
+  });
+
+  it('is given one by one, counted together, and comes back with the others', async () => {
+    const { id } = await campaign();
+    const wren = await hero(id);
+    const [potions] = (await call('POST', `/campaigns/${id}/loot`, POTIONS)).json.loot;
+    /** Gives some potions to Wren. */
+    const give = (quantity: number) =>
+      call('PUT', `/loot/${potions.id}/hero`, { heroId: wren.id, quantity });
+    /** Tells how many each line of the loot holds. */
+    const counts = (loot: Loot[]) => loot.map(({ heroId, quantity }) => [!!heroId, quantity]);
+    await give(1);
+    const two = (await give(1)).json.loot;
+    expect(counts(two)).toEqual([
+      [false, 1],
+      [true, 2],
+    ]);
+    expect((await sheetOf(id, wren.id)).sheet.items).toMatchObject([
+      { name: 'Potion', quantity: 2 },
+    ]);
+    expect(counts((await give(9)).json.loot)).toEqual([[true, 3]]);
+
+    await call('POST', `/campaigns/${id}/loot`, { ...POTIONS, quantity: 5 });
+    const back = await call('DELETE', `/loot/${two[1].id}/hero`);
+    expect(counts(back.json.loot)).toEqual([[false, 8]]);
+  });
+
+  it('keeps one number, on the sheet and in the loot', async () => {
+    const { id } = await campaign();
+    const wren = await hero(id);
+    const [potions] = (await call('POST', `/campaigns/${id}/loot`, POTIONS)).json.loot;
+    await call('PUT', `/loot/${potions.id}/hero`, { heroId: wren.id, quantity: 3 });
+    /** Writes how many there are. */
+    const count = (quantity: number) => call('PUT', `/loot/${potions.id}/quantity`, { quantity });
+    expect((await count(2)).json.loot[0].quantity).toBe(2);
+    const drunk = await sheetOf(id, wren.id);
+    expect(drunk.sheet.items[0]!.quantity).toBe(2);
+
+    // The sheet writes another number, a weight and another name.
+    const items = [{ ...drunk.sheet.items[0]!, quantity: 7, weight: 0.5, name: 'Red potion' }];
+    const saved = changed(drunk, { sheet: { ...drunk.sheet, items } });
+    expect((await call('PUT', `/creatures/${wren.id}`, saved)).status).toBe(200);
+    const { loot } = (await call('GET', `/campaigns/${id}`)).json;
+    expect(loot).toEqual([{ ...potions, name: 'Red potion', quantity: 7, heroId: wren.id }]);
+
+    // The last one is used, then it was a mistake: the line comes back as it was.
+    expect((await count(0)).json.loot).toEqual([]);
+    expect((await sheetOf(id, wren.id)).sheet.items).toEqual([]);
+    expect((await count(7)).json.loot).toEqual(loot);
+    expect((await sheetOf(id, wren.id)).sheet.items).toEqual(items);
+
+    // Taken off the sheet itself, it is no longer among what was given.
+    const last = await sheetOf(id, wren.id);
+    await call('PUT', `/creatures/${wren.id}`, changed(last, { sheet: EMPTY_SHEET }));
+    expect((await call('GET', `/campaigns/${id}`)).json.loot).toEqual([]);
+    expect((await count(1)).status).toBe(404);
+  });
+
+  it('only remembers the last thing used up', async () => {
+    const { id } = await campaign();
+    await call('POST', `/campaigns/${id}/loot`, RING);
+    const [ring, potions] = (await call('POST', `/campaigns/${id}/loot`, POTIONS)).json.loot;
+    /** Writes how many there are of something. */
+    const count = (one: Loot, quantity: number) =>
+      call('PUT', `/loot/${one.id}/quantity`, { quantity });
+    await count(ring, 0);
+    await count(potions, 0);
+    expect((await count(ring, 1)).status).toBe(404);
+    expect((await count(potions, 3)).json.loot).toEqual([potions]);
+    expect((await count(potions, -1)).status).toBe(400);
   });
 
   it('never goes to someone of another campaign', async () => {
     const { id } = await campaign();
     const stranger = await hero((await campaign('Elsewhere')).id);
     const [ring] = (await call('POST', `/campaigns/${id}/loot`, RING)).json.loot;
-    expect((await call('PUT', `/loot/${ring.id}/hero`, { heroId: stranger.id })).status).toBe(404);
+    const given = { heroId: stranger.id, quantity: 1 };
+    expect((await call('PUT', `/loot/${ring.id}/hero`, given)).status).toBe(404);
   });
 
   it('is shared when it is money, and the share can be undone', async () => {
