@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down logs psql test test-rules test-web lint format build backup
+.PHONY: help up down logs psql test test-rules test-web lint format build backup restore
 
 IN = docker compose run --rm -T
 
@@ -43,3 +43,7 @@ backup: ## Copy every campaign into backups/
 	@mkdir -p backups
 	@file=backups/foldborn-$$(date +%Y-%m-%d-%H%M%S).dump; \
 	docker compose exec -T db pg_dump -U foldborn -Fc foldborn > $$file.partial && mv $$file.partial $$file && echo "Saved: $$file"
+
+restore: ## Go back to one of the copies of backups/
+	@mkdir -p backups
+	@docker compose run --rm -e LANG -e TZ="$$(readlink /etc/localtime | sed 's|.*zoneinfo/||')" server node server/src/restore.ts

@@ -94,11 +94,27 @@ a route added tomorrow is tried too.
 
 The connection is plain HTTP: whoever listens to the same Wi-Fi could read the code and what the players see, never more.
 
-### The copy at the end
+### The copies
 
-Ending a fight copies the database into `backups/fight-….dump`. PostgreSQL's own `pg_dump` lives in the database
-container only, so the server asks the database to run it (`COPY … TO PROGRAM`), into a folder both containers share. The
-last thirty are kept; those made by `make backup` are never deleted.
+A copy is a standard PostgreSQL dump of the whole database, in `backups/`. The name of the file says why it was made:
+
+| Name              | Made                                                                                         | Kept            |
+| ----------------- | -------------------------------------------------------------------------------------------- | --------------- |
+| `fight-….dump`    | when a fight ends                                                                            | the last thirty |
+| `day-….dump`      | at the first start of the day, before the migrations, then at the first hour of each new day | the last thirty |
+| `before-….dump`   | when `make restore` is about to replace everything                                           | always          |
+| `foldborn-….dump` | by `make backup`                                                                             | always          |
+
+PostgreSQL's own `pg_dump` and `pg_restore` live in the database container only, so the server asks the database to run
+them (`COPY … PROGRAM`), in a folder both containers share. The name of a file goes into a command: `backups.ts` refuses
+any name that holds more than letters, digits, spaces, dots, dashes and parentheses.
+
+`make restore` (`server/src/restore.ts`) is a conversation in the terminal, so that it works when the interface does not
+open. It speaks French when the computer does. The copy is poured into a database beside the real one
+(`foldborn_coming`), refused if it is damaged, foreign or made by a newer version, brought up to date by the migrations,
+and its invitation is closed: an old code must not let anyone in. Only after a “yes” is the present state copied, and the
+two databases exchange their names in one transaction. The server reconnects by itself. If the present state cannot be
+copied, it is set aside as `foldborn_aside`, until the next return to a copy.
 
 ## The story
 
@@ -243,4 +259,6 @@ Wi-Fi, where nothing answers unless they are invited.
   what was saved, and the last action may have to be done again.
 - While a hidden enemy plays, the players' view names nobody and only says who comes next: they can guess that someone
   is there. The author chose to keep it so.
-- There is no restore command yet. A backup is a standard PostgreSQL dump, read by `pg_restore`.
+- `make restore` brings back every campaign at once: what was done since the copy, in any of them, is replaced.
+- A page left open during a return to a copy still shows the old state, and could save it again: it has to be reloaded.
+- The copies stay on this computer. Without one kept elsewhere, they are lost with it.

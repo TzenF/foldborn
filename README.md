@@ -34,7 +34,8 @@ Personal project, at its sixth step. What works today:
 - a view for the players, on the same screen or in a second window, that never receives a secret;
 - the same view on the players' own phones, tablets or computers: they scan a QR code on the same Wi-Fi and install
   nothing, and you choose which map they see;
-- a fight left in the middle and found again as it was, and a copy of the database when it ends;
+- a fight left in the middle and found again as it was, a copy of the database when it ends and once a day, and a way
+  back to any of them;
 - players, enemies and neutral characters, placed, moved and taken off with the mouse, a finger or the keyboard;
 - a trash that keeps campaigns, chapters, players, enemies and maps for 30 days;
 - every action saved at once in a database, with undo while the map stays open;
@@ -51,6 +52,10 @@ make up
 Then open <http://localhost:4301>. If the players will follow on their own devices, join the Wi-Fi first: `make up`
 notes the address of the computer. `make down` stops everything and keeps the campaigns; `make backup` copies them into
 `backups/`; `make` lists the other commands.
+
+Foldborn also copies them there by itself, once a day and at the end of each fight. `make restore` goes back to one of
+these copies: it shows the campaigns of the copy, asks before replacing anything, and first copies what you have. To move
+to another computer, put a copy in its `backups/` folder and run `make restore` there.
 
 ## How it is made
 

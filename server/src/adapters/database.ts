@@ -30,9 +30,26 @@ export async function inTransaction<T>(
   }
 }
 
+/** Lists the files of the migrations, in order. */
+async function migrationFiles(): Promise<string[]> {
+  return (await readdir(MIGRATIONS)).filter((file) => file.endsWith('.sql')).sort();
+}
+
+/** Lists the migrations that a database received and that this version does not know; nothing when it is no Foldborn. */
+export async function unknownMigrations(pool: pg.Pool): Promise<string[] | undefined> {
+  const { rows: tables } = await pool.query<{ found: boolean }>(
+    `SELECT to_regclass('schema_migrations') IS NOT NULL
+        AND to_regclass('campaigns') IS NOT NULL AS found`,
+  );
+  if (!tables[0]!.found) return undefined;
+  const files = await migrationFiles();
+  const { rows } = await pool.query<{ name: string }>('SELECT name FROM schema_migrations');
+  return rows.map(({ name }) => name).filter((name) => !files.includes(name));
+}
+
 /** Applies the migrations that this database has not received yet, in order. */
 export async function migrate(pool: pg.Pool): Promise<string[]> {
-  const files = (await readdir(MIGRATIONS)).filter((file) => file.endsWith('.sql')).sort();
+  const files = await migrationFiles();
   return inTransaction(pool, async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(4301)'); // one server at a time
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY)');
