@@ -34,7 +34,7 @@ const PATIENCE = 4;
       <app-keypad [problem]="problem()" [busy]="isTrying()" (entered)="join($event)" />
     } @else if (step() === 'over') {
       <section class="words" data-testid="over">
-        <img src="/die.svg" alt="" />
+        <img src="die.svg" alt="" />
         <h1>{{ t().table.over }}</h1>
         <p>{{ t().table.overHelp }}</p>
         <button type="button" class="button" data-testid="new-code" (click)="step.set('code')">

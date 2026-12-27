@@ -1,0 +1,154 @@
+@use 'tokens' as *;
+@use 'hall';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  @include hall.buttons;
+}
+@include hall.first-screen;
+.tools {
+  display: flex;
+  gap: $space-3;
+}
+.pitch .promise {
+  color: $hall-soft;
+  font-size: $text-md;
+}
+
+// The wall, its floor, and the only door.
+$floor: 12.5rem;
+$door-width: 21rem;
+section {
+  scroll-margin-top: calc(-1 * (#{$bar} + #{$space-4})); // no menu here to leave room for
+  display: grid;
+  grid-template: minmax(0, 1fr) minmax(#{$floor}, auto) / 28.5rem minmax(0, 1fr);
+  gap: 0 clamp(2rem, 7vw, 6.5rem);
+  min-height: 100dvh;
+  padding: $space-12 $gutter 0;
+  background:
+    linear-gradient(transparent calc(100% - #{$floor}), $hall-floor 0),
+    $hall-wall url('../../public/wall.svg');
+  overflow: hidden;
+}
+.door {
+  display: grid;
+  grid-area: 1 / 1 / 3 / 2;
+  grid-template-rows: subgrid;
+  align-content: end;
+  text-align: center;
+  app-door {
+    align-self: end;
+    justify-self: center;
+    width: $door-width;
+    margin-bottom: -(calc($door-width * 0.125)); // the light of the door, on the floor
+  }
+  strong,
+  span {
+    grid-area: 2 / 1;
+    position: relative;
+  }
+  strong {
+    margin-top: calc($door-width * 0.125 + #{$space-2});
+    font: 400 #{$title-md}/#{1} $font-title;
+  }
+  span {
+    margin-top: calc($door-width * 0.125 + #{$space-12} + #{$space-2});
+    color: $hall-soft;
+  }
+  &:hover strong {
+    color: $color-hero;
+  }
+}
+.things {
+  align-self: center;
+  h2 {
+    margin-bottom: $space-12;
+    font-size: $title-lg;
+  }
+}
+ul {
+  display: grid;
+  gap: $space-12;
+  margin: 0;
+  padding: 0 0 $space-8;
+  list-style: none;
+}
+li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: $space-2 $space-8;
+  h3 {
+    font-size: $title-md;
+  }
+  p {
+    grid-row: 2;
+    max-width: 30rem;
+    color: $hall-soft;
+  }
+  .button {
+    grid-area: 1 / 2 / 3 / 3;
+    min-width: 8.5rem;
+  }
+}
+footer {
+  max-width: 44rem;
+  align-self: center;
+  padding: $space-4 0;
+}
+.more .code {
+  display: none;
+}
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: $space-3 $space-6;
+  margin-top: $space-3;
+}
+details {
+  flex: 1 1 20rem;
+  color: $hall-soft;
+  font-size: $text-sm;
+}
+summary {
+  cursor: pointer;
+}
+@media (max-width: 68rem) {
+  section {
+    grid-template: none / minmax(0, 1fr);
+    background: $hall-wall url('../../public/wall.svg');
+  }
+  .door {
+    grid-area: auto;
+    grid-template-rows: auto auto;
+  }
+  footer {
+    max-width: none;
+    margin: 0 calc(-1 * #{$gutter});
+    padding: $space-6 $gutter;
+    background: $hall-floor;
+  }
+  .things {
+    grid-row: 1;
+  }
+}
+@media (max-width: $phone) {
+  .pitch {
+    gap: $space-4;
+  }
+  .tools .code {
+    display: none; // no room beside the name
+  }
+  .more .code {
+    display: inline-flex;
+  }
+  li {
+    grid-template-columns: minmax(0, 1fr);
+    .button {
+      grid-area: auto;
+      justify-self: start;
+    }
+  }
+}

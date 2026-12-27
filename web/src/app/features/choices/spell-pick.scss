@@ -23,7 +23,7 @@
 .list {
   display: grid;
   gap: $space-1;
-  max-height: max(24rem, 100dvh - 30rem);
+  max-height: max(24rem, #{$screen} - 30rem);
   overflow-y: auto;
   scrollbar-color: $color-action $color-black;
   .choice {

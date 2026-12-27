@@ -12,6 +12,7 @@ French; chat with the author in French.
 3. **Never modify an existing migration** in `db/migrations/`: add a new numbered file.
 4. **Never erase the `foldborn_db-data` volume** (`docker compose down -v`): it holds the real campaigns.
 5. **Campaign data lives in the database**, never in the browser's storage, which Safari may clear.
+   One written exception: the online demo (`demo/`, `web/src/demo/`), where nothing is worth keeping.
 6. No secrets in the repository. Everything stays free, and works without an internet connection.
 7. **Design first.** Nothing is coded without its user story and its test in the requirements document, tab "User stories
    et tests": https://claude.ai/artifact/KXGPaa8W3UuUzAx5A9u1Hi. A story marked "À confirmer" waits for the author's answer.
@@ -26,11 +27,14 @@ French; chat with the author in French.
   invent. Whatever they must not know is left out in `rules/src/players-view.ts`, never hidden by the page.
 - Other devices reach only the gate (`server/src/gate.ts`). Never give it a route that is not for the players, and never
   open another port to the network.
+- The online demo runs the same pages. A new route, or a rule the server applies, goes in `demo/src/backend.ts` too: the
+  tests of `server/tests/shared.ts` run on both. No real campaign ever goes into it.
 - Read `docs/architecture.md` before touching the schema, the saving of maps or the Docker files.
 
 ## Commands
 
-`make up`, `make down`, `make test` (or `test-rules`, `test-web`), `make lint`, `make format`, `make build`, `make backup`.
+`make up`, `make down`, `make test` (or `test-rules`, `test-web`), `make lint`, `make format`, `make build`, `make backup`,
+`make demo` (the online demo, on this computer).
 After changing a `package.json`, refresh `package-lock.json`, then `make up` rebuilds the image.
 
 ## Code conventions

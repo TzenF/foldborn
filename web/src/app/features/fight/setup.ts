@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import type { Side } from '@rules/campaign';
 import { orderOf, pawnOf, rollInitiative, startFight } from '@rules/fight';
 import { type Pawn, isOut } from '@rules/map-state';
+import { DEMO } from '../../core/demo';
 import { Invitations } from '../../core/invitations';
 import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
@@ -31,6 +32,7 @@ export class Setup {
   protected readonly t = inject(Language).texts;
   protected readonly store = inject(FightStore);
   protected readonly invitations = inject(Invitations);
+  protected readonly demo = inject(DEMO);
   protected readonly isInviting = signal(false);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('inviting');
   protected readonly limits = [-20, 99] as const;

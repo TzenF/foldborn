@@ -33,9 +33,16 @@ export interface Versioned {
 /** When the Wi-Fi drops, a request can wait for minutes: after this long, the player is told. */
 const PATIENCE = 2_500;
 
+let addressOf = (id: string) => `/api/files/${id}`;
+
 /** Gives the address of a picture or a PDF kept in the database. */
 export function fileUrl(id: string): string {
-  return `/api/files/${id}`;
+  return addressOf(id);
+}
+
+/** Says where the files are when no server gives them. */
+export function findFilesWith(address: (id: string) => string): void {
+  addressOf = address;
 }
 
 /** Talks to the server. No other file knows an address of the API. */

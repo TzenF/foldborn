@@ -3,7 +3,7 @@
 :host {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(18rem, 31%);
-  min-height: 100dvh;
+  min-height: $screen;
   background: linear-gradient($color-ground, $color-ground-deep);
 }
 main {
@@ -69,7 +69,7 @@ aside {
   align-items: center;
   justify-content: flex-end;
   gap: $space-4;
-  height: 100dvh;
+  height: $screen;
   padding: $space-8;
   isolation: isolate;
   img {

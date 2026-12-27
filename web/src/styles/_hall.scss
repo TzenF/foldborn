@@ -1,0 +1,94 @@
+// The hall of the campaigns, outside any world: shared by the first page and by the one of the online demo.
+@use 'tokens' as *;
+
+/// Gives the buttons the colour of the hall.
+@mixin buttons {
+  --action: #{$hall-action};
+  --action-light: #{$hall-action-light};
+}
+
+/// Draws the first screen, whole: what is Foldborn, its die, and what waits below.
+@mixin first-screen {
+  .hero {
+    display: flex;
+    min-height: $screen;
+    flex-direction: column;
+    background: radial-gradient(circle at 72% 55%, $hall-light, $hall 40%, $hall-deep 90%);
+    padding: $space-6 $gutter $space-4;
+  }
+  header,
+  main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-8;
+  }
+  .brand {
+    font: 400 #{$title-md}/#{1} $font-title;
+  }
+  main {
+    flex: 1;
+  }
+  main img {
+    min-width: 0; // it gives way to the words beside it
+    width: min(47vw, 74dvh);
+    height: auto;
+  }
+  .pitch {
+    display: grid;
+    gap: $space-6;
+    justify-items: start;
+    h1 {
+      max-width: 13ch;
+      font-size: $title-lg;
+    }
+    p {
+      max-width: 28rem;
+      font-size: $text-lg;
+    }
+  }
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-4;
+    max-width: 100%;
+    .button {
+      min-height: $control-lg;
+      max-width: 100%;
+      font-size: $text-lg;
+    }
+    // A long name is cut: the campaign is still recognised.
+    span {
+      max-width: 24rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  .below {
+    display: grid;
+    justify-items: center;
+    align-self: center;
+    gap: $space-2;
+    margin-top: $space-4;
+    padding: $space-2 $space-6;
+    border: 0;
+    background: none;
+    font: 400 #{$title-sm}/#{1} $font-title;
+    cursor: pointer;
+    svg {
+      width: 2.125rem;
+      fill: none;
+      stroke: $color-hero;
+      stroke-width: 5;
+    }
+    &:hover {
+      color: $color-hero;
+    }
+  }
+  @media (max-width: $phone) {
+    main {
+      flex-direction: column-reverse;
+    }
+  }
+}

@@ -122,6 +122,55 @@
           }
         }
       }
+    },
+    "demo": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/demo/main.ts",
+            "index": {
+              "input": "src/demo/index.html",
+              "output": "index.html"
+            },
+            "outputPath": "dist/demo",
+            "tsConfig": "tsconfig.demo.json",
+            "inlineStyleLanguage": "scss",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "src/demo/public"
+              }
+            ],
+            "styles": ["src/styles.scss"],
+            "stylePreprocessorOptions": {
+              "includePaths": ["src/styles"]
+            },
+            "budgets": [
+              {
+                "type": "initial",
+                "maximumWarning": "600kB",
+                "maximumError": "1MB"
+              },
+              {
+                "type": "anyComponentStyle",
+                "maximumWarning": "3kB",
+                "maximumError": "4kB"
+              }
+            ],
+            "outputHashing": "all",
+            "baseHref": "/foldborn/"
+          }
+        }
+      }
     }
   }
 }

@@ -1,0 +1,73 @@
+<div class="hero">
+  <header>
+    <span class="brand">Foldborn</span>
+    <div class="tools">
+      <a class="button code" [href]="code" target="_blank" rel="noopener" data-testid="code">
+        {{ t().code }}
+      </a>
+      <app-language-switch />
+    </div>
+  </header>
+  <main>
+    <div class="pitch">
+      <h1>{{ language.texts().tagline }}</h1>
+      <p>{{ t().pitch }}</p>
+      <div class="ways">
+        <a class="button button-main" data-testid="fight" [routerLink]="fight">{{ t().fight }}</a>
+        <a class="button" data-testid="visit" [routerLink]="campaign">{{ t().visit }}</a>
+      </div>
+      <p class="promise">{{ demo.forgets() ? t().forgets : t().promise }}</p>
+    </div>
+    <img src="die.svg" alt="" width="800" height="800" />
+  </main>
+  <button type="button" class="below" data-testid="below" (click)="goDown()">
+    {{ t().three }}
+    <svg viewBox="0 0 34 20" aria-hidden="true"><path d="M3 3L17 16L31 3" /></svg>
+  </button>
+</div>
+
+<section #things aria-labelledby="things-title">
+  <a class="door" data-testid="door" [routerLink]="campaign">
+    <app-door [campaign]="look" />
+    <strong>{{ t().campaign }}</strong>
+    <span>{{ t().story }}</span>
+  </a>
+  <div class="things">
+    <h2 id="things-title">{{ t().three }}</h2>
+    <ul>
+      <li>
+        <h3>{{ t().draw }}</h3>
+        <p>{{ t().drawHelp }}</p>
+        <a class="button" data-testid="draw" [routerLink]="[campaign, 'maps', 'new']">
+          {{ t().drawNow }}
+        </a>
+      </li>
+      <li>
+        <h3>{{ t().create }}</h3>
+        <p>{{ t().createHelp }}</p>
+        <button type="button" class="button" data-testid="create" (click)="create()">
+          {{ t().createNow }}
+        </button>
+      </li>
+      <li>
+        <h3>{{ t().watch }}</h3>
+        <p>{{ t().watchHelp }}</p>
+        <a class="button" data-testid="watch" target="_blank" [routerLink]="table">
+          {{ t().watchNow }}
+        </a>
+      </li>
+    </ul>
+  </div>
+  <footer>
+    <p>{{ t().about }}</p>
+    <div class="more">
+      <a class="link" data-testid="campaigns" routerLink="/campaigns">{{ t().allCampaigns }}</a>
+      <a class="link code" [href]="code" target="_blank" rel="noopener">{{ t().code }}</a>
+      <details>
+        <summary>{{ t().source }}</summary>
+        <app-source />
+      </details>
+    </div>
+  </footer>
+</section>
+<app-creature-dialog #dialog (added)="open($event)" />

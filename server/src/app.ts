@@ -11,6 +11,7 @@ import {
   type TrashKind,
 } from '../../rules/src/campaign.ts';
 import type { NewChoice } from '../../rules/src/choices.ts';
+import { typeOf } from '../../rules/src/files.ts';
 import type { NewHandout } from '../../rules/src/handouts.ts';
 import type { Coins, NewLoot } from '../../rules/src/loot.ts';
 import { type MapState, isMapState } from '../../rules/src/map-state.ts';
@@ -37,7 +38,7 @@ import {
   writeClue,
   writeHandout,
 } from './adapters/extras.ts';
-import { addFile, findFile, typeOf } from './adapters/files.ts';
+import { addFile, findFile } from './adapters/files.ts';
 import {
   addLoot,
   countLoot,

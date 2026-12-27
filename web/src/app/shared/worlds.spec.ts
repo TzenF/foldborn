@@ -28,7 +28,7 @@ describe('a composed landscape', () => {
 
 describe('the ten first landscapes', () => {
   it.each(DRAWN)('%s keeps its own drawing', (world) => {
-    expect(pictureOfWorld(world)).toBe(`/worlds/${world}.svg`);
+    expect(pictureOfWorld(world)).toBe(`worlds/${world}.svg`);
   });
 });
 
@@ -36,6 +36,6 @@ describe('pictureOf', () => {
   it('keeps the picture of the reader available without using it', () => {
     const campaign = { world: 'sea', imageId: 'mine', useImage: true } as const;
     expect(pictureOf(campaign)).toBe('/api/files/mine');
-    expect(pictureOf({ ...campaign, useImage: false })).toBe('/worlds/sea.svg');
+    expect(pictureOf({ ...campaign, useImage: false })).toBe('worlds/sea.svg');
   });
 });

@@ -1,4 +1,5 @@
 import { DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { storageOf } from './storage';
 import { EN, FR } from './texts';
 
 const KEY = 'foldborn-language';
@@ -39,6 +40,7 @@ export function daysOf(date: string): string[] {
 export class Language {
   private readonly document = inject(DOCUMENT);
   private readonly window = this.document.defaultView;
+  private readonly storage = storageOf(this.window);
   readonly code = signal<'en' | 'fr'>(this.initial());
   readonly texts = computed(() => (this.code() === 'fr' ? FR : EN));
 
@@ -50,7 +52,7 @@ export class Language {
   /** Switches between English and French, and remembers it. */
   toggle(): void {
     this.code.update((code) => (code === 'fr' ? 'en' : 'fr'));
-    this.window?.localStorage.setItem(KEY, this.code());
+    this.storage?.setItem(KEY, this.code());
   }
 
   /** Writes a time of day the way the reader does. */
@@ -65,7 +67,7 @@ export class Language {
 
   /** Picks the language to start with. */
   private initial(): 'en' | 'fr' {
-    const wanted = this.window?.localStorage.getItem(KEY) ?? this.window?.navigator.language ?? '';
+    const wanted = this.storage?.getItem(KEY) ?? this.window?.navigator.language ?? '';
     return wanted.startsWith('fr') ? 'fr' : 'en';
   }
 }

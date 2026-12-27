@@ -3,7 +3,7 @@
 :host {
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) $panel-width;
-  height: 100dvh;
+  height: $screen;
   background: $color-ground-deep;
   // With its text open: the text, the map, the panel.
   &:has(.reading) {

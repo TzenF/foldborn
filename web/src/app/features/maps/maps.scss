@@ -2,7 +2,7 @@
 
 :host {
   display: block;
-  min-height: 100dvh;
+  min-height: $screen;
   background: linear-gradient($color-ground, $color-ground-deep);
 }
 .problem {

@@ -18,9 +18,7 @@ describe('PawnToken and CreatureToken', () => {
     expect(draw(SKELETON).ring).toBe('#d23b2a');
     expect(draw(BRANN)).toMatchObject({ ring: '#ffc24a', ground: '#8e3b1e' });
     expect(draw({ ...BRANN, color: 'teal' }).ground).toBe('#14707a');
-    expect(draw(BRANN).root.querySelector('use')!.getAttribute('href')).toBe(
-      '/figures.svg#warrior',
-    );
+    expect(draw(BRANN).root.querySelector('use')!.getAttribute('href')).toBe('figures.svg#warrior');
   });
 
   it('show the picture of the reader instead of the silhouette', () => {

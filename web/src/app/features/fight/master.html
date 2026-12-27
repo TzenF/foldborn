@@ -53,6 +53,9 @@
           ×
         </button>
       </div>
+      @if (demo?.tips(store.mapId()); as tips) {
+        <ng-container [ngComponentOutlet]="tips" />
+      }
       @if (store.panel() === 'order') {
         <app-fight-order />
       } @else if (store.panel() === 'linked') {
@@ -164,11 +167,15 @@
           </div>
         }
       </dl>
-      <p class="help">
-        <strong>{{ t().fight.click }}</strong>&ngsp;<span class="soft">{{
-          t().fight.clickHelp
-        }}</span>
-      </p>
+      @if (demo?.tips(store.mapId()); as tips) {
+        <ng-container [ngComponentOutlet]="tips" />
+      } @else {
+        <p class="help">
+          <strong>{{ t().fight.click }}</strong>&ngsp;<span class="soft">{{
+            t().fight.clickHelp
+          }}</span>
+        </p>
+      }
       <ul>
         <li>
           <button type="button" class="link" data-testid="who-is" (click)="open('who')">
@@ -206,17 +213,19 @@
             {{ t().fight.editMap }}
           </a>
         </li>
-        <li>
-          @if (invitations.now(); as now) {
-            <button type="button" class="link" data-testid="linked" (click)="open('linked')">
-              {{ t().table.following }} ({{ now.screens }})
-            </button>
-          } @else {
-            <button type="button" class="link" data-testid="invite" (click)="open('invite')">
-              {{ t().table.invite }}
-            </button>
-          }
-        </li>
+        @if (!demo) {
+          <li>
+            @if (invitations.now(); as now) {
+              <button type="button" class="link" data-testid="linked" (click)="open('linked')">
+                {{ t().table.following }} ({{ now.screens }})
+              </button>
+            } @else {
+              <button type="button" class="link" data-testid="invite" (click)="open('invite')">
+                {{ t().table.invite }}
+              </button>
+            }
+          </li>
+        }
         <li>
           <button type="button" class="link" data-testid="whole" (click)="toggleWhole()">
             {{ store.scene().fight?.whole ? t().fight.closeUp : t().fight.wholeMap }}
@@ -238,6 +247,9 @@
           </button>
         </li>
       </ul>
+      @if (demo; as demo) {
+        <p class="soft at-home" data-testid="no-phones">{{ demo.noPhones() }}</p>
+      }
     }
   }
 </div>

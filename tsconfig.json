@@ -14,5 +14,5 @@
     "module": "nodenext",
     "types": ["node"]
   },
-  "include": ["rules", "server"]
+  "include": ["rules", "server", "demo"]
 }

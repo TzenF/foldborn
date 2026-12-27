@@ -106,3 +106,9 @@ nav {
     }
   }
 }
+// On a phone, the words stay and the die leaves them its place.
+@media (max-width: $phone) {
+  .home img {
+    display: none;
+  }
+}

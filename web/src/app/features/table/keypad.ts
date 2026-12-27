@@ -8,7 +8,7 @@ const LENGTH = 4;
   selector: 'app-keypad',
   template: `
     <section>
-      <img src="/die.svg" alt="" />
+      <img src="die.svg" alt="" />
       <h1>{{ t().table.join }}</h1>
       <p>{{ t().table.typeCode }}</p>
       <div

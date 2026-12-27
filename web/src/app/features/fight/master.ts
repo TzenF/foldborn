@@ -1,3 +1,4 @@
+import { NgComponentOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MAX_SIDE } from '@rules/board';
@@ -5,6 +6,7 @@ import { allowance, cellsLeft, changeFight, healthOf, setCells } from '@rules/fi
 import { isHeld } from '@rules/conditions';
 import { removeMark } from '@rules/map-state';
 import { chapterOn, chaptersOn } from '@rules/story';
+import { DEMO } from '../../core/demo';
 import { Invitations } from '../../core/invitations';
 import { Language, today } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
@@ -29,6 +31,7 @@ import { ThingPanel } from './thing';
 @Component({
   selector: 'app-fight-master',
   imports: [
+    NgComponentOutlet,
     RouterLink,
     CampaignSearch,
     CreatureToken,
@@ -56,6 +59,7 @@ export class Master {
   protected readonly t = inject(Language).texts;
   protected readonly store = inject(FightStore);
   protected readonly invitations = inject(Invitations);
+  protected readonly demo = inject(DEMO);
   protected readonly maxCells = MAX_SIDE;
   protected readonly campaignId = computed(() => this.store.campaign.value()?.id ?? '');
   protected readonly creature = computed(() => {

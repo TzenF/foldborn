@@ -46,7 +46,7 @@ describe('Home', () => {
     expect(door.getAttribute('href')).toBe('/campaigns/mill');
     expect(door.textContent).toContain('The Black Mill');
     expect(door.textContent).toContain('Knights and stations');
-    expect(door.querySelector('image')!.getAttribute('href')).toBe('/worlds/space.svg');
+    expect(door.querySelector('image')!.getAttribute('href')).toBe('worlds/space.svg');
   });
 
   it('continues a creation where it stopped', async () => {

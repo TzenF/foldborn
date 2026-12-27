@@ -2,7 +2,7 @@
 
 :host {
   display: block;
-  min-height: 100dvh;
+  min-height: $screen;
   padding: $space-6 $gutter $space-12;
   background: $color-ground-deep;
 }

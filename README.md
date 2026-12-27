@@ -3,7 +3,33 @@
 A combat map for tabletop role-playing games, made for a beginner Dungeon Master who plays around a real table.
 Draw maps, place the characters and the enemies, and find everything again at the next session.
 
-Personal project, at its sixth step. What works today:
+![The first page: a twenty-sided die whose faces are landscapes](docs/pictures/first-page.jpg)
+
+**[Play a turn in the online demo](https://tzenf.github.io/foldborn/)**: the real pages with a small campaign, in English
+or in French. Nothing to install, nothing leaves your browser.
+
+Personal project. I direct it and an AI assistant writes the code: see [How it was built](#how-it-was-built).
+
+| A fight, seen by the game master                                                                          | The story, as a decision tree                                               |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| ![A cave seen from above, with the cells a character can reach outlined in gold](docs/pictures/fight.jpg) | ![Chapters linked by the decisions of the players](docs/pictures/story.jpg) |
+
+## Three decisions worth discussing
+
+**1. The players' view is built from nothing.** Hiding a trap on the page is not enough: it would still be in the
+data sent. `playersView` starts empty and copies only what the players may know, so a new field is secret until someone
+adds it there. A hidden enemy changes nothing they receive, not even the numbers of the others.
+[What the players see](docs/architecture.md#what-the-players-see)
+
+**2. The players' phones talk to another server.** It listens only while an invitation is open, and knows a handful of
+routes. A test reads every route of the real server and tries it there, so one added tomorrow is tried too. The price is
+a second page to build. [The players' own screens](docs/architecture.md#the-players-own-screens)
+
+**3. The rules are plain functions, shared by all sides.** Hurting six skeletons is one function from a scene to the
+next, so one undo gives everything back. The interface, the server and the demo use the same ones, and the demo
+passes the same tests as the server for the answers they share. [The online demo](docs/architecture.md#the-online-demo)
+
+## What works today
 
 - campaigns set in any universe, written in your own words, with twenty drawn landscapes, one you compose from a place,
   buildings and a light, or your own picture for ambience;
@@ -45,6 +71,12 @@ Personal project, at its sixth step. What works today:
 - every action saved at once in a database, with undo while the map stays open;
 - an interface in English and in French.
 
+## What it does not do
+
+- It does not say whether an attack hits: the players roll real dice and the game master writes the result.
+- There are no accounts and no online games. It is made for one table, in one room, on one computer.
+- The demo has neither the players' phones nor the safety copies: both need the server.
+
 ## Start
 
 You need Docker, and nothing else.
@@ -65,6 +97,29 @@ to another computer, put a copy in its `backups/` folder and run `make restore` 
 
 Angular shows the maps, a small Fastify server saves them in PostgreSQL, and the rules of the board are plain
 TypeScript functions that both sides share. See [docs/architecture.md](docs/architecture.md).
+
+`make test` runs more than 900 tests, on the rules, the server with a real database, the demo and the pages. `make demo`
+builds the online demo and shows it on this computer.
+
+## How it was built
+
+I direct the project; [Claude Code](https://claude.com/claude-code), an AI coding assistant, writes the code, the tests, the
+documentation and the texts of the demo's campaign. The commits are co-signed accordingly.
+
+- **What I decide**: what gets built and in which order, the look (chosen among mock-ups, after rejecting others), and
+  what is dropped. Nothing is coded before its story and its test are written and accepted, and no commit is made
+  without my agreement.
+- **How the result is checked**: written rules ([`CLAUDE.md`](CLAUDE.md)), tests, every changed page looked at once
+  rendered, and my own trials.
+- **Two mistakes caught that way**:
+  - _Places nobody could reach._ On the first version of the demo's maps, parts of the wreck, the quay and the lantern
+    room were closed off. A test that walks through every map found it before anyone played there.
+  - _A button that could not be found._ An object of the group could be taken away, but I did not see how when I tried.
+    One click now uses up one potion.
+
+## Licences
+
+The code is under the [MIT licence](LICENSE).
 
 The fonts are Germania One and Alegreya Sans (SIL Open Font License), served with the project so that it works offline.
 

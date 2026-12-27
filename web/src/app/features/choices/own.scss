@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(22rem, 33%);
   grid-template-rows: auto 1fr;
-  min-height: 100dvh;
+  min-height: $screen;
   background: linear-gradient($color-ground, $color-ground-deep);
 }
 app-campaign-bar,

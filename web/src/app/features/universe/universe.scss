@@ -3,7 +3,7 @@
 :host {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(20rem, 42%);
-  min-height: 100dvh;
+  min-height: $screen;
   background: linear-gradient($color-ground, $color-ground-deep);
 }
 .problem {
@@ -24,7 +24,7 @@ main {
   }
   aside {
     top: $bar;
-    height: calc(100dvh - #{$bar});
+    height: calc(#{$screen} - #{$bar});
   }
 }
 h1 {
@@ -85,8 +85,8 @@ legend {
   .many {
     border: 0;
     background:
-      url('/worlds/forest.svg') left / 50% 100% no-repeat,
-      url('/worlds/ice.svg') right / 50% 100% no-repeat;
+      url('../../../../public/worlds/forest.svg') left / 50% 100% no-repeat,
+      url('../../../../public/worlds/ice.svg') right / 50% 100% no-repeat;
   }
   .off {
     opacity: 0.45;
@@ -107,11 +107,11 @@ aside {
   align-content: center;
   justify-items: center;
   gap: $space-4;
-  height: 100dvh;
+  height: $screen;
   padding: $space-6;
   background:
     linear-gradient(transparent 74%, $color-ground-deep 74%),
-    url('/wall.svg') center / auto 20rem,
+    url('../../../../public/wall.svg') center / auto 20rem,
     $color-panel;
   overflow: hidden;
 }

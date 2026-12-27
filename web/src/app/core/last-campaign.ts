@@ -1,11 +1,12 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core';
+import { storageOf } from './storage';
 
 const KEY = 'foldborn-campaign';
 
 /** Remembers, in this browser, which campaign was open last. */
 @Injectable({ providedIn: 'root' })
 export class LastCampaign {
-  private readonly storage = inject(DOCUMENT).defaultView?.localStorage;
+  private readonly storage = storageOf(inject(DOCUMENT).defaultView);
 
   /** Keeps the campaign that has just been opened. */
   keep(id: string): void {

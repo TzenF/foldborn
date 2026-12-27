@@ -5,6 +5,7 @@ web/     Angular. Shows and edits. Asks the server for everything.
 server/  Fastify. Checks what it receives, then reads and writes PostgreSQL.
 rules/   Pure functions shared by both: the board, the pawns, what is allowed.
 db/      Migrations, applied in order when the server starts.
+demo/    The online demo: what replaces the server in a browser, and its small campaign.
 ```
 
 ## The pages
@@ -285,6 +286,25 @@ A campaign's universe is free text; its landscape is only an ambience. There are
 
 `READY` lists the composed landscapes that have a name of their own.
 
+## The online demo
+
+The demo is the real interface, built a second time (`demo` project of `angular.json`) with a browser in place of the
+server. It is a folder of files for GitHub Pages: no server, no account, nothing sent. `make demo` serves it on this
+computer the way GitHub Pages would.
+
+- `web/src/demo/demo-network.ts` takes the place of Angular's HTTP backend and hands every `/api/…` request to
+  `demo/src/backend.ts`, which answers like the server with the same functions of `rules/`. The pages do not know. The
+  tests in `server/tests/shared.ts` run on both, so an answer that differs fails.
+- The data is one object kept in IndexedDB, with the files beside it. If the browser refuses to keep anything, it stays in
+  memory and the page says so. This is the one exception to "campaign data lives in the database".
+- `demo/src/lighthouse.ts` builds the campaign, in English or in French, from `lighthouse-story.ts` and
+  `lighthouse-maps.ts`. Its identifiers are the same in both, so an address stays good when the language changes.
+  Changing the language or starting over builds it again.
+- The real pages only know the `DEMO` token (`core/demo.ts`), empty in the real build. With it, a fight offers neither
+  the players' phones nor a safety copy, says so, and shows the tips of the first turn.
+- `demo/tools/pages.ts` writes one HTML file per page of the campaign, so that a direct address answers without an error.
+- Pictures are asked for with relative addresses, because the demo lives under `/foldborn/`. Never start one with `/`.
+
 ## Docker
 
 The image installs the packages in `/foldborn/node_modules` and the source is mounted beside them, in `/foldborn/app`.
@@ -294,6 +314,8 @@ Wi-Fi, where nothing answers unless they are invited.
 
 ## Known limits
 
+- The demo knows its own campaign only: the address of something a visitor created opens on their browser, and nowhere
+  else.
 - The PDF is shown by the browser itself. Safari on iPad shows its first page only and Chrome on Android none: a link
   opens it in a tab.
 - `crypto.randomUUID()`, which names new pawns, only exists on `localhost` or over HTTPS. The game

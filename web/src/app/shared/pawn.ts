@@ -28,7 +28,7 @@ export type Look = Pick<Creature, 'side' | 'figure' | 'color' | 'imageId'>;
       <svg:image [attr.href]="url(id)" x="-39.5" y="-39.5" width="79" height="79" />
     } @else {
       <svg:use
-        [attr.href]="'/figures.svg#' + look().figure"
+        [attr.href]="'figures.svg#' + look().figure"
         x="-31"
         y="-33"
         width="62"

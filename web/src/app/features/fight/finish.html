@@ -66,7 +66,9 @@
     </div>
   } @else {
     <div class="copy" role="status" data-testid="copy">
-      @if (copiedAt(); as date) {
+      @if (demo; as demo) {
+        <p class="soft">{{ demo.noCopies() }}</p>
+      } @else if (copiedAt(); as date) {
         <strong>{{ t().fight.copied(language.time(date)) }}</strong>
         <p class="soft">{{ t().fight.copiedHelp }}</p>
       } @else if (copy() === 'failed') {

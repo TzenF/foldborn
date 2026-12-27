@@ -1,11 +1,13 @@
 <header>
   <h1>{{ t().fight.whoFirst }}</h1>
-  <button type="button" class="link" data-testid="invite" (click)="invite()">
-    {{ t().table.invite }}
-    @if (invitations.now(); as now) {
-      ({{ now.screens }})
-    }
-  </button>
+  @if (!demo) {
+    <button type="button" class="link" data-testid="invite" (click)="invite()">
+      {{ t().table.invite }}
+      @if (invitations.now(); as now) {
+        ({{ now.screens }})
+      }
+    </button>
+  }
   <a
     class="link"
     data-testid="back"

@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto auto 1fr;
-  min-height: 100dvh;
+  min-height: $screen;
   background: linear-gradient($color-panel, $color-ground);
 }
 .problem {

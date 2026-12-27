@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
-  min-height: 100dvh;
+  min-height: $screen;
   background: linear-gradient($color-ground, $color-ground-deep);
 }
 app-campaign-bar {
@@ -18,7 +18,7 @@ aside {
   top: $bar;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - #{$bar});
+  height: calc(#{$screen} - #{$bar});
   background: $color-reader;
 }
 .file {

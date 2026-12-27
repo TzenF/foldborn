@@ -1,9 +1,11 @@
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { Campaign, Creature } from '@rules/campaign';
 import { type MapState, NEW_PAWN } from '@rules/map-state';
 import { EMPTY_SHEET } from '@rules/sheet';
 import { Api } from '../../core/api';
+import { DEMO, type Demo } from '../../core/demo';
 import { Invitations } from '../../core/invitations';
 import { OPENED, fakeInvitations } from '../../testing/invitation';
 import { byId, settle, supportDialogs, type } from '../../testing/page';
@@ -57,7 +59,7 @@ describe('FightPage', () => {
   };
 
   /** Opens the page of the hall, drawn at 100 pixels per cell. */
-  async function open(campaign = HALL, pawn?: string) {
+  async function open(campaign = HALL, pawn?: string, demo: Demo | null = null) {
     supportDialogs();
     localStorage.setItem('foldborn-language', 'en');
     api.campaign.mockResolvedValue(campaign);
@@ -65,7 +67,11 @@ describe('FightPage', () => {
     api.set(null);
     api.makeBackup.mockReset().mockResolvedValue({ name: 'a', at: '2026-12-25T20:00:00Z' });
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: Api, useValue: api }],
+      providers: [
+        provideRouter([]),
+        { provide: Api, useValue: api },
+        { provide: DEMO, useValue: demo },
+      ],
     });
     const fixture = TestBed.createComponent(FightPage);
     fixture.componentRef.setInput('id', 'mill');
@@ -123,8 +129,8 @@ describe('FightPage', () => {
   }
 
   /** Opens the page and begins the fight: Brann, then the skeletons, then the ghost. */
-  async function fight(view: 'players' | 'master' = 'master') {
-    const page = await open();
+  async function fight(view: 'players' | 'master' = 'master', demo: Demo | null = null) {
+    const page = await open(HALL, undefined, demo);
     const totals = [20, 15, 10, 5];
     page.root
       .querySelectorAll<HTMLInputElement>('app-fight-setup input')
@@ -601,6 +607,33 @@ describe('FightPage', () => {
       TestBed.inject(Invitations).now.set({ ...OPENED, screens: 3, lost: 1 });
       fixture.detectChanges();
       expect(read('silent')).toBe('One screen stopped answering.');
+    });
+  });
+
+  describe('in the online demo', () => {
+    @Component({ template: '<p data-testid="tips">Move Brann</p>' })
+    class Tips {}
+    const demo: Demo = {
+      noPhones: signal('No phones here'),
+      noCopies: signal('No copies here'),
+      tips: (mapId) => (mapId === 'crypt' ? Tips : null),
+    };
+
+    it('guides the game master, and invites nobody', async () => {
+      const { has, read, press } = await fight('master', demo);
+      expect(read('tips')).toBe('Move Brann');
+      expect([has('invite'), read('no-phones')]).toEqual([false, 'No phones here']);
+      press('v');
+      expect(has('tips')).toBe(false);
+    });
+
+    it('says that there is no safety copy, instead of trying', async () => {
+      const { click, saved, read } = await fight('master', demo);
+      click('finish');
+      click('end');
+      await saved();
+      expect(read('copy')).toBe('No copies here');
+      expect(api.makeBackup).not.toHaveBeenCalled();
     });
   });
 

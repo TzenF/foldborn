@@ -15,6 +15,7 @@ import { type Pawn, isOut, markAt, pawnAt } from '@rules/map-state';
 import { distance } from '@rules/moves';
 import { playersView } from '@rules/players-view';
 import { canLeave } from '../../core/autosave';
+import { DEMO } from '../../core/demo';
 import { Language } from '../../core/language';
 import { Notes } from '../../core/notes';
 import { BoardView } from '../../shared/board-view';
@@ -70,6 +71,7 @@ export class FightPage {
   protected readonly t = inject(Language).texts;
   protected readonly store = inject(FightStore);
   protected readonly view = signal<'players' | 'master'>('players');
+  private readonly demo = inject(DEMO);
   /** The end of the fight, from the question to the safety copy. */
   protected readonly ending = signal(false);
   protected readonly stage = computed(() => {
@@ -161,6 +163,8 @@ export class FightPage {
   /** Reads the fight; the game master who comes back from a sheet finds their own view again. */
   protected async load(): Promise<void> {
     await this.store.load(this.id(), this.mapId());
+    // The tips of the demo are for the game master.
+    if (this.demo?.tips(this.mapId())) this.view.set('master');
     const pawnId = this.pawn();
     if (!pawnId || !pawnOf(this.store.scene(), pawnId)) return;
     this.view.set('master');

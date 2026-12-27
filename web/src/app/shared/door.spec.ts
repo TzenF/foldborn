@@ -13,7 +13,7 @@ describe('Door', () => {
 
   it.each(DRAWN)('opens on the landscape of %s', (world) => {
     const door = open({ world, imageId: null, useImage: false });
-    expect(door.querySelector('image')!.getAttribute('href')).toBe(`/worlds/${world}.svg`);
+    expect(door.querySelector('image')!.getAttribute('href')).toBe(`worlds/${world}.svg`);
     expect(door.querySelector('clipPath path')!.getAttribute('d')).toMatch(/^M.*Z$/);
   });
 

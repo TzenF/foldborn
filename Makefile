@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down logs psql test test-rules test-web lint format build backup restore
+.PHONY: help up down logs psql test test-rules test-web lint format build demo build-demo backup restore
 
 IN = docker compose run --rm -T
 
@@ -38,6 +38,13 @@ format: ## Fix the formatting
 
 build: ## Build the interface for real, with the strictest checks
 	$(IN) --no-deps web sh -c "ng build web && ng build table"
+
+demo: build-demo ## Try the online demo on this computer: http://localhost:4302/foldborn/ (Ctrl+C to stop)
+	@echo "The demo: http://localhost:4302/foldborn/ (Ctrl+C to stop)"
+	@docker compose run --rm --no-deps -p 127.0.0.1:4302:4302 web node ../demo/tools/serve.ts dist/demo/browser 4302
+
+build-demo: ## Build the online demo into web/dist/demo/browser; nothing is sent anywhere
+	$(IN) --no-deps web sh -c "ng build demo && node ../demo/tools/pages.ts dist/demo/browser"
 
 backup: ## Copy every campaign into backups/
 	@mkdir -p backups

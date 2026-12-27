@@ -4,6 +4,7 @@ import { endFight, healthOf } from '@rules/fight';
 import { type Pawn, isOut } from '@rules/map-state';
 import { chapterOn } from '@rules/story';
 import { Api } from '../../core/api';
+import { DEMO } from '../../core/demo';
 import { Language, today } from '../../core/language';
 import { BoardView } from '../../shared/board-view';
 import { CreatureToken } from '../../shared/creature-token';
@@ -25,6 +26,7 @@ export class Finish {
   protected readonly language = inject(Language);
   protected readonly t = this.language.texts;
   protected readonly store = inject(FightStore);
+  protected readonly demo = inject(DEMO);
   protected readonly keep = signal(true);
   protected readonly isOver = signal(false);
   protected readonly copy = signal<'waiting' | 'failed' | Date>('waiting');
@@ -68,7 +70,7 @@ export class Finish {
     this.store.act((scene, creatures) => endFight(scene, creatures, this.keep()), true);
     this.store.forget();
     this.isOver.set(true);
-    await this.makeCopy();
+    if (!this.demo) await this.makeCopy();
   }
 
   /** Copies the database into a file. */

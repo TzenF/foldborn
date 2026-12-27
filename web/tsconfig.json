@@ -13,7 +13,7 @@
     "rewriteRelativeImportExtensions": true,
     "target": "ES2022",
     "module": "preserve",
-    "paths": { "@rules/*": ["../rules/src/*"] }
+    "paths": { "@rules/*": ["../rules/src/*"], "@demo/*": ["../demo/src/*"] }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
@@ -22,5 +22,9 @@
     "strictTemplates": true
   },
   "files": [],
-  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.spec.json" }]
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.demo.json" },
+    { "path": "./tsconfig.spec.json" }
+  ]
 }

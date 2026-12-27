@@ -108,6 +108,11 @@ li {
     text-align: center;
   }
 }
+// Said by the demo, about what it cannot do.
+.at-home {
+  margin-top: $space-4;
+  line-height: 1.3;
+}
 app-map-tale {
   padding: 0;
 }
@@ -144,6 +149,14 @@ app-save-status {
   font-size: $text-sm;
 }
 @media (max-width: $medium) {
+  // In a low panel, what guides the reader can come first.
+  .content {
+    display: flex;
+    flex-direction: column;
+    > * {
+      flex: none;
+    }
+  }
   footer {
     grid-template-columns: 1fr 1fr;
   }

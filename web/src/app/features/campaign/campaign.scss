@@ -5,7 +5,7 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: $screen;
   background: $color-panel;
 }
 .problem {

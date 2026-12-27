@@ -5,7 +5,7 @@
   --action-light: #{$hall-action-light};
 
   display: block;
-  min-height: 100dvh;
+  min-height: $screen;
   background: linear-gradient($hall-panel, $hall-floor);
 }
 main {

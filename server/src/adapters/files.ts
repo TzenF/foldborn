@@ -6,16 +6,6 @@ export interface StoredFile {
   readonly content: Buffer;
 }
 
-/** Recognises a picture or a PDF from its first bytes, whatever its name claims. */
-export function typeOf(content: Buffer): string | null {
-  const start = content.toString('latin1', 0, 12);
-  if (start.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png';
-  if (start.startsWith('\xff\xd8\xff')) return 'image/jpeg';
-  if (start.startsWith('RIFF') && start.endsWith('WEBP')) return 'image/webp';
-  if (start.startsWith('%PDF-')) return 'application/pdf';
-  return null;
-}
-
 /** Keeps a file, and clears those of the same campaign that nothing has used for a day. */
 export async function addFile(
   pool: pg.Pool,

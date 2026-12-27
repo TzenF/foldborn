@@ -2,7 +2,7 @@
 
 :host {
   display: block;
-  min-height: 100dvh;
+  min-height: $screen;
   background: linear-gradient($color-panel, $color-ground-deep);
 }
 .problem {
@@ -108,7 +108,7 @@ aside {
 .portrait {
   position: sticky;
   top: $space-4;
-  max-height: calc(100dvh - #{$space-8});
+  max-height: calc(#{$screen} - #{$space-8});
   padding: $space-4 $space-6 $space-6;
   background: $color-ground;
   overflow-y: auto;

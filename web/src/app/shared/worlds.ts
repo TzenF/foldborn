@@ -60,7 +60,7 @@ const pictures = new Map<World, string>();
 /** Finds the picture of a landscape: a drawing of the project, or one composed on the spot. */
 export function pictureOfWorld(world: World): string {
   const parts = partsOf(world);
-  if (!parts) return `/worlds/${world}.svg`;
+  if (!parts) return `worlds/${world}.svg`;
   const known = pictures.get(world);
   if (known) return known;
   const picture = `data:image/svg+xml,${encodeURIComponent(landscape(parts))}`;

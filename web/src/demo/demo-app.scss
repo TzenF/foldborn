@@ -1,0 +1,53 @@
+@use 'tokens' as *;
+@use 'hall';
+
+$strip: 3.5rem;
+$strip-phone: 5.5rem;
+
+:host {
+  display: block;
+}
+// The pages that fill the screen leave this much to the strip.
+:host(.reminded) {
+  --screen: calc(100dvh - #{$strip});
+  @media (max-width: $phone) {
+    --screen: calc(100dvh - #{$strip-phone});
+  }
+}
+.strip {
+  @include hall.buttons;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-4;
+  min-height: $strip;
+  padding: $space-2 $gutter;
+  background: $hall;
+  line-height: 1.2;
+  .button {
+    flex: none;
+    min-height: $control-sm;
+    padding: 0 $space-4;
+  }
+  @media (max-width: $phone) {
+    min-height: $strip-phone;
+  }
+}
+dialog {
+  @include hall.buttons;
+  background: $hall-panel;
+  h2 {
+    margin-bottom: $space-4;
+    font-size: $title-md;
+  }
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3;
+  margin-top: $space-6;
+}
+.error {
+  margin-top: $space-4;
+  color: $color-error;
+}
