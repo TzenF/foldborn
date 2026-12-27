@@ -292,6 +292,9 @@ The demo is the real interface, built a second time (`demo` project of `angular.
 server. It is a folder of files for GitHub Pages: no server, no account, nothing sent. `make demo` serves it on this
 computer the way GitHub Pages would.
 
+Every push to `main` runs `.github/workflows/pages.yml`: types, tests and builds first, then the demo is published at
+<https://tzenf.github.io/foldborn/>. If anything fails, the demo already online stays as it is.
+
 - `web/src/demo/demo-network.ts` takes the place of Angular's HTTP backend and hands every `/api/…` request to
   `demo/src/backend.ts`, which answers like the server with the same functions of `rules/`. The pages do not know. The
   tests in `server/tests/shared.ts` run on both, so an answer that differs fails.

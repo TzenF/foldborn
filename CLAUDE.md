@@ -29,6 +29,7 @@ French; chat with the author in French.
   open another port to the network.
 - The online demo runs the same pages. A new route, or a rule the server applies, goes in `demo/src/backend.ts` too: the
   tests of `server/tests/shared.ts` run on both. No real campaign ever goes into it.
+- The repository is public, and a push to `main` publishes the demo once the tests pass: ask before pushing.
 - Read `docs/architecture.md` before touching the schema, the saving of maps or the Docker files.
 
 ## Commands
