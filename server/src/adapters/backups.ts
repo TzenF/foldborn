@@ -1,4 +1,4 @@
-import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
+import { chmod, mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import type pg from 'pg';
 import type { Backup } from '../../../rules/src/campaign.ts';
 
@@ -64,9 +64,13 @@ export async function makeBackup(pool: pg.Pool, occasion: Occasion = 'fight'): P
   const name = `${occasion}-${stamp(new Date())}.dump`;
   const partial = `${HERE}/${name}.partial`;
   try {
+    // On Linux, the database may not create a file in this folder: it only fills the one it is given.
+    await writeFile(partial, '');
+    await chmod(partial, 0o666);
     await pool.query(
       `COPY (SELECT 1) TO PROGRAM 'cat > /dev/null; pg_dump -U foldborn -Fc -f ${THERE}/${name}.partial ${database}'`,
     );
+    await chmod(partial, 0o644);
     await rename(partial, `${HERE}/${name}`);
   } catch (error) {
     await rm(partial, { force: true });

@@ -7,6 +7,7 @@ help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
 
 up: ## Start Foldborn: http://localhost:4301
+	@mkdir -p backups
 	@scripts/addresses.sh > .wifi-address
 	@docker compose build --quiet || echo "The image could not be rebuilt (no internet?): starting with the one already there."
 	$(IN) --no-deps web ng build table

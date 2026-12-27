@@ -25,10 +25,6 @@ jobs:
       - name: Build the image
         run: docker compose build server
 
-      # On Linux, PostgreSQL has its own user, which must be able to write its copies in there and in what tests create.
-      - name: Let the database write its copies
-        run: mkdir -p backups && chmod 777 backups && setfacl -d -m u::rwx,g::rwx,o::rwx backups
-
       - name: Types and formatting
         run: make lint
 

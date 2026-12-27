@@ -124,7 +124,8 @@ A copy is a standard PostgreSQL dump of the whole database, in `backups/`. The n
 
 PostgreSQL's own `pg_dump` and `pg_restore` live in the database container only, so the server asks the database to run
 them (`COPY … PROGRAM`), in a folder both containers share. The name of a file goes into a command: `backups.ts` refuses
-any name that holds more than letters, digits, spaces, dots, dashes and parentheses.
+any name that holds more than letters, digits, spaces, dots, dashes and parentheses. On Linux, the database
+may not create a file in that folder: the server creates it empty and lets it be filled, then closes it again.
 
 `make restore` (`server/src/restore.ts`) is a conversation in the terminal, so that it works when the interface does not
 open. It speaks French when the computer does. The copy is poured into a database beside the real one
