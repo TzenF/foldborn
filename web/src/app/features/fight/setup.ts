@@ -40,11 +40,19 @@ export class Setup {
   protected readonly foes = computed(() => this.standing('foe'));
   protected readonly others = computed(() => this.standing('other'));
   /** The players and the enemies whose total is still unknown. A neutral character plays only if asked to. */
-  protected readonly missing = computed(() =>
-    [...this.heroes(), ...this.foes(), ...this.others().filter(({ id }) => id in this.totals())]
-      .filter(({ id }) => (this.totals()[id] ?? null) === null)
-      .map((pawn) => this.store.nameOf(pawn)),
-  );
+  protected readonly missing = computed(() => {
+    const waiting = [
+      ...this.heroes(),
+      ...this.foes(),
+      ...this.others().filter(({ id }) => id in this.totals()),
+    ].filter(({ id }) => (this.totals()[id] ?? null) === null);
+    return [...new Set(waiting.map(({ creatureId }) => creatureId))].map((id) => {
+      const [first, ...others] = waiting.filter(({ creatureId }) => creatureId === id);
+      return others.length
+        ? `${this.store.creatureOf(first!)!.name} × ${others.length + 1}`
+        : this.store.nameOf(first!);
+    });
+  });
   protected readonly order = computed(() => {
     const scene = this.store.scene();
     return orderOf(scene, this.store.creatures(), this.known()).map((turn) => ({

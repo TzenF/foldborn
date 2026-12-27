@@ -17,6 +17,9 @@ h1 {
   }
 }
 .banner {
+  p + p {
+    margin-top: $space-2;
+  }
   p {
     font-size: $text-lg;
   }

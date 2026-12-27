@@ -148,7 +148,10 @@ describe('FightPage', () => {
       type(fields[0]!, '12');
       fixture.detectChanges();
       expect(byId<HTMLButtonElement>(root, 'begin').disabled).toBe(true);
-      expect(root.textContent).toContain('Still missing: Skeleton 1');
+      expect(read('missing')).toBe('Still missing: Skeleton × 2, Ghost 1');
+      type(fields[1]!, '15');
+      fixture.detectChanges();
+      expect(read('missing')).toBe('Still missing: Skeleton 2, Ghost 1');
       ['15', '9', '14'].forEach((total, at) => type(fields[at + 1]!, total));
       fixture.detectChanges();
       click('begin');
