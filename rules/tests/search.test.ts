@@ -84,6 +84,8 @@ const HARBOUR: Campaign = {
       quantity: 1,
     },
   ],
+  choices: [],
+  hidden: [],
   purse: { coins: NO_COINS, share: null },
 };
 const INDEX = prepare(HARBOUR);

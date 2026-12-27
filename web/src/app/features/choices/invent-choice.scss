@@ -1,0 +1,48 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  gap: $space-6;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: $space-4 $space-6;
+}
+.short {
+  max-width: 22rem;
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  margin-bottom: $space-2;
+  font-weight: 700;
+}
+.gain {
+  display: grid;
+  grid-template-columns: 4rem 1fr auto;
+  align-items: end;
+  gap: 0 $space-2;
+  margin-bottom: $space-4;
+  [data-testid='gain-level'] {
+    text-align: center;
+  }
+  textarea {
+    grid-column: 2;
+  }
+  .link {
+    min-width: $control;
+    padding: 0;
+    font-size: $text-lg;
+  }
+}
+@media (max-width: $phone) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+}

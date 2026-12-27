@@ -14,6 +14,7 @@ import type {
   TrashItem,
   TrashKind,
 } from '@rules/campaign';
+import type { NewChoice, OwnChoice } from '@rules/choices';
 import type { Extras } from '@rules/clues';
 import type { Handout, NewHandout, Showing } from '@rules/handouts';
 import type { Noted } from '@rules/cast';
@@ -75,6 +76,26 @@ export class Api {
   /** Chooses where the names of a campaign come from. */
   chooseNames(campaignId: string, choice: NameChoice): Promise<Pick<Campaign, 'names'>> {
     return this.put(`/api/campaigns/${campaignId}/names`, choice);
+  }
+
+  /** Keeps something the reader invented to choose from, for every campaign. */
+  addChoice(choice: NewChoice): Promise<OwnChoice> {
+    return firstValueFrom(this.http.post<OwnChoice>('/api/choices', choice));
+  }
+
+  /** Corrects something the reader invented. */
+  writeChoice(id: string, choice: NewChoice): Promise<OwnChoice> {
+    return this.put(`/api/choices/${id}`, choice);
+  }
+
+  /** Deletes something the reader invented; the sheets keep what they have. */
+  dropChoice(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/choices/${id}`));
+  }
+
+  /** Chooses what a campaign does not offer. */
+  hideChoices(campaignId: string, hidden: readonly string[]): Promise<Pick<Campaign, 'hidden'>> {
+    return this.put(`/api/campaigns/${campaignId}/hidden`, { hidden });
   }
 
   /** Adds someone to a campaign and to one of its chapters, which then has a new version. */

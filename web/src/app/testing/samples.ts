@@ -124,4 +124,6 @@ export const MILL: Campaign = {
   names: { lists: [], own: [], thrown: [] },
   loot: [],
   purse: { coins: NO_COINS, share: null },
+  choices: [],
+  hidden: [],
 };

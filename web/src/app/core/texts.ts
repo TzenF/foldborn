@@ -7,6 +7,7 @@ import type { Ability, Coin, SheetText, SheetWord, Skill } from '@rules/sheet';
 import type { Building, Drawn, Light, Place, Ready } from '@rules/worlds';
 import type { DocumentProblem, Lost } from './documents';
 import { CAST_EN, CAST_FR } from './cast-texts';
+import { CHOICES_EN, CHOICES_FR } from './choice-texts';
 import { CLUES_EN, CLUES_FR, HANDOUTS_EN, HANDOUTS_FR, LAST_EN, LAST_FR } from './clue-texts';
 import { FIGHT_EN, FIGHT_FR } from './fight-texts';
 import { LOOT_EN, LOOT_FR } from './loot-texts';
@@ -25,6 +26,7 @@ export const EN = {
   last: LAST_EN,
   fight: FIGHT_EN,
   states: STATES_EN,
+  choices: CHOICES_EN,
   names: NAMES_EN,
   loot: LOOT_EN,
   pages: PAGES_EN,
@@ -884,6 +886,7 @@ export const FR: Texts = {
   last: LAST_FR,
   fight: FIGHT_FR,
   states: STATES_FR,
+  choices: CHOICES_FR,
   names: NAMES_FR,
   loot: LOOT_FR,
   pages: PAGES_FR,

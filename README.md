@@ -22,6 +22,10 @@ Personal project, at its sixth step. What works today:
 - enemies with a short sheet that fits on one screen, twelve of them ready to use;
 - players created with the campaign, each with a full fifth edition sheet: bonuses work themselves out and can be
   corrected by hand, and free fields hold whatever your universe counts;
+- species, classes, subclasses, backgrounds and 339 spells to choose from: each one says what it allows, fills in only
+  what is empty on the sheet, and is undone in one click; a warning when the rules are left, never a wall;
+- the next level explained before it is written: what it brings, the hit points, the spell slots;
+- your own species, classes and spells, offered in all your campaigns, each of which can turn off those of D&D;
 - the PDF a player sent, open beside the fields while you copy it;
 - an icon for each player, drawn or cut from your own picture, independent of the sheet;
 - 22 maps ready to use, for sixteen kinds of places from a castle to a drifting ship: take one, change everything, the
@@ -64,6 +68,6 @@ TypeScript functions that both sides share. See [docs/architecture.md](docs/arch
 
 The fonts are Germania One and Alegreya Sans (SIL Open Font License), served with the project so that it works offline.
 
-The enemies ready to use and the texts of the conditions include material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast
-LLC, available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0
+The enemies, species, classes, backgrounds and spells ready to use and the texts of the conditions include material from
+the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0
 International License, available at <https://creativecommons.org/licenses/by/4.0/legalcode>.

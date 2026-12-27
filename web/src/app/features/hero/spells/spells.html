@@ -19,6 +19,14 @@
       <div>
         <h1>{{ t().sheet.spellsOf(hero.name) }}</h1>
         <p>{{ t().sheet.spellsHelp }}</p>
+        <a
+          class="button button-main"
+          data-testid="to-list"
+          [routerLink]="['/campaigns', id(), 'heroes', heroId(), 'choices', 'spells']"
+          queryParamsHandling="preserve"
+        >
+          {{ t().choices.openSpells }}
+        </a>
       </div>
     </div>
   </header>

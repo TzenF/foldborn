@@ -226,6 +226,27 @@ An enemy has the same sheet as a player and a shorter page (`features/hero/foe`)
 
 The icon (`figure`, `color`, `image_id`) lives beside the sheet, never in it: changing a class never changes a face.
 
+### What a character can choose
+
+The species, classes, subclasses and backgrounds of the free rules are in `rules/src/ready.ts` and `ready-roles.ts`, and
+the 339 spells in `spell-list.ts`: in the code, never in the database. The spells weigh 430 kB, so only the pages that
+list them load `ready-spells.ts`, and only when they open.
+
+The table `choices` holds what the game master invented, with the same fields. It belongs to no campaign: it serves in
+all of them. `campaigns.hidden` says what one campaign does not offer: a group (`own`, `species`, `roles`, `backgrounds`,
+`spells`) or the id of one invented choice.
+
+**A sheet only keeps names and texts**, never the id of a choice. Deleting or correcting a choice therefore changes no
+character, and a class that is in no list is as good as any other. `chosenOn` finds the choice again by its name, in
+either language.
+
+Everything that writes goes through `rules/src/choices.ts`: `fill` only writes in what is empty, and adds the missing
+lines after the long texts; `levelUp` writes one level; the hints say what leaves the rules and never block. The page
+remembers the sheet as it was before the last click (`ChoiceStore`), which is how one button undoes it all.
+
+The French spells are short translations written for this project, not the official ones: the page says so, and keeps the
+full English text beside them.
+
 ## Files
 
 Pictures and PDFs are stored in the `files` table, so one backup holds everything. The server recognises a file by its

@@ -1,0 +1,134 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr) minmax(16rem, 20rem);
+  align-items: start;
+  gap: $space-8 clamp(#{$space-6}, 3.5vw, 3.5rem);
+}
+.search {
+  width: 100%;
+  min-height: $control;
+  padding: $space-2 $space-4;
+  border: $line solid $color-soft;
+  border-radius: 0;
+  background: $color-black;
+}
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $space-3;
+  margin: $space-3 0;
+}
+.list {
+  display: grid;
+  gap: $space-1;
+  max-height: max(24rem, 100dvh - 30rem);
+  overflow-y: auto;
+  scrollbar-color: $color-action $color-black;
+  .choice {
+    span {
+      opacity: 0.75;
+      font-size: $text-sm;
+    }
+  }
+}
+.shown {
+  position: sticky;
+  top: calc(#{$bar} + #{$space-4});
+}
+.shown h2 {
+  font-size: clamp(2.25rem, 1.6rem + 2vw, 3.25rem);
+  overflow-wrap: anywhere;
+}
+.about {
+  margin: $space-2 0 $space-4;
+  color: $color-soft;
+  font-size: $text-lg;
+}
+dl {
+  margin: 0 0 $space-4;
+  div {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: $space-4;
+    padding: $space-2 0;
+    border-top: $line solid color-mix(in srgb, $color-soft 25%, transparent);
+  }
+}
+dt {
+  color: $color-soft;
+}
+dd {
+  margin: 0;
+  font-weight: 700;
+}
+.text {
+  margin-bottom: $space-3;
+  white-space: pre-line;
+}
+.hint {
+  margin-bottom: $space-3;
+  color: $color-hero;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3 $space-4;
+  margin: $space-4 0;
+  .button {
+    min-height: $control-lg;
+  }
+}
+summary {
+  @include facet(color-mix(in srgb, $color-soft 16%, transparent));
+  display: inline-block;
+  margin-bottom: $space-3;
+  padding: 0 $space-4;
+  font-weight: 700;
+  line-height: $control;
+  cursor: pointer;
+}
+aside h2 {
+  margin-bottom: $space-3;
+  font-size: $title-md;
+}
+h3 {
+  margin: $space-8 0 $space-2;
+  font-size: $title-sm;
+}
+.held {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  margin-top: $space-2;
+  padding: $space-2 $space-3 $space-2 $space-4;
+  background: color-mix(in srgb, $color-ground 55%, transparent);
+  overflow-wrap: anywhere;
+  .link {
+    flex: none;
+  }
+}
+aside .button {
+  margin-top: $space-4;
+}
+@media (max-width: 75rem) {
+  :host {
+    grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.3fr);
+  }
+  aside {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: $phone) {
+  :host {
+    grid-template-columns: 1fr;
+  }
+  .list {
+    max-height: 24rem;
+  }
+  .shown {
+    position: static;
+  }
+}

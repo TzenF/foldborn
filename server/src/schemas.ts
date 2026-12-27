@@ -1,5 +1,14 @@
 import { MAX_SIDE } from '../../rules/src/board.ts';
 import { COLORS, FIGURES, MAX_NAME, MAX_TEXT, MAX_WORDS, SIDES } from '../../rules/src/campaign.ts';
+import {
+  CASTERS,
+  CHOICE_KINDS,
+  HIDEABLE,
+  HIT_DICE,
+  MAX_GAIN,
+  MAX_GAINS,
+  MAX_KIT,
+} from '../../rules/src/choices.ts';
 import { MAX_CLUE } from '../../rules/src/clues.ts';
 import { MAX_LETTER } from '../../rules/src/handouts.ts';
 import { MAX_NOTE } from '../../rules/src/cast.ts';
@@ -21,6 +30,7 @@ import {
   DEATH_SAVES,
   MAX_BONUS,
   MAX_COINS,
+  MAX_LEVEL,
   MAX_LINES,
   MAX_QUANTITY,
   MAX_SCORE,
@@ -218,9 +228,66 @@ export const BY_KIND = object({
 });
 export const FILE_NAME = object({ name: { type: 'string', minLength: 1, maxLength: MAX_WORDS } });
 
+/** What the reader can invent to choose from. */
+const CHOICE = object({
+  name: NAME,
+  about: SHORT,
+  role: SHORT,
+  size: SHORT,
+  speed: SHORT,
+  hitDie: { enum: [...HIT_DICE, null] },
+  toughness: whole(0, 20),
+  saves: { type: 'array', uniqueItems: true, items: { enum: ABILITIES } },
+  skillCount: whole(0, SKILL_NAMES.length),
+  skills: { type: 'array', uniqueItems: true, items: { enum: SKILL_NAMES } },
+  training: TEXT,
+  scores: { type: 'array', maxItems: ABILITIES.length, items: whole(1, MAX_SCORE) },
+  casting: { enum: [...CASTERS, null] },
+  abilities: { type: 'array', uniqueItems: true, items: { enum: ABILITIES } },
+  feat: { type: 'string', maxLength: MAX_GAIN },
+  armor: {
+    anyOf: [
+      { type: 'null' },
+      object({ base: whole(0, 99), dex: whole(0, 99), plus: { enum: [...ABILITIES, null] } }),
+    ],
+  },
+  items: lines({ name: SHORT, quantity: maybe(MAX_QUANTITY) }, MAX_KIT),
+  weapons: lines(
+    {
+      name: SHORT,
+      dice: SHORT,
+      type: SHORT,
+      range: SHORT,
+      note: SHORT,
+      ability: { enum: ['str', 'dex', 'best'] },
+    },
+    MAX_KIT,
+  ),
+  gold: whole(0, MAX_COINS),
+  gains: lines(
+    { level: whole(1, MAX_LEVEL), name: SHORT, text: { type: 'string', maxLength: MAX_GAIN } },
+    MAX_GAINS,
+  ),
+});
+const SPELL_CHOICE = object({
+  name: NAME,
+  level: whole(0, SPELL_LEVELS),
+  effect: SHORT,
+  range: SHORT,
+  duration: SHORT,
+  description: TEXT,
+  roles: { type: 'array', maxItems: MAX_KIT, uniqueItems: true, items: SHORT },
+});
+
 const FOUND: Shape = { name: SHORT_NAME, hides: SHORT_SECRET };
 
 export const NEW = {
+  choice: {
+    anyOf: [
+      object({ kind: { enum: CHOICE_KINDS }, content: CHOICE }),
+      object({ kind: { const: 'spell' }, content: SPELL_CHOICE }),
+    ],
+  },
   loot: object({ ...FOUND, chapterId: NO_UUID, quantity: whole(1, MAX_QUANTITY) }),
   note: object({
     day: { type: 'string', minLength: 1, maxLength: 40, pattern: '^[^\\n]+$' },
@@ -261,6 +328,9 @@ export const CHANGED = {
     sheet: SHEET,
   }),
   loot: object(FOUND),
+  hidden: object({
+    hidden: { type: 'array', uniqueItems: true, items: { anyOf: [{ enum: HIDEABLE }, UUID] } },
+  }),
   lootCount: object({ quantity: whole(0, MAX_QUANTITY) }),
   carrier: object({ heroId: UUID, quantity: whole(1, MAX_QUANTITY) }),
   purse: object({ coins: object(each(COINS, whole(-MAX_COINS, MAX_COINS))) }),

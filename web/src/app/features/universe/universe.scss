@@ -34,6 +34,9 @@ h2 {
   margin-bottom: $space-2;
   font: 700 #{$text-md}/#{1.4} $font-body;
 }
+section .button {
+  margin-top: $space-3;
+}
 fieldset {
   margin: 0;
   padding: 0;

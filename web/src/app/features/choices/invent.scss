@@ -1,0 +1,72 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(22rem, 33%);
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+  background: linear-gradient($color-ground, $color-ground-deep);
+}
+.problem {
+  margin: 0 $gutter;
+}
+app-campaign-bar,
+.problem {
+  grid-column: 1 / -1;
+}
+main {
+  display: grid;
+  align-content: start;
+  gap: $space-6;
+  max-width: 60rem;
+  padding: $space-8 $space-8 0 $gutter;
+}
+h1 {
+  font-size: clamp(2.5rem, 1.4rem + 3vw, 3.5rem);
+  overflow-wrap: anywhere;
+}
+h1 + p {
+  margin-top: -$space-4;
+}
+.names {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: $space-4;
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  margin-bottom: $space-2;
+  font-weight: 700;
+}
+// The button that keeps it stays in sight, however long the form is.
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-4;
+  margin: 0 (-$space-8) 0 calc(-1 * #{$gutter});
+  padding: $space-3 $space-8 $space-3 $gutter;
+  background: $color-ground-deep;
+}
+@media (max-width: $medium) {
+  :host {
+    grid-template-columns: 1fr;
+  }
+  main {
+    padding-right: $gutter;
+  }
+  .actions {
+    margin-right: calc(-1 * #{$gutter});
+  }
+}
+@media (max-width: $phone) {
+  .names {
+    grid-template-columns: 1fr;
+  }
+}

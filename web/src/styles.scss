@@ -311,6 +311,50 @@ textarea {
     font-weight: 700;
   }
 }
+// One of several things to take, several at once or one alone: it turns light once taken.
+.chip {
+  @include facet($color-action);
+  min-height: $control;
+  padding: 0 $space-4;
+  font-weight: 700;
+  cursor: pointer;
+  &:hover {
+    --face: #{$color-action-light};
+  }
+  &[aria-pressed='true'] {
+    --face: #{$color-text};
+    color: $color-ink;
+  }
+  &:disabled {
+    cursor: default;
+  }
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+// A list to choose from, one name per line; the one being read is light.
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  width: 100%;
+  min-height: $control;
+  padding: $space-1 $space-4;
+  border: 0;
+  background: color-mix(in srgb, $color-ground 55%, transparent);
+  text-align: left;
+  cursor: pointer;
+  &:hover {
+    background: $color-action;
+  }
+  &[aria-pressed='true'] {
+    background: $color-text;
+    color: $color-ink;
+  }
+}
 // The address of a source, in a text about it.
 .source {
   color: $color-soft;

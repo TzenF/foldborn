@@ -1,0 +1,217 @@
+@let one = choice();
+@if (kind() === 'species') {
+  <div class="pair">
+    <label class="field">
+      {{ t().choices.form.size }}
+      <input type="text" [appText]="one.size" (appTextChange)="set({ size: $event })" />
+    </label>
+    <label class="field">
+      {{ t().choices.form.speed }}
+      <input
+        type="text"
+        data-testid="speed"
+        [appText]="one.speed"
+        (appTextChange)="set({ speed: $event })"
+      />
+    </label>
+  </div>
+}
+@if (kind() === 'subclass') {
+  <label class="field short">
+    {{ t().choices.form.of }}
+    <input
+      type="text"
+      list="roles"
+      data-testid="role"
+      [appText]="one.role"
+      (appTextChange)="set({ role: $event })"
+    />
+    <datalist id="roles">
+      @for (role of roles(); track role.id) {
+        <option [value]="role.name"></option>
+      }
+    </datalist>
+  </label>
+}
+@if (kind() === 'role') {
+  <div class="pair">
+    <fieldset>
+      <legend>{{ t().choices.form.hitDie }}</legend>
+      <div class="chips">
+        @for (die of dice; track die) {
+          <button
+            type="button"
+            class="chip"
+            [attr.data-testid]="'die-' + die"
+            [attr.aria-pressed]="one.hitDie === die"
+            (click)="set({ hitDie: one.hitDie === die ? null : die })"
+          >
+            d{{ die }}
+          </button>
+        }
+      </div>
+    </fieldset>
+    <label class="field">
+      {{ t().choices.form.casting }}
+      <select
+        data-testid="casting"
+        [value]="one.casting ?? ''"
+        (change)="setCasting($any($event.target).value)"
+      >
+        <option value="">{{ t().choices.form.noCasting }}</option>
+        @for (caster of casters(); track caster.caster) {
+          <option [value]="caster.caster" [selected]="caster.caster === one.casting">
+            {{ t().choices.form.like(caster.name) }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+  <fieldset>
+    <legend>{{ t().choices.form.saves }}</legend>
+    <div class="chips">
+      @for (ability of abilities; track ability) {
+        <button
+          type="button"
+          class="chip"
+          [attr.data-testid]="'save-' + ability"
+          [attr.aria-pressed]="one.saves.includes(ability)"
+          (click)="toggle('saves', ability)"
+        >
+          {{ t().sheet.abilities[ability] }}
+        </button>
+      }
+    </div>
+  </fieldset>
+}
+@if (kind() === 'background') {
+  <fieldset>
+    <legend>{{ t().choices.form.abilities }}</legend>
+    <div class="chips">
+      @for (ability of abilities; track ability) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="one.abilities.includes(ability)"
+          (click)="toggle('abilities', ability)"
+        >
+          {{ t().sheet.abilities[ability] }}
+        </button>
+      }
+    </div>
+  </fieldset>
+}
+@if (kind() !== 'subclass') {
+  <fieldset>
+    <legend>{{ t().choices.form.skills }}</legend>
+    <div class="chips">
+      @for (skill of skills; track skill) {
+        <button
+          type="button"
+          class="chip"
+          [attr.data-testid]="'skill-' + skill"
+          [attr.aria-pressed]="one.skills.includes(skill)"
+          (click)="toggle('skills', skill)"
+        >
+          {{ t().sheet.skills[skill] }}
+        </button>
+      }
+    </div>
+  </fieldset>
+  @if (one.skills.length) {
+    <label class="field short">
+      {{ t().choices.form.skillCount }}
+      <input
+        type="text"
+        data-testid="skill-count"
+        [limits]="counts"
+        [appNumber]="one.skillCount"
+        (appNumberChange)="set({ skillCount: $event ?? 0 })"
+      />
+    </label>
+  }
+}
+@if (kind() === 'background') {
+  <label class="field">
+    {{ t().choices.form.feat }}
+    <input
+      type="text"
+      [max]="longest"
+      [appText]="one.feat"
+      (appTextChange)="set({ feat: $event })"
+    />
+  </label>
+}
+@if (kind() === 'role' || kind() === 'background') {
+  <div class="pair">
+    <label class="field">
+      {{ t().choices.form.training }}
+      <textarea
+        rows="3"
+        [appText]="one.training"
+        (appTextChange)="set({ training: $event })"
+      ></textarea>
+    </label>
+    <label class="field">
+      {{ t().choices.form.items }}
+      <textarea
+        rows="3"
+        data-testid="items"
+        [placeholder]="t().choices.form.itemsHelp"
+        [value]="items()"
+        (change)="setItems($any($event.target).value)"
+      ></textarea>
+    </label>
+  </div>
+}
+<fieldset>
+  <legend>{{ t().choices.form.gains }}</legend>
+  @for (gain of one.gains; track $index) {
+    <div class="gain field" data-testid="gain">
+      <input
+        type="text"
+        data-testid="gain-level"
+        [attr.aria-label]="t().choices.form.gainLevel"
+        [title]="t().choices.form.gainLevel"
+        [limits]="levels"
+        [appNumber]="gain.level"
+        (appNumberChange)="setGain($index, { level: $event ?? 1 })"
+      />
+      <input
+        type="text"
+        data-testid="gain-name"
+        [attr.aria-label]="t().choices.form.gainName"
+        [placeholder]="t().choices.form.gainName"
+        [appText]="gain.name"
+        (appTextChange)="setGain($index, { name: $event })"
+      />
+      <button
+        type="button"
+        class="link"
+        data-testid="remove-gain"
+        [attr.aria-label]="t().choices.form.removeGain(gain.name)"
+        (click)="removeGain($index)"
+      >
+        ×
+      </button>
+      <textarea
+        rows="1"
+        data-testid="gain-text"
+        [attr.aria-label]="t().choices.form.gainText"
+        [placeholder]="t().choices.form.gainText"
+        [max]="longest"
+        [appText]="gain.text"
+        (appTextChange)="setGain($index, { text: $event })"
+      ></textarea>
+    </div>
+  }
+  <button
+    type="button"
+    class="button"
+    data-testid="add-gain"
+    [disabled]="one.gains.length >= mostGains"
+    (click)="addGain()"
+  >
+    {{ t().choices.form.addGain }}
+  </button>
+</fieldset>

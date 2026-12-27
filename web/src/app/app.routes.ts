@@ -81,6 +81,25 @@ export const routes: Routes = [
     canDeactivate,
   },
   {
+    path: 'campaigns/:id/heroes/:heroId/choices/:part',
+    loadComponent: () => import('./features/choices/choices').then((m) => m.ChoicesPage),
+    canDeactivate,
+  },
+  {
+    path: 'campaigns/:id/choices',
+    loadComponent: () => import('./features/choices/own').then((m) => m.OwnPage),
+  },
+  {
+    path: 'campaigns/:id/choices/new/:kind',
+    loadComponent: () => import('./features/choices/invent').then((m) => m.InventPage),
+    canDeactivate,
+  },
+  {
+    path: 'campaigns/:id/choices/:choiceId',
+    loadComponent: () => import('./features/choices/invent').then((m) => m.InventPage),
+    canDeactivate,
+  },
+  {
     path: 'campaigns/:id/heroes/:heroId/icon',
     loadComponent: () => import('./features/hero/icon/icon').then((m) => m.IconPage),
     canDeactivate,

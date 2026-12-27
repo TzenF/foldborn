@@ -142,4 +142,11 @@ describe('SheetPage', () => {
     const { root } = await openHero(SheetPage, []);
     expect(byId(root, 'problem').textContent).toContain('does not exist');
   });
+
+  it('leads to the lists, and to the next level', async () => {
+    const { root } = await openHero(SheetPage);
+    expect(byId(root, 'to-choices').getAttribute('href')).toContain('choices/species');
+    expect(byId(root, 'to-level').textContent).toContain('6');
+    expect(byId(root, 'to-level').getAttribute('href')).toContain('choices/level');
+  });
 });

@@ -1,0 +1,183 @@
+@let words = t().choices.spells;
+<div class="find">
+  <label>
+    <span class="visually-hidden">{{ words.search(total()) }}</span>
+    <input
+      type="search"
+      class="search"
+      data-testid="search-list"
+      autocomplete="off"
+      [placeholder]="words.search(total())"
+      [value]="typed()"
+      (input)="typed.set($any($event.target).value)"
+    />
+  </label>
+  <div class="filters">
+    <label class="field">
+      {{ words.role }}
+      <select data-testid="role" [value]="role()" (change)="role.set($any($event.target).value)">
+        <option value="">{{ words.allRoles }}</option>
+        @for (one of roles(); track one.id) {
+          <option [value]="one.id" [selected]="one.id === role()">{{ one.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      {{ words.level }}
+      <select data-testid="level" [value]="level()" (change)="level.set($any($event.target).value)">
+        @if (store.magic(); as magic) {
+          <option value="upTo" [selected]="level() === 'upTo'">
+            {{ words.upTo(magic.highest) }}
+          </option>
+        }
+        <option value="all" [selected]="level() === 'all'">{{ words.allLevels }}</option>
+        @for (one of levels; track one) {
+          <option [value]="one" [selected]="level() === '' + one">{{ words.exactly(one) }}</option>
+        }
+      </select>
+    </label>
+  </div>
+  <div class="list" data-testid="spells">
+    @for (spell of found(); track spell.id) {
+      <button
+        type="button"
+        class="choice"
+        data-testid="spell"
+        [attr.aria-pressed]="spell.id === shown()?.id"
+        (click)="pick(spell)"
+      >
+        {{ spell.name }}
+        @if (isKept(spell)) {
+          <span>{{ words.concentration }}</span>
+        }
+      </button>
+    } @empty {
+      @if (spells()) {
+        <p class="soft">{{ words.nothing }}</p>
+      }
+    }
+  </div>
+</div>
+<div class="shown">
+  @if (shown(); as spell) {
+    <h2 data-testid="shown">{{ spell.name }}</h2>
+    <p class="about">
+      {{ spell.facts ? words.kind(spell.facts.school, spell.level) : words.ownKind(spell.level) }}
+    </p>
+    <dl>
+      @if (spell.facts; as facts) {
+        <div>
+          <dt>{{ words.time }}</dt>
+          <dd>{{ facts.time }}</dd>
+        </div>
+      }
+      @if (spell.range) {
+        <div>
+          <dt>{{ words.range }}</dt>
+          <dd>{{ spell.range }}</dd>
+        </div>
+      }
+      @if (spell.duration) {
+        <div>
+          <dt>{{ words.duration }}</dt>
+          <dd>{{ spell.duration }}</dd>
+        </div>
+      }
+      @if (spell.facts; as facts) {
+        <div>
+          <dt>{{ words.parts }}</dt>
+          <dd>{{ facts.parts }}</dd>
+        </div>
+      }
+      @if (spell.effect) {
+        <div>
+          <dt>{{ words.effect }}</dt>
+          <dd>{{ spell.effect }}</dd>
+        </div>
+      }
+    </dl>
+    <p class="text">{{ spell.facts?.text ?? spell.description }}</p>
+    @if (spell.facts?.more; as more) {
+      <p class="text soft">{{ t().choices.higher }} {{ more }}</p>
+    }
+    @if (hint(); as hint) {
+      <p class="hint" data-testid="hint">{{ t().choices.hint(hint) }}</p>
+    }
+    <div class="actions">
+      <button
+        type="button"
+        class="button button-main"
+        data-testid="add"
+        [disabled]="isHere()"
+        (click)="add(spell)"
+      >
+        {{ isHere() ? words.here : words.add }}
+      </button>
+      @if (spell.own) {
+        <a
+          class="button"
+          data-testid="correct"
+          [routerLink]="['/campaigns', campaignId(), 'choices', spell.id]"
+          [queryParams]="{ hero: heroId() }"
+          queryParamsHandling="merge"
+        >
+          {{ t().choices.correct }}
+        </a>
+      }
+    </div>
+    @if (spell.facts?.full; as full) {
+      <details>
+        <summary>{{ words.english }}</summary>
+        <p class="text" lang="en">{{ full }}</p>
+      </details>
+    }
+  }
+  <app-written />
+</div>
+<aside>
+  <h2>{{ words.onSheet }}</h2>
+  @if (allowed()) {
+    <p class="soft" data-testid="allowed">{{ allowed() }}</p>
+  }
+  @if (countHint(); as hint) {
+    <p class="hint" data-testid="count-hint">{{ t().choices.hint(hint) }}</p>
+  }
+  @for (line of held(); track line.at) {
+    <div class="held" data-testid="held">
+      <div>
+        <strong>{{ line.spell.name }}</strong>
+        <p class="soft">{{ words.exactly(line.spell.level) }}</p>
+      </div>
+      <button
+        type="button"
+        class="link"
+        data-testid="remove"
+        [attr.aria-label]="t().sheet.removeLine(line.spell.name)"
+        (click)="remove(line.at)"
+      >
+        {{ words.remove }}
+      </button>
+    </div>
+  } @empty {
+    <p class="soft">{{ words.none }}</p>
+  }
+  <a
+    class="button"
+    data-testid="all-spells"
+    [routerLink]="['/campaigns', campaignId(), 'heroes', heroId(), 'spells']"
+    queryParamsHandling="preserve"
+  >
+    {{ words.all }}
+  </a>
+  <h3>{{ words.notListed }}</h3>
+  <p class="soft">{{ words.notListedHelp }}</p>
+  <a
+    class="button"
+    data-testid="create"
+    [routerLink]="['/campaigns', campaignId(), 'choices', 'new', 'spell']"
+    [queryParams]="{ hero: heroId(), name: found().length ? null : typed() }"
+    queryParamsHandling="merge"
+  >
+    {{ t().choices.create.spell }}
+  </a>
+</aside>

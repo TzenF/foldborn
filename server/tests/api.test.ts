@@ -4,6 +4,7 @@ import type pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createBoard } from '../../rules/src/board.ts';
 import type { CampaignContent, CombatMap, Creature, TrashItem } from '../../rules/src/campaign.ts';
+import { EMPTY_CHOICE, EMPTY_SPELL } from '../../rules/src/choices.ts';
 import { MAX_CLUES } from '../../rules/src/clues.ts';
 import { type MapState, NEW_PAWN, changePawn } from '../../rules/src/map-state.ts';
 import { hurt, sceneOf, startFight, vitalsOf } from '../../rules/src/fight.ts';
@@ -49,7 +50,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await pool.query('TRUNCATE campaigns CASCADE');
+  await pool.query('TRUNCATE campaigns, choices CASCADE');
 });
 
 afterAll(async () => {
@@ -1108,5 +1109,85 @@ describe('migrations', () => {
       await client.query('ROLLBACK');
       client.release();
     }
+  });
+});
+
+describe('what the reader invents to choose from', () => {
+  const soldier = {
+    kind: 'role',
+    content: {
+      ...EMPTY_CHOICE,
+      name: ' Soldat ',
+      hitDie: 10,
+      gains: [{ level: 1, name: 'Tir de couverture', text: 'Action bonus.' }],
+    },
+  };
+
+  it('serves in every campaign', async () => {
+    const { status, json } = await call('POST', '/choices', soldier);
+    expect(status).toBe(201);
+    expect(json).toMatchObject({ kind: 'role', content: { name: 'Soldat', hitDie: 10 } });
+    const spell = { kind: 'spell', content: { ...EMPTY_SPELL, name: 'Zap', roles: ['wizard'] } };
+    const zap = (await call('POST', '/choices', spell)).json;
+    for (const name of ['One', 'Two']) {
+      const { id } = await campaign(name);
+      const read = (await call('GET', `/campaigns/${id}`)).json;
+      expect(read).toMatchObject({ choices: [json, zap], hidden: [] });
+    }
+  });
+
+  it('can be corrected, but not turned into something else', async () => {
+    const { id } = (await call('POST', '/choices', soldier)).json;
+    const content = { ...soldier.content, name: 'Soldate' };
+    const changed = await call('PUT', `/choices/${id}`, { kind: 'role', content });
+    expect(changed.json).toMatchObject({ id, content: { name: 'Soldate' } });
+    expect((await call('PUT', `/choices/${id}`, { kind: 'species', content })).status).toBe(404);
+  });
+
+  it('refuses what cannot be', async () => {
+    const wrong = [
+      { ...soldier, content: { ...soldier.content, name: ' ' } },
+      { ...soldier, content: { ...soldier.content, hitDie: 7 } },
+      { ...soldier, content: { ...EMPTY_SPELL, name: 'Zap' } },
+      { ...soldier, kind: 'weapon' },
+      { kind: 'spell', content: soldier.content },
+    ];
+    for (const body of wrong) expect((await call('POST', '/choices', body)).status).toBe(400);
+  });
+
+  it('can be left out of one campaign, until it is deleted', async () => {
+    const [one, two] = [await campaign('One'), await campaign('Two')];
+    const { id } = (await call('POST', '/choices', soldier)).json;
+    const hidden = ['species', id];
+    const answer = await call('PUT', `/campaigns/${one.id}/hidden`, { hidden });
+    expect(answer.json).toEqual({ hidden });
+    expect((await call('GET', `/campaigns/${two.id}`)).json.hidden).toEqual([]);
+    expect((await call('DELETE', `/choices/${id}`)).status).toBe(200);
+    const read = (await call('GET', `/campaigns/${one.id}`)).json;
+    expect(read).toMatchObject({ choices: [], hidden: ['species'] });
+    expect((await call('DELETE', `/choices/${id}`)).status).toBe(404);
+    const unknown = { hidden: ['everything'] };
+    expect((await call('PUT', `/campaigns/${one.id}/hidden`, unknown)).status).toBe(400);
+    expect((await call('PUT', `/campaigns/${NOBODY}/hidden`, { hidden: [] })).status).toBe(404);
+  });
+
+  it('changes no sheet when it is deleted', async () => {
+    const { id } = await campaign();
+    const own = (await call('POST', '/choices', soldier)).json;
+    const wren = await hero(id);
+    const sheet = { ...wren.sheet, role: 'Soldat', maxHp: 12 };
+    await call('PUT', `/creatures/${wren.id}`, changed(wren, { sheet }));
+    await call('DELETE', `/choices/${own.id}`);
+    const read = (await call('GET', `/campaigns/${id}`)).json;
+    const kept = read.creatures.find((creature: Creature) => creature.id === wren.id);
+    expect(kept.sheet).toMatchObject({ role: 'Soldat', maxHp: 12 });
+  });
+
+  it('is never sent to the players', async () => {
+    const { map } = await campaign();
+    await call('POST', '/choices', soldier);
+    const seen = JSON.stringify((await call('GET', `/maps/${map.id}/players`)).json);
+    expect(seen).not.toContain('Soldat');
+    expect(seen).not.toContain('hidden');
   });
 });

@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MAX_NAME } from '@rules/campaign';
-import { NUMBERS } from '@rules/sheet';
+import { MAX_LEVEL, NUMBERS } from '@rules/sheet';
 import { Api } from '../../../core/api';
 import { CreatureToken } from '../../../shared/creature-token';
 import { NumberField, TextField } from '../../../shared/fields';
@@ -54,6 +54,7 @@ export class SheetPage extends HeroPage {
   /** Set when that map is being played. */
   readonly fight = input<string>();
   protected readonly maxName = MAX_NAME;
+  protected readonly maxLevel = MAX_LEVEL;
   protected readonly limits = NUMBERS;
   protected readonly pictureOf = pictureOf;
   protected readonly identity = [

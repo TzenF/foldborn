@@ -4,6 +4,7 @@ import { type StateTexts, plainState } from '../../../rules/src/conditions.ts';
 import type { NameChoice, Names } from '../../../rules/src/names.ts';
 import type { World } from '../../../rules/src/worlds.ts';
 import { listChapters } from './chapters.ts';
+import { listChoices } from './choices.ts';
 import { listCreatures } from './creatures.ts';
 import { readTreasure } from './loot.ts';
 import { listMaps } from './maps.ts';
@@ -43,11 +44,11 @@ export async function addCampaign(
   return rows[0]!;
 }
 
-/** Reads a campaign with its maps, its creatures, its chapters and its treasure. */
+/** Reads a campaign with its maps, its creatures, its chapters and its treasure, and what the reader invented. */
 export async function findCampaign(pool: pg.Pool, id: string): Promise<Campaign | undefined> {
-  const [campaigns, maps, creatures, chapters, treasure] = await Promise.all([
+  const [campaigns, maps, creatures, chapters, treasure, choices] = await Promise.all([
     pool.query(
-      `SELECT ${COLUMNS}, c.version, c.state_texts AS "stateTexts", ${NAMES} AS names
+      `SELECT ${COLUMNS}, c.version, c.state_texts AS "stateTexts", c.hidden, ${NAMES} AS names
          FROM campaigns c WHERE c.id = $1 AND c.deleted_at IS NULL`,
       [id],
     ),
@@ -55,9 +56,10 @@ export async function findCampaign(pool: pg.Pool, id: string): Promise<Campaign 
     listCreatures(pool, id),
     listChapters(pool, id),
     readTreasure(pool, id),
+    listChoices(pool),
   ]);
   const campaign = campaigns.rows[0];
-  return campaign && { ...campaign, maps, creatures, chapters, ...treasure };
+  return campaign && { ...campaign, maps, creatures, chapters, choices, ...treasure };
 }
 
 /** Finds the landscape of a campaign, which gives its colours. */

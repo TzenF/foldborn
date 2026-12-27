@@ -50,6 +50,27 @@
         <h1>{{ hero.name }}</h1>
         <p data-testid="summary">{{ summary() }}</p>
         <p class="soft">{{ details() }}</p>
+        <div class="make">
+          <a
+            class="button"
+            data-testid="to-choices"
+            [class.button-main]="isNew()"
+            routerLink="choices/species"
+            queryParamsHandling="preserve"
+          >
+            {{ t().choices.open }}
+          </a>
+          @if (sheet.level && sheet.level < maxLevel) {
+            <a
+              class="button"
+              data-testid="to-level"
+              routerLink="choices/level"
+              queryParamsHandling="preserve"
+            >
+              {{ t().choices.toLevel(sheet.level + 1) }}
+            </a>
+          }
+        </div>
       </div>
     </div>
     <details [open]="isNew()">

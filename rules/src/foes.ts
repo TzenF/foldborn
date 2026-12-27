@@ -2,7 +2,7 @@ import type { Figure } from './campaign.ts';
 import { ABILITIES, type Attack, EMPTY_SHEET, type Sheet } from './sheet.ts';
 
 /** A text in both languages of the interface. */
-type Both = readonly [en: string, fr: string];
+export type Both = readonly [en: string, fr: string];
 
 interface Foe {
   readonly name: Both;

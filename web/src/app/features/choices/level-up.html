@@ -1,0 +1,92 @@
+@let words = t().choices.level;
+@if (reached(); as level) {
+  <div class="reached" data-testid="reached">
+    <h2>{{ words.done(level) }}</h2>
+    <app-written />
+    <div class="next">
+      @if (level >= 3 && store.chosen().role && !store.sheet().subclass) {
+        <p>{{ words.subclass }}</p>
+        <a
+          class="button"
+          data-testid="to-subclass"
+          routerLink="../subclass"
+          queryParamsHandling="preserve"
+        >
+          {{ words.toSubclass }}
+        </a>
+      }
+      @if (store.magic()) {
+        <a
+          class="button"
+          data-testid="to-spells"
+          routerLink="../spells"
+          queryParamsHandling="preserve"
+        >
+          {{ words.toSpells }}
+        </a>
+      }
+    </div>
+  </div>
+}
+@if (step(); as step) {
+  <h2 class="title" data-testid="title">{{ words.title(step.level) }}</h2>
+  <div class="columns">
+    <section>
+      <h3>{{ words.gains }}</h3>
+      @for (gain of step.gains; track $index) {
+        <p class="gain" data-testid="gain">
+          <strong>{{ gain.name }}</strong>
+          {{ gain.text }}
+        </p>
+      } @empty {
+        <p class="soft">{{ store.chosen().role ? words.noGains : words.unknown }}</p>
+      }
+      @for (slot of step.slots; track slot.level) {
+        <p data-testid="slots">{{ words.slots(slot.level, slot.from, slot.to) }}</p>
+      }
+      @if (step.after && step.before) {
+        @if (step.after.prepared !== step.before.prepared) {
+          <p>{{ words.prepared(step.before.prepared, step.after.prepared) }}</p>
+        }
+        @if (step.after.cantrips !== step.before.cantrips) {
+          <p>{{ words.cantrips(step.before.cantrips, step.after.cantrips) }}</p>
+        }
+      }
+      @if (step.subclass && !reached()) {
+        <p class="subclass">{{ words.subclass }}</p>
+      }
+    </section>
+    <section>
+      <h3>{{ words.hp }}</h3>
+      <div class="hp">
+        <label class="field">
+          {{ step.hp ? words.die(step.hp.die) : words.gained }}
+          <input
+            type="text"
+            data-testid="roll"
+            [limits]="limits()"
+            [appNumber]="roll()"
+            (appNumberChange)="roll.set($event)"
+          />
+        </label>
+        <strong data-testid="gained">{{ words.total(gained()) }}</strong>
+      </div>
+      @if (step.hp) {
+        <p class="soft">{{ words.dieHelp(average()) }}</p>
+      }
+      @if (step.better) {
+        <h3>{{ words.abilities }}</h3>
+        <app-points [abilities]="abilities" [count]="given" [(by)]="points" />
+        <p class="soft">{{ words.abilitiesHelp }}</p>
+      }
+    </section>
+  </div>
+  <div class="actions">
+    <button type="button" class="button button-main" data-testid="go" (click)="go()">
+      {{ words.go(step.level) }}
+    </button>
+    <p class="soft">{{ words.help }}</p>
+  </div>
+} @else {
+  <p>{{ words.last }}</p>
+}

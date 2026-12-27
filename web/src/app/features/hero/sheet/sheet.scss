@@ -13,7 +13,7 @@
   align-items: center;
   gap: $space-8;
   margin: $space-3 0;
-  a {
+  > a {
     flex: none;
     width: clamp(7rem, 14vw, 12rem);
   }
@@ -21,6 +21,12 @@
     min-height: 1.4em;
     font-size: $text-lg;
   }
+}
+.make {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3;
+  margin-top: $space-3;
 }
 h1 {
   margin-bottom: $space-2;

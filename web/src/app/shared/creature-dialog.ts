@@ -5,6 +5,7 @@ import { EMPTY_SHEET } from '@rules/sheet';
 import { Api } from '../core/api';
 import { Language } from '../core/language';
 import { CreatureToken } from './creature-token';
+import { Source } from './source';
 
 /** What the new creature starts from. */
 type Start = Pick<Creature, 'name' | 'figure' | 'imageId' | 'sheet'>;
@@ -14,7 +15,7 @@ const BLANK: Start = { name: '', figure: FIGURES[0], imageId: null, sheet: EMPTY
 /** The form that adds someone to a campaign: a player, an enemy, or neither. An enemy can start from another one. */
 @Component({
   selector: 'app-creature-dialog',
-  imports: [CreatureToken],
+  imports: [CreatureToken, Source],
   templateUrl: './creature-dialog.html',
   styleUrl: './creature-dialog.scss',
 })

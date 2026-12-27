@@ -1,0 +1,82 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  max-width: 70rem;
+}
+.reached {
+  margin-bottom: $space-8;
+  padding: $space-4 $space-6 $space-6;
+  background: color-mix(in srgb, $color-ground 60%, transparent);
+  h2 {
+    color: $color-hero;
+    font-size: $title-md;
+  }
+}
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3 $space-4;
+}
+.title {
+  margin-bottom: $space-6;
+  font-size: clamp(2.5rem, 1.6rem + 2vw, 3.25rem);
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: $space-8 $space-12;
+}
+h3 {
+  margin: $space-8 0 $space-3;
+  font-size: $title-sm;
+  &:first-child {
+    margin-top: 0;
+  }
+}
+.gain {
+  margin-bottom: $space-3;
+  color: $color-soft;
+  strong {
+    display: block;
+    color: $color-text;
+  }
+}
+.subclass {
+  margin-top: $space-3;
+  color: $color-hero;
+}
+.hp {
+  display: flex;
+  align-items: end;
+  gap: $space-6;
+  margin-bottom: $space-2;
+  .field {
+    width: 13rem;
+  }
+  strong {
+    padding-bottom: $space-3;
+    color: $color-hero;
+  }
+}
+// The button stays in sight, however much the level brings.
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3 $space-6;
+  margin-top: $space-6;
+  padding: $space-3 0;
+  background: $color-ground-deep;
+}
+app-points + .soft {
+  margin-top: $space-3;
+}
+@media (max-width: $phone) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+}

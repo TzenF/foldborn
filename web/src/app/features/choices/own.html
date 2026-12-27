@@ -1,0 +1,71 @@
+@if (store.campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (store.campaign.value(); as campaign) {
+  <app-campaign-bar [campaign]="campaign" on="settings" inside />
+  <main>
+    <div class="trail">
+      <a class="button" [routerLink]="['/campaigns', id(), 'settings']" data-testid="back">
+        {{ t().pages.settings }}
+      </a>
+    </div>
+    <h1>{{ t().choices.own.title }}</h1>
+    <p class="soft">{{ t().choices.own.help }}</p>
+    @if (removed(); as gone) {
+      <p class="gone" role="status">
+        {{ t().choices.own.removed(gone.content.name) }}
+        <button type="button" class="link" data-testid="undo" (click)="undo(gone)">
+          {{ t().choices.undo }}
+        </button>
+      </p>
+    }
+    @if (!store.own().length) {
+      <p>{{ t().choices.own.none }}</p>
+    }
+    @for (group of groups(); track group.kind) {
+      <section [attr.data-testid]="'group-' + group.kind">
+        <div class="title">
+          <h2>{{ t().choices.own.kinds[group.kind] }}</h2>
+          <a
+            class="button"
+            [routerLink]="['/campaigns', id(), 'choices', 'new', group.kind]"
+            [attr.data-testid]="'create-' + group.kind"
+          >
+            {{ t().choices.create[group.kind] }}
+          </a>
+        </div>
+        @for (choice of group.choices; track choice.id) {
+          <div class="one" data-testid="own">
+            <div>
+              <strong>{{ choice.content.name }}</strong>
+              @if (choice.kind !== 'spell' && choice.content.about) {
+                <p class="soft">{{ choice.content.about }}</p>
+              }
+            </div>
+            <button
+              type="button"
+              class="link"
+              data-testid="offered"
+              [disabled]="store.hidden().includes('own')"
+              [attr.aria-pressed]="store.offers(choice)"
+              [attr.aria-label]="t().choices.own.offer(choice.content.name)"
+              (click)="store.offer(choice.id, !store.offers(choice))"
+            >
+              {{ t().choices.own.offered }}
+            </button>
+            <a
+              class="link"
+              data-testid="correct"
+              [routerLink]="['/campaigns', id(), 'choices', choice.id]"
+            >
+              {{ t().choices.correct }}
+            </a>
+            <button type="button" class="link" data-testid="remove" (click)="remove(choice)">
+              {{ t().choices.own.remove }}
+            </button>
+          </div>
+        }
+      </section>
+    }
+  </main>
+  <app-offers />
+}

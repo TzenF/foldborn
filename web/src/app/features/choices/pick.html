@@ -1,0 +1,112 @@
+<div class="list">
+  <label>
+    <span class="visually-hidden">{{ t().choices.search[kind()] }}</span>
+    <input
+      type="search"
+      class="search"
+      data-testid="search-list"
+      autocomplete="off"
+      [placeholder]="t().choices.search[kind()]"
+      [value]="typed()"
+      (input)="typed.set($any($event.target).value)"
+    />
+  </label>
+  @if (invented(); as name) {
+    <button type="button" class="button" data-testid="write-own" (click)="write(name)">
+      {{ t().choices.writeOnly(name) }}
+    </button>
+  }
+  @if (shown()) {
+    <div class="title">
+      <h2>{{ t().choices.yours }}</h2>
+      <a
+        class="button"
+        data-testid="create"
+        [routerLink]="['/campaigns', campaignId(), 'choices', 'new', kind()]"
+        [queryParams]="{ hero: heroId(), name: invented() || null }"
+        queryParamsHandling="merge"
+      >
+        {{ t().choices.create[kind()] }}
+      </a>
+    </div>
+  }
+  @for (choice of yours(); track choice.id) {
+    <button
+      type="button"
+      class="choice"
+      data-testid="own-choice"
+      [attr.aria-pressed]="choice.id === shown()?.id"
+      (click)="pick(choice)"
+    >
+      {{ choice.name }}
+    </button>
+  } @empty {
+    @if (shown() && !typed()) {
+      <p class="soft">{{ t().choices.noneYours[kind()] }}</p>
+    }
+  }
+  @if (hasReady()) {
+    <h2>{{ t().choices.ready }}</h2>
+  } @else if (shown()) {
+    <p class="soft hidden">{{ t().choices.allHidden }}</p>
+  }
+  @if (hasReady() && !ready().length) {
+    <p class="soft">{{ t().choices.nothing }}</p>
+  }
+  <div class="ready">
+    @for (choice of fitting(); track choice.id) {
+      <button
+        type="button"
+        class="choice"
+        data-testid="ready-choice"
+        [attr.aria-pressed]="choice.id === shown()?.id"
+        (click)="pick(choice)"
+      >
+        {{ choice.name }}
+      </button>
+    }
+  </div>
+  @if (others().length) {
+    <h3>{{ t().choices.otherSubclasses }}</h3>
+    <div class="ready">
+      @for (choice of others(); track choice.id) {
+        <button
+          type="button"
+          class="choice"
+          data-testid="other-choice"
+          [attr.aria-pressed]="choice.id === shown()?.id"
+          (click)="pick(choice)"
+        >
+          {{ choice.name }}
+        </button>
+      }
+    </div>
+  }
+</div>
+<div class="shown">
+  @if (shown(); as choice) {
+    <app-choice-detail [choice]="choice" [campaignId]="campaignId()" [heroId]="heroId()" />
+  } @else {
+    <h2>{{ t().choices.nothingYet }}</h2>
+    <p class="soft">{{ t().choices.allHidden }} {{ t().choices.noneYours[kind()] }}</p>
+    <div class="actions">
+      <a
+        class="button button-main"
+        data-testid="create"
+        [routerLink]="['/campaigns', campaignId(), 'choices', 'new', kind()]"
+        [queryParams]="{ hero: heroId(), name: invented() || null }"
+        queryParamsHandling="merge"
+      >
+        {{ t().choices.create[kind()] }}
+      </a>
+      <a
+        class="button"
+        data-testid="to-offers"
+        [routerLink]="['/campaigns', campaignId(), 'choices']"
+      >
+        {{ t().choices.changeOffers }}
+      </a>
+    </div>
+    <app-written />
+  }
+</div>

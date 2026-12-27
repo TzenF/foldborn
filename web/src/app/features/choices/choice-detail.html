@@ -1,0 +1,137 @@
+@let one = choice();
+<div class="head">
+  <h2 data-testid="shown">{{ one.name }}</h2>
+  @if (one.own) {
+    <a
+      class="link"
+      data-testid="correct"
+      [routerLink]="['/campaigns', campaignId(), 'choices', one.id]"
+      [queryParams]="{ hero: heroId() }"
+      queryParamsHandling="merge"
+    >
+      {{ t().choices.correct }}
+    </a>
+  }
+</div>
+<p class="about">{{ one.about }}</p>
+<div class="columns">
+  <div>
+    <dl>
+      @for (fact of facts(); track $index) {
+        <div [class.wide]="!fact.name">
+          <dt>{{ fact.name }}</dt>
+          <dd>{{ fact.text }}</dd>
+        </div>
+      }
+    </dl>
+    @if (empty().length) {
+      <h3>{{ t().choices.scores }}</h3>
+      <div class="scores">
+        @for (box of empty(); track box.ability) {
+          <label class="field">
+            {{ t().sheet.abilities[box.ability] }}
+            <input
+              type="text"
+              [attr.data-testid]="'score-' + box.ability"
+              [limits]="limits"
+              [appNumber]="scores()[box.at] ?? null"
+              (appNumberChange)="setScore(box.at, $event)"
+            />
+          </label>
+        }
+      </div>
+      @if (one.scores.length) {
+        <p class="soft">{{ t().choices.scoresHelp }}</p>
+      }
+    }
+  </div>
+  <div>
+    @if (one.skills.length) {
+      <h3>{{ isGiven() ? t().choices.givenSkills : t().choices.pickSkills(one.skillCount) }}</h3>
+      <div class="chips">
+        @for (skill of one.skills; track skill) {
+          <button
+            type="button"
+            class="chip"
+            [attr.data-testid]="'skill-' + skill"
+            [disabled]="isKnown(skill)"
+            [title]="isKnown(skill) ? t().choices.known : ''"
+            [attr.aria-pressed]="isKnown(skill) || skills().includes(skill)"
+            (click)="toggle(skill)"
+          >
+            {{ t().sheet.skills[skill] }}
+          </button>
+        }
+      </div>
+    }
+    @if (one.feat) {
+      <h3>{{ t().choices.facts.feat }}</h3>
+      <p>{{ one.feat }}</p>
+    }
+    @if (one.abilities.length) {
+      <h3>{{ t().choices.points(given) }}</h3>
+      @if (canRaise()) {
+        <app-points [abilities]="one.abilities" [count]="given" [(by)]="points" />
+        <p class="soft">{{ t().choices.pointsHelp }}</p>
+        <button
+          type="button"
+          class="button"
+          data-testid="raise"
+          [disabled]="!hasPoints()"
+          (click)="raise()"
+        >
+          {{ t().choices.addPoints }}
+        </button>
+      } @else {
+        <p class="soft">{{ t().choices.pointsEmpty }}</p>
+      }
+    }
+    @if (gains().length) {
+      <h3>{{ t().choices.gives(level()) }}</h3>
+      @for (gain of gains(); track $index) {
+        <p class="gain" data-testid="gain">
+          <strong>{{ gain.name }}</strong>
+          {{ gain.text }}
+        </p>
+      }
+    }
+    @if (later().length) {
+      <details>
+        <summary>{{ t().choices.later }}</summary>
+        @for (gain of later(); track $index) {
+          <p class="gain">
+            <strong>{{ t().choices.gainAt(gain.level) }}, {{ gain.name }}</strong>
+            {{ gain.text }}
+          </p>
+        }
+      </details>
+    }
+  </div>
+</div>
+@if (equipment()) {
+  <label class="check">
+    <input
+      type="checkbox"
+      data-testid="kit"
+      [checked]="kit()"
+      (change)="kit.set($any($event.target).checked)"
+    />
+    {{ t().choices.kit }}
+  </label>
+  <p class="soft">{{ t().choices.kitOf(equipment()) }}</p>
+}
+<div class="foot">
+  @if (hint(); as hint) {
+    <p class="hint" data-testid="hint">{{ t().choices.hint(hint) }}</p>
+  }
+  <div class="actions">
+    <button type="button" class="button button-main" data-testid="fill" (click)="fill()">
+      {{ t().choices.fill }}
+    </button>
+    <button type="button" class="button" data-testid="write" (click)="write()">
+      {{ t().choices.writeOnly(one.name) }}
+    </button>
+  </div>
+  <app-written />
+</div>
+<p class="soft">{{ t().choices.fillHelp }}</p>

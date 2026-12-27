@@ -1,0 +1,87 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
+  min-height: 100dvh;
+  background: linear-gradient($color-panel, $color-ground);
+}
+.problem {
+  margin: 0 $gutter;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3 $space-6;
+  padding: $space-4 $gutter;
+}
+app-creature-token {
+  width: $token;
+}
+.who {
+  flex: 1;
+  min-width: 12rem;
+}
+h1 {
+  font-size: $title-md;
+  overflow-wrap: anywhere;
+}
+nav {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 0 $gutter;
+  a {
+    padding: $space-3 $space-4;
+    border-top: 5px solid transparent;
+    &:hover {
+      background: color-mix(in srgb, $color-ground-deep 45%, transparent);
+    }
+    &[aria-current] {
+      border-color: $color-hero;
+      background: $color-ground-deep;
+    }
+  }
+  span {
+    display: block;
+    color: $color-soft;
+    font-size: $text-sm;
+  }
+  strong {
+    display: block;
+    font: 400 #{$title-sm}/#{1.15} $font-title;
+    overflow-wrap: anywhere;
+  }
+}
+main {
+  padding: $space-6 $gutter $space-12;
+  background: $color-ground-deep;
+}
+details {
+  margin-top: $space-12;
+  color: $color-soft;
+}
+summary {
+  @include facet(color-mix(in srgb, $color-soft 16%, transparent));
+  display: inline-block;
+  margin-bottom: $space-3;
+  padding: 0 $space-4;
+  font-weight: 700;
+  line-height: $control;
+  cursor: pointer;
+}
+app-source {
+  display: block;
+  max-width: 60rem;
+}
+@media (max-width: $medium) {
+  nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: $phone) {
+  nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

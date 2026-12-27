@@ -1,4 +1,5 @@
 import type { Board } from './board.ts';
+import type { OwnChoice } from './choices.ts';
 import type { StateTexts } from './conditions.ts';
 import type { Loot, Purse } from './loot.ts';
 import type { MapState, Pawn } from './map-state.ts';
@@ -116,6 +117,10 @@ export interface Campaign extends CampaignContent {
   /** What the group found. */
   readonly loot: readonly Loot[];
   readonly purse: Purse;
+  /** What the reader invented to choose from. It is the same in every campaign. */
+  readonly choices: readonly OwnChoice[];
+  /** What this campaign does not offer (`HIDEABLE`), and the identifiers of the choices it leaves out. */
+  readonly hidden: readonly string[];
 }
 
 /** What can be thrown away, and found again for some time. */

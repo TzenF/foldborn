@@ -10,6 +10,7 @@ import {
   type NewMap,
   type TrashKind,
 } from '../../rules/src/campaign.ts';
+import type { NewChoice } from '../../rules/src/choices.ts';
 import type { NewHandout } from '../../rules/src/handouts.ts';
 import type { Coins, NewLoot } from '../../rules/src/loot.ts';
 import { type MapState, isMapState } from '../../rules/src/map-state.ts';
@@ -25,6 +26,7 @@ import {
   writeStateText,
 } from './adapters/campaigns.ts';
 import { addChapters, saveChapter } from './adapters/chapters.ts';
+import { addChoice, dropChoice, hideChoices, writeChoice } from './adapters/choices.ts';
 import { addCreature, addToChapter, noteCreature, saveCreature } from './adapters/creatures.ts';
 import {
   addClue,
@@ -84,6 +86,11 @@ function noted<T extends Pick<NewLoot, 'name' | 'hides'>>(content: T): T {
   return { ...trimmed(content), hides: content.hides.trim() };
 }
 
+/** Removes the spaces around the name of something invented. */
+function invented(choice: NewChoice): NewChoice {
+  return { ...choice, content: trimmed<NewChoice['content']>(choice.content) } as NewChoice;
+}
+
 /** Builds the API. It only checks and translates: the rules and the SQL live elsewhere. */
 export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
   // Strict: "12" is not 12, and an unknown property is an error instead of being dropped in silence.
@@ -131,6 +138,28 @@ export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
     '/api/campaigns/:id/names',
     { schema: { params: BY_ID, body: CHANGED.names } },
     async ({ params, body }, reply) => found(reply, await chooseNames(pool, params.id, body)),
+  );
+
+  // What the reader invented to choose from belongs to every campaign; each one only says what it leaves out.
+  app.post<{ Body: NewChoice }>(
+    '/api/choices',
+    { schema: { body: NEW.choice } },
+    async ({ body }, reply) => reply.code(201).send(await addChoice(pool, invented(body))),
+  );
+  app.put<ById & { Body: NewChoice }>(
+    '/api/choices/:id',
+    { schema: { params: BY_ID, body: NEW.choice } },
+    async ({ params, body }, reply) =>
+      found(reply, await writeChoice(pool, params.id, invented(body))),
+  );
+  app.delete<ById>('/api/choices/:id', { schema: { params: BY_ID } }, async ({ params }, reply) =>
+    found(reply, await dropChoice(pool, params.id)),
+  );
+  app.put<ById & { Body: { hidden: string[] } }>(
+    '/api/campaigns/:id/hidden',
+    { schema: { params: BY_ID, body: CHANGED.hidden } },
+    async ({ params, body }, reply) =>
+      found(reply, await hideChoices(pool, params.id, body.hidden)),
   );
 
   app.post<ById & { Body: NewMap }>(
