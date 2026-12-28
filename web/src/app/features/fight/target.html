@@ -50,27 +50,7 @@
   }
   @if (isDown()) {
     <p>{{ t().fight.isDown(who.name, who.player) }}</p>
-    <h3>{{ t().fight.againstDeath }}</h3>
-    <div class="row">
-      {{ t().fight.successes }}
-      <app-pips
-        data-testid="successes"
-        [count]="saves"
-        [full]="hero()!.deathSuccesses"
-        [label]="t().fight.successes"
-        (changed)="tick('deathSuccesses', $event)"
-      />
-    </div>
-    <div class="row">
-      {{ t().fight.failures }}
-      <app-pips
-        data-testid="failures"
-        [count]="saves"
-        [full]="hero()!.deathFailures"
-        [label]="t().fight.failures"
-        (changed)="tick('deathFailures', $event)"
-      />
-    </div>
+    <app-death-saves [pawn]="one" />
   }
   <form
     class="strike"

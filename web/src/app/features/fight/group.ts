@@ -150,7 +150,7 @@ export class Group {
       const { hp } = healthOf(struck, creatures, after);
       const { defeated, remains, leaves, words } = this.t().fight;
       const isHero = this.store.creatureOf(pawn)?.side === 'hero';
-      const end = hp === 0 ? (isHero ? words.down : defeated.toLowerCase()) : remains(hp ?? 0);
+      const end = hp === 0 ? (isHero ? words.dying : defeated.toLowerCase()) : remains(hp ?? 0);
       return {
         pawn,
         creature: this.store.creatureOf(pawn)!,

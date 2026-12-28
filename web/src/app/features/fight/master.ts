@@ -1,10 +1,11 @@
 import { NgComponentOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, inject, output } from '@angular/core';
+import { Component, DestroyRef, computed, inject, linkedSignal, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MAX_SIDE } from '@rules/board';
-import { allowance, cellsLeft, changeFight, healthOf, setCells } from '@rules/fight';
-import { isHeld } from '@rules/conditions';
+import { conditionOf, isHeld } from '@rules/conditions';
+import { allowance, cellsLeft, changeFight, healthOf, rise, riseOf, setCells } from '@rules/fight';
 import { removeMark } from '@rules/map-state';
+import { DEATH_SAVES, readRecharge, sentences } from '@rules/sheet';
 import { chapterOn, chaptersOn } from '@rules/story';
 import { DEMO } from '../../core/demo';
 import { Invitations } from '../../core/invitations';
@@ -20,10 +21,12 @@ import { ShownNow } from '../handouts/shown-now';
 import { MapTale } from '../map-editor/map-tale';
 import { CampaignSearch } from '../search/campaign-search';
 import { Stranger } from '../names/stranger';
+import { DeathSaves } from './death-saves';
 import { FightStore } from './fight-store';
 import { Group } from './group';
 import { Order } from './order';
 import { SpellRoll } from './spell-roll';
+import { StateEffect } from './state-effect';
 import { Target } from './target';
 import { ThingPanel } from './thing';
 
@@ -35,6 +38,7 @@ import { ThingPanel } from './thing';
     RouterLink,
     CampaignSearch,
     CreatureToken,
+    DeathSaves,
     Group,
     Invite,
     Linked,
@@ -45,6 +49,7 @@ import { ThingPanel } from './thing';
     SaveStatusLine,
     ShownNow,
     SpellRoll,
+    StateEffect,
     Stepper,
     Stranger,
     Target,
@@ -82,6 +87,35 @@ export class Master {
   protected readonly holding = computed(
     () => this.store.active()?.states.find((state) => isHeld({ states: [state] }))?.name,
   );
+  /** What getting up costs the active pawn, when it is on the ground. */
+  protected readonly rise = computed(() => riseOf(this.store.scene(), this.store.creatures()));
+  /** The state whose effect is being read; it closes with the turn. */
+  protected readonly explained = linkedSignal<string | undefined, string | null>({
+    source: () => this.store.active()?.id,
+    computation: () => null,
+  });
+  /** A player at zero, whose turn is a roll against death; nothing for the others. */
+  private readonly dying = computed(() => {
+    const hero = this.store.scene().heroes[this.creature()?.id ?? ''];
+    return hero && this.health()?.hp === 0 ? hero : undefined;
+  });
+  protected readonly isDying = computed(() => !!this.dying());
+  /** What a player at zero does now: roll, or nothing more. */
+  protected readonly fate = computed(() => {
+    const { fight } = this.t();
+    const { name, player } = this.creature()!;
+    if ((this.dying()?.deathFailures ?? 0) >= DEATH_SAVES) return fight.isDead(name);
+    if ((this.dying()?.deathSuccesses ?? 0) >= DEATH_SAVES) return fight.isSafe(name);
+    return fight.rollsNow(player);
+  });
+  /** The attacks of the one who plays, with all that the sheet says about them. */
+  protected readonly attacks = computed(() =>
+    (this.creature()?.sheet.attacks ?? []).map(({ name, bonus, damage, range, note: written }) => {
+      const { note, recharge } = readRecharge(written);
+      const dice = [bonus, damage].filter(Boolean).join(', ');
+      return { name, dice, about: sentences(this.t().fight.within(range), note), recharge };
+    }),
+  );
   /** Something was chosen: the one who plays is only reminded above it. */
   protected readonly isBusy = computed(
     () =>
@@ -111,6 +145,16 @@ export class Master {
   /** Follows the screens of the players for as long as this panel is open. */
   constructor() {
     this.invitations.follow(inject(DestroyRef));
+  }
+
+  /** Tells whether a state is lying on the ground. */
+  protected isProne(state: string): boolean {
+    return conditionOf(state) === 'prone';
+  }
+
+  /** Gets the active pawn up, in exchange for half of its cells. */
+  protected getUp(): void {
+    this.store.act(rise);
   }
 
   /** Lets the active pawn cross more cells, or fewer. */

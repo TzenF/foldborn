@@ -1,6 +1,6 @@
 import { type Cell, heightOf, isInside, thingAt, widthOf } from './board.ts';
 import { type Creature, type Side, creatureOf } from './campaign.ts';
-import { isHeld, losesSpell } from './conditions.ts';
+import { conditionOf, isHeld, losesSpell } from './conditions.ts';
 import { type Thing, turned } from './elements.ts';
 import {
   type Condition,
@@ -37,8 +37,8 @@ export interface Health {
   readonly tempHp: number;
 }
 
-/** What the players read instead of a number. */
-export type Word = 'hurt' | 'dying' | 'down';
+/** What the players read instead of a number: from half of the hit points, from a quarter, and for a player at zero. */
+export type Word = 'hurt' | 'weak' | 'dying';
 
 type Cast = readonly Creature[];
 
@@ -324,6 +324,40 @@ export function walk<S extends Played>(state: S, creatures: Cast, pawnId: string
   return step ? changeFight(moved, { moved: state.fight.moved + step.cost }) : moved;
 }
 
+/** What getting up asks of the active pawn. */
+export interface Rise {
+  /** Half of its cells, rounded down; null when nobody knows how far it goes. */
+  readonly cost: number | null;
+  readonly isPossible: boolean;
+}
+
+/** Tells whether a state is lying on the ground. */
+const isLying = ({ name }: Condition): boolean => conditionOf(name) === 'prone';
+
+/** Says what getting up costs the active pawn; null when it is not on the ground, held there, or at zero. */
+export function riseOf(state: Played, creatures: Cast): Rise | null {
+  const pawn = pawnOf(state, state.fight?.active);
+  if (!pawn?.states.some(isLying) || isHeld(pawn) || isOut(pawn)) return null;
+  if (state.heroes?.[pawn.creatureId]?.hp === 0) return null;
+  const all = allowance(state, creatures);
+  if (all === null) return { cost: null, isPossible: true };
+  // Cells given for running do not make getting up dearer: the rules count half of the usual speed.
+  const usual = speedOf(creatureOf(creatures, pawn.creatureId)?.sheet.speed ?? '') ?? all;
+  const cost = Math.floor(Math.min(all, usual) / 2);
+  return { cost, isPossible: all > 0 && cellsLeft(state, creatures)! >= cost };
+}
+
+/** Gets the active pawn up, in exchange for half of its cells. */
+export function rise<S extends Played>(state: S, creatures: Cast): S {
+  const pawn = pawnOf(state, state.fight?.active);
+  const asked = riseOf(state, creatures);
+  if (!pawn || !state.fight || !asked?.isPossible) return state;
+  const states = pawn.states.filter((one) => !isLying(one));
+  return changeFight(changePawn(state, pawn.id, { states }), {
+    moved: state.fight.moved + (asked.cost ?? 0),
+  });
+}
+
 // Hit points and states
 
 /** Tells how a pawn is doing. */
@@ -338,9 +372,9 @@ export function healthOf(scene: Scene, creatures: Cast, pawn: Pawn): Health {
 export function wordOf(scene: Scene, creatures: Cast, pawn: Pawn): Word | null {
   const { hp, maxHp } = healthOf(scene, creatures, pawn);
   if (hp === null) return null;
-  if (hp === 0) return scene.heroes[pawn.creatureId] ? 'down' : null;
+  if (hp === 0) return scene.heroes[pawn.creatureId] ? 'dying' : null;
   if (!maxHp || hp * 2 > maxHp) return null;
-  return hp * 4 > maxHp ? 'hurt' : 'dying';
+  return hp * 4 > maxHp ? 'hurt' : 'weak';
 }
 
 /** Takes hit points from a pawn, the temporary ones first. Without hit points on its sheet, nothing changes. */

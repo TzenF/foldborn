@@ -19,6 +19,8 @@ import {
   owedRolls,
   pawnOf,
   removeState,
+  rise,
+  riseOf,
   rollForSpell,
   rollInitiative,
   sceneOf,
@@ -220,6 +222,48 @@ describe('moving', () => {
   });
 });
 
+describe('getting up', () => {
+  /** Lets Brann play, on the ground. */
+  const fallen = (name = 'Prone') => addState(until(started(), 'b'), 'b', { name, rounds: 2 });
+
+  it('takes the state and half of the cells away, whatever the language', () => {
+    for (const name of ['Prone', 'À terre', 'au sol']) {
+      const scene = addState(fallen(name), 'b', { name: 'Poisoned', rounds: null });
+      expect(riseOf(scene, CAST)).toEqual({ cost: 3, isPossible: true });
+      const up = rise(scene, CAST);
+      expect(pawnOf(up, 'b')!.states.map((state) => state.name)).toEqual(['Poisoned']);
+      expect(up.fight!.moved).toBe(3);
+      expect(isMapState(up)).toBe(true);
+      expect(riseOf(up, CAST)).toBeNull();
+    }
+  });
+
+  it('is refused when too few cells are left', () => {
+    const tired = { ...fallen(), fight: { ...fallen().fight!, moved: 4 } };
+    expect(riseOf(tired, CAST)).toEqual({ cost: 3, isPossible: false });
+    expect(rise(tired, CAST)).toBe(tired);
+    expect(riseOf(setCells(fallen(), 'b', 0), CAST)).toMatchObject({ isPossible: false });
+  });
+
+  it('counts half of the usual speed, rounded down, even for someone who runs', () => {
+    expect(riseOf(setCells(fallen(), 'b', 12), CAST)!.cost).toBe(3);
+    expect(riseOf(setCells(fallen(), 'b', 5), CAST)!.cost).toBe(2);
+  });
+
+  it('costs nothing known when nobody knows the speed', () => {
+    const mute = CAST.map((one) => ({ ...one, sheet: { ...one.sheet, speed: '' } }));
+    expect(riseOf(fallen(), mute)).toEqual({ cost: null, isPossible: true });
+    expect(rise(fallen(), mute).fight!.moved).toBe(0);
+  });
+
+  it('is not offered to who stands, is held or is at zero', () => {
+    expect(riseOf(until(started(), 'b'), CAST)).toBeNull();
+    expect(riseOf(addState(fallen(), 'b', { name: 'Grappled', rounds: null }), CAST)).toBeNull();
+    expect(riseOf(hurt(fallen(), CAST, 'b', 99), CAST)).toBeNull();
+    expect(riseOf(nextTurn(fallen()).state, CAST)).toBeNull();
+  });
+});
+
 describe('hit points', () => {
   it('go from the temporary ones first, and those of a player are on the sheet alone', () => {
     const scene = hurt(started(), CAST, 'b', 9);
@@ -227,12 +271,12 @@ describe('hit points', () => {
     expect(pawnOf(scene, 'b')!.hp).toBeNull();
   });
 
-  it('turn into words: hurt at half, dying at a quarter, then defeated', () => {
+  it('turn into words: hurt at half, weak at a quarter, then defeated', () => {
     const words = [0, 33, 34, 50, 51].map((points) => {
       const scene = hurt(started(), CAST, 'g', points);
       return wordOf(scene, CAST, pawnOf(scene, 'g')!);
     });
-    expect(words).toEqual([null, null, 'hurt', 'hurt', 'dying']);
+    expect(words).toEqual([null, null, 'hurt', 'hurt', 'weak']);
     const dead = hurt(started(), CAST, 'g', 68);
     expect(pawnOf(dead, 'g')!.hp).toBe(0);
     expect(wordOf(dead, CAST, pawnOf(dead, 'g')!)).toBeNull();
@@ -241,7 +285,7 @@ describe('hit points', () => {
   it('put a player down at zero with new death saves, and healing gets them up', () => {
     const marked = { ...started() };
     const scene = hurt(marked, CAST, 'o', 50);
-    expect(wordOf(scene, CAST, pawnOf(scene, 'o')!)).toBe('down');
+    expect(wordOf(scene, CAST, pawnOf(scene, 'o')!)).toBe('dying');
     const failing = {
       ...scene,
       heroes: { ...scene.heroes, oda: { ...scene.heroes['oda']!, deathFailures: 2 } },

@@ -2,9 +2,9 @@
 @if (!view().fight) {
   <h1 class="waiting" data-testid="waiting">{{ t().fight.waiting }}</h1>
 } @else if (active(); as pawn) {
-  <h1 data-testid="playing">{{ pawn.name }}</h1>
+  <h1 data-testid="playing" [class.long]="hasLongWord()">{{ pawn.name }}</h1>
   <p class="whose">
-    {{ hero && isDown() ? t().fight.isOnGround : t().fight.theirTurn }}
+    {{ hero && isDown() ? t().fight.isDying : t().fight.theirTurn }}
   </p>
 }
 @if (hero) {

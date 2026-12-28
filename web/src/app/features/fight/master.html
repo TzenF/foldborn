@@ -117,8 +117,8 @@
         </a>
       </div>
       <p class="soft" data-testid="left">
-        @if (who.side === 'hero' && health()?.hp === 0) {
-          {{ t().fight.isDown(who.name, who.player) }}
+        @if (isDying()) {
+          {{ fate() }}
         } @else {
           {{
             left() === null
@@ -127,21 +127,61 @@
           }}
         }
       </p>
+      @if (isDying()) {
+        <app-death-saves class="death" [pawn]="pawn" [withRules]="true" />
+      }
+      @if (pawn.states.length) {
+        <section class="states" data-testid="states" [attr.aria-label]="t().fight.states">
+          @for (state of pawn.states; track state.name) {
+            <div>
+              <button
+                type="button"
+                class="link name"
+                data-testid="explain-state"
+                [attr.aria-expanded]="explained() === state.name"
+                (click)="explained.set(explained() === state.name ? null : state.name)"
+              >
+                {{ state.name }}
+                <svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1l6 6 6-6" /></svg>
+              </button>
+              @if (state.rounds !== null) {
+                <span class="soft">{{ t().fight.stillFor(state.rounds) }}</span>
+              }
+              @if (isProne(state.name) && rise(); as rise) {
+                @if (rise.isPossible) {
+                  <button type="button" class="button" data-testid="rise" (click)="getUp()">
+                    {{ t().fight.rise(rise.cost) }}
+                  </button>
+                } @else {
+                  <span class="soft" data-testid="too-far">{{
+                    t().fight.tooFar(rise.cost ?? 0)
+                  }}</span>
+                }
+              }
+            </div>
+            @if (explained() === state.name) {
+              <app-state-effect [state]="state.name" [who]="store.nameOf(pawn)" />
+            }
+          }
+        </section>
+      }
       @if (holding(); as state) {
         <p data-testid="held">{{ t().states.held(state) }}</p>
       }
       <dl>
-        <div class="cells">
-          <dt>{{ t().fight.cells }}</dt>
-          <dd>
-            <app-stepper
-              [attr.aria-label]="t().fight.cells"
-              [value]="all() ?? 0"
-              [max]="maxCells"
-              (changed)="setCells($event)"
-            />
-          </dd>
-        </div>
+        @if (!isDying()) {
+          <div class="cells">
+            <dt>{{ t().fight.cells }}</dt>
+            <dd>
+              <app-stepper
+                [attr.aria-label]="t().fight.cells"
+                [value]="all() ?? 0"
+                [max]="maxCells"
+                (changed)="setCells($event)"
+              />
+            </dd>
+          </div>
+        }
         @if (health(); as health) {
           @if (health.hp !== null) {
             <div>
@@ -158,15 +198,27 @@
             <dd>{{ who.sheet.armor }}</dd>
           </div>
         }
-        @for (attack of who.sheet.attacks; track $index) {
-          <div>
-            <dt>{{ attack.name }}</dt>
-            <dd>
-              {{ attack.bonus }}{{ attack.bonus && attack.damage ? ', ' : '' }}{{ attack.damage }}
-            </dd>
-          </div>
-        }
       </dl>
+      @if (attacks().length && !isDying()) {
+        <ul class="attacks" data-testid="attacks" [attr.aria-label]="t().fight.attacks">
+          @for (attack of attacks(); track $index) {
+            <li>
+              <div>
+                <strong>{{ attack.name }}</strong>
+                <strong>{{ attack.dice }}</strong>
+              </div>
+              @if (attack.about) {
+                <p class="soft">{{ attack.about }}</p>
+              }
+              @if (attack.recharge; as from) {
+                <p data-testid="recharge">
+                  <strong>{{ t().fight.recharge(from) }}</strong> {{ t().fight.rechargeHelp(from) }}
+                </p>
+              }
+            </li>
+          }
+        </ul>
+      }
       @if (demo?.tips(store.mapId()); as tips) {
         <ng-container [ngComponentOutlet]="tips" />
       } @else {
@@ -176,7 +228,7 @@
           }}</span>
         </p>
       }
-      <ul>
+      <ul class="doings">
         <li>
           <button type="button" class="link" data-testid="who-is" (click)="open('who')">
             {{ t().cast.whoIs }}

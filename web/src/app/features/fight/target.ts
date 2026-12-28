@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { MAX_NAME, MAX_WORDS } from '@rules/campaign';
 import {
   addState,
-  changeHero,
   heal,
   healthOf,
   hurt,
@@ -14,11 +13,11 @@ import {
   wordOf,
 } from '@rules/fight';
 import { MAX_ROUNDS, MAX_STATES, type Pawn, changePawn, isOut } from '@rules/map-state';
-import { DEATH_SAVES, NUMBERS } from '@rules/sheet';
+import { NUMBERS } from '@rules/sheet';
 import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
 import { NumberField, TextField } from '../../shared/fields';
-import { Pips } from '../../shared/pips';
+import { DeathSaves } from './death-saves';
 import { FightStore } from './fight-store';
 import { SpellKept } from './spell-kept';
 import { StateEffect } from './state-effect';
@@ -26,7 +25,7 @@ import { StateEffect } from './state-effect';
 /** What the game master can do to one pawn: hurt it, heal it, give it a state, hide it. */
 @Component({
   selector: 'app-fight-target',
-  imports: [RouterLink, CreatureToken, NumberField, Pips, SpellKept, StateEffect, TextField],
+  imports: [RouterLink, CreatureToken, DeathSaves, NumberField, SpellKept, StateEffect, TextField],
   templateUrl: './target.html',
   styleUrl: './target.scss',
 })
@@ -34,7 +33,6 @@ export class Target {
   readonly pawn = input.required<Pawn>();
   protected readonly t = inject(Language).texts;
   protected readonly store = inject(FightStore);
-  protected readonly saves = DEATH_SAVES;
   protected readonly limits = {
     points: NUMBERS.hp,
     rounds: [1, MAX_ROUNDS] as const,
@@ -88,13 +86,6 @@ export class Target {
   /** Declares the pawn defeated, or puts it back on its feet. */
   protected setOut(out: boolean): void {
     this.store.act((scene) => setOut(scene, this.pawnId(), out));
-  }
-
-  /** Ticks a roll against death, or unticks it. */
-  protected tick(kind: 'deathSuccesses' | 'deathFailures', by: number): void {
-    const { creatureId } = this.pawn();
-    const count = Math.min(Math.max(this.hero()![kind] + by, 0), DEATH_SAVES);
-    this.store.act((scene) => changeHero(scene, creatureId, { [kind]: count }));
   }
 
   /** Gives the state that was just written. */

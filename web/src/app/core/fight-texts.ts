@@ -59,13 +59,13 @@ export const FIGHT_EN = {
   next: 'Next turn',
   length: (cells: number) => `${cells * 5} ft`,
   hp: (hp: number) => `${hp} HP`,
-  words: { hurt: 'hurt', dying: 'dying', down: 'down' } satisfies Record<Word, string>,
+  words: { hurt: 'hurt', weak: 'badly hurt', dying: 'dying' } satisfies Record<Word, string>,
   boardHelp:
     'Arrow keys to aim at a cell, Enter to choose what is there, Shift and Enter to move the chosen pawn, or the one whose turn it is.',
 
   // The players' view
   theirTurn: 'It is their turn',
-  isOnGround: 'Down on the ground',
+  isDying: 'Dying',
   points: 'hit points',
   outOf: (max: number) => `of ${max}`,
   toMove: 'to move,',
@@ -112,8 +112,21 @@ export const FIGHT_EN = {
   stand: 'Back on its feet',
   defeated: 'Defeated',
   isDown: (name: string, player: string) =>
-    `${name} is down. On their turn, ${player || 'the player'} rolls against death, and you tick the result.`,
+    `${name} is at zero. On their turn, ${player || 'the player'} rolls a twenty-sided die against death, and you tick the result.`,
+  rollsNow: (player: string) =>
+    `${player || 'The player'} rolls a twenty-sided die, and you tick the result.`,
+  isSafe: (name: string) => `${name} is out of danger, still unconscious: no more dice to roll.`,
+  isDead: (name: string) => `${name} has missed three rolls and dies.`,
   againstDeath: 'Against death',
+  deathRules: (name: string) => [
+    ['10 or more', 'one success'],
+    ['Less than 10', 'one failure'],
+    ['A 1', 'two failures'],
+    ['A 20', `1 hit point, ${name} wakes up`],
+    ['A hit received', 'one failure, two if it is critical'],
+  ],
+  deathEnd: (name: string) =>
+    `Three successes: ${name} is out of danger, without waking up. Three failures: ${name} dies.`,
   successes: 'Successes',
   failures: 'Failures',
   heals: 'Is someone healing them?',
@@ -123,6 +136,16 @@ export const FIGHT_EN = {
   rounds: 'Rounds',
   roundsHelp: 'Empty: until you remove it',
   roundsLeft: (rounds: number) => (rounds === 1 ? '1 round' : `${rounds} rounds`),
+  stillFor: (rounds: number) => (rounds === 1 ? '1 more round' : `${rounds} more rounds`),
+  rise: (cost: number | null) =>
+    cost === null ? 'Stand up' : `Stand up, ${cost} ${cost === 1 ? 'cell' : 'cells'}`,
+  tooFar: (cost: number) => `Standing up takes ${cost} ${cost === 1 ? 'cell' : 'cells'}`,
+  attacks: 'Their attacks',
+  /** Writes how far an attack reaches, as it is said in the language. */
+  within: (range: string) => range.trim(),
+  recharge: (from: number) => `Recharge ${from === 6 ? 6 : `${from}-6`}:`,
+  rechargeHelp: (from: number) =>
+    `once used, roll a six-sided die at the start of its turn. It is ready again on ${from === 6 ? 'a 6' : from === 5 ? 'a 5 or a 6' : `${from} or more`}.`,
   removeState: 'Remove',
   usualStates: [
     'Blinded',
@@ -257,12 +280,12 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   next: 'Tour suivant',
   length: (cells) => `${(cells * 1.5).toLocaleString('fr')} m`,
   hp: (hp) => `${hp} PV`,
-  words: { hurt: 'blessé', dying: 'mourant', down: 'à terre' },
+  words: { hurt: 'blessé', weak: 'mal en point', dying: 'mourant' },
   boardHelp:
     'Flèches pour viser une case, Entrée pour choisir ce qui s’y trouve, Majuscule et Entrée pour déplacer le pion choisi, ou celui dont c’est le tour.',
 
   theirTurn: 'C’est son tour',
-  isOnGround: 'À terre',
+  isDying: 'Mourant',
   points: 'points de vie',
   outOf: (max) => `sur ${max}`,
   toMove: 'pour bouger,',
@@ -305,8 +328,21 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   stand: 'Le relever',
   defeated: 'Vaincu',
   isDown: (name, player) =>
-    `${name} est à terre. À son tour, ${player || 'le joueur'} lance un dé contre la mort, et tu coches le résultat.`,
+    `${name} est à zéro. À son tour, ${player || 'le joueur'} lance un dé à vingt faces contre la mort, et tu coches le résultat.`,
+  rollsNow: (player) =>
+    `${player || 'Le joueur'} lance un dé à vingt faces, et tu coches le résultat.`,
+  isSafe: (name) => `${name} est hors de danger, toujours sans connaissance : plus de dé à lancer.`,
+  isDead: (name) => `${name} a raté trois jets et meurt.`,
   againstDeath: 'Contre la mort',
+  deathRules: (name) => [
+    ['10 ou plus', 'une réussite'],
+    ['Moins de 10', 'un échec'],
+    ['Un 1', 'deux échecs'],
+    ['Un 20', `1 point de vie, ${name} se réveille`],
+    ['Un coup reçu', 'un échec, deux s’il est critique'],
+  ],
+  deathEnd: (name) =>
+    `Trois réussites : ${name} est hors de danger, sans se réveiller. Trois échecs : ${name} meurt.`,
   successes: 'Réussites',
   failures: 'Échecs',
   heals: 'Quelqu’un le soigne ?',
@@ -316,6 +352,14 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   rounds: 'Rounds',
   roundsHelp: 'Vide : jusqu’à ce que tu le retires',
   roundsLeft: (rounds) => (rounds === 1 ? '1 round' : `${rounds} rounds`),
+  stillFor: (rounds) => `encore ${rounds} round${rounds > 1 ? 's' : ''}`,
+  rise: (cost) => (cost === null ? 'Se relever' : `Se relever, ${cost} case${cost > 1 ? 's' : ''}`),
+  tooFar: (cost) => `Se relever demande ${cost} case${cost > 1 ? 's' : ''}`,
+  attacks: 'Ses attaques',
+  within: (range) => range.trim().replace(/^(?=\d)/u, 'À '),
+  recharge: (from) => `Recharge ${from === 6 ? 6 : `${from}-6`} :`,
+  rechargeHelp: (from) =>
+    `après usage, lance un dé à six faces au début de son tour. C’est de nouveau prêt sur ${from === 6 ? 'un 6' : from === 5 ? 'un 5 ou un 6' : `${from} ou plus`}.`,
   removeState: 'Retirer',
   usualStates: [
     'Agrippé',

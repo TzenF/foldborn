@@ -193,6 +193,20 @@ describe('FightPage', () => {
       expect(has('undo')).toBe(false);
     });
 
+    it('writes a long name smaller, so that no word is cut in two', async () => {
+      const { root } = await fight('players');
+      expect(byId(root, 'playing').classList.contains('long')).toBe(false);
+      TestBed.resetTestingModule();
+      const wrecker = { ...HERO, name: 'Shipwrecker' };
+      const page = await open({ ...HALL, creatures: [wrecker, FOE, GHOST, MIRA] });
+      page.root
+        .querySelectorAll<HTMLInputElement>('app-fight-setup input')
+        .forEach((field, at) => type(field, `${20 - at}`));
+      page.fixture.detectChanges();
+      page.click('begin');
+      expect(byId(page.root, 'playing').classList.contains('long')).toBe(true);
+    });
+
     it('opens nothing at a click, and only moves the active pawn to a cell in gold', async () => {
       const { pick, saved, has } = await fight('players');
       pick(3, 1);
@@ -288,7 +302,7 @@ describe('FightPage', () => {
         expect.objectContaining({ id: 'brann', version: 1, hp: 0 }),
       ]);
       press('Escape');
-      expect(read('left')).toContain('Brann is down. On their turn, Jo rolls against death');
+      expect(read('left')).toBe('Jo rolls a twenty-sided die, and you tick the result.');
       pick(1, 1);
       byId(document.body, 'failures').querySelector('button')!.click();
       expect((await saved()).heroes).toEqual([
@@ -348,6 +362,116 @@ describe('FightPage', () => {
       expect(page.has('own-effect')).toBe(false);
       page.click('explain-state');
       expect(page.has('effect')).toBe(false);
+    });
+
+    it('gets a pawn up from the panel of the turn, and one undo puts it back on the ground', async () => {
+      const page = await fight();
+      page.pick(1, 1);
+      give(page, 'Prone');
+      page.click('close');
+      expect(page.read('rise')).toBe('Stand up, 3 cells');
+      page.click('explain-state');
+      expect(page.read('effect')).toContain('Standing up costs half their movement');
+      page.click('rise');
+      expect(page.has('states')).toBe(false);
+      expect(page.read('left')).toBe('15 ft left to move, or 3 cells');
+      page.click('undo');
+      expect(page.read('rise')).toBe('Stand up, 3 cells');
+      expect(page.read('left')).toBe('30 ft left to move, or 6 cells');
+    });
+
+    it('says when too few cells are left to get up', async () => {
+      const page = await fight();
+      page.pick(1, 1);
+      give(page, 'Prone');
+      page.click('close');
+      // Four of its six cells, back and forth.
+      for (const [from, to] of [
+        [1, 2],
+        [2, 1],
+        [1, 2],
+        [2, 1],
+      ] as const)
+        page.drag([from, 1], [to, 1]);
+      expect(page.read('left')).toBe('10 ft left to move, or 2 cells');
+      expect(page.has('rise')).toBe(false);
+      expect(page.read('too-far')).toBe('Standing up takes 3 cells');
+    });
+
+    it('shows how long each state lasts, and closes what was read with the turn', async () => {
+      const page = await fight();
+      page.pick(1, 1);
+      page.click('add-state');
+      byId<HTMLInputElement>(page.root, 'state-name').value = 'Poisoned';
+      page.write('state-rounds', '2');
+      page.click('give-state');
+      give(page, 'Deafened');
+      page.click('close');
+      expect(page.read('states')).toContain('2 more rounds');
+      page.click('explain-state', 1);
+      expect(page.read('effect')).toContain('hearing');
+      page.click('next');
+      expect(page.has('states')).toBe(false);
+    });
+
+    it('reads all that an attack does, and nothing where the sheet says nothing', async () => {
+      const web = { ...LINE, name: 'Web', damage: 'Dexterity, DC 13', range: '60 ft.' };
+      const attacks = [
+        { ...LINE, name: 'Bite', bonus: '+5', damage: '1d8', range: '5 ft.', note: 'plus poison' },
+        { ...web, note: 'Restrained. Recharge 5-6' },
+        { ...LINE, name: 'Stare' },
+      ];
+      const hero = { ...HERO, sheet: { ...HERO.sheet, attacks } };
+      const page = await open({ ...HALL, creatures: [hero, FOE, GHOST, MIRA] });
+      page.root
+        .querySelectorAll<HTMLInputElement>('app-fight-setup input')
+        .forEach((field, at) => type(field, `${20 - at}`));
+      page.fixture.detectChanges();
+      page.click('begin');
+      expect(page.root.textContent).not.toMatch(/poison|Restrained|Recharge/);
+      page.press('v');
+      const lines = [...byId(page.root, 'attacks').children].map((line) =>
+        [...line.querySelectorAll('div > strong, p')]
+          .map((part) => part.textContent!.replace(/\s+/g, ' ').trim())
+          .filter(Boolean),
+      );
+      expect(lines).toEqual([
+        ['Bite', '+5, 1d8', '5 ft. Plus poison.'],
+        [
+          'Web',
+          'Dexterity, DC 13',
+          '60 ft. Restrained.',
+          'Recharge 5-6: once used, roll a six-sided die at the start of its turn. It is ready again on a 5 or a 6.',
+        ],
+        ['Stare'],
+      ]);
+    });
+
+    it('gives a player at zero their rolls against death, and nothing else to do', async () => {
+      const page = await fight();
+      page.pick(1, 1);
+      page.write('points', '41');
+      page.click('hurt');
+      page.press('Escape');
+      expect([page.has('attacks'), !!page.root.querySelector('app-stepper')]).toEqual([
+        false,
+        false,
+      ]);
+      expect(page.read('death-rules')).toContain('1 hit point, Brann wakes up');
+      const tick = (at: number) => {
+        byId(page.root, 'successes').querySelectorAll('button')[at]!.click();
+        page.fixture.detectChanges();
+      };
+      tick(0);
+      expect((await page.saved()).heroes).toMatchObject([{ id: 'brann', deathSuccesses: 1 }]);
+      tick(1);
+      tick(2);
+      expect(page.read('left')).toBe(
+        'Brann is out of danger, still unconscious: no more dice to roll.',
+      );
+      page.press('v');
+      expect(page.root.textContent).toContain('Dying');
+      expect(page.root.textContent).not.toContain('Successes');
     });
 
     it('remembers for the whole campaign what an invented state changes', async () => {

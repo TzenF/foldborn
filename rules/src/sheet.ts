@@ -381,6 +381,31 @@ export function totalWeight(sheet: Sheet): number {
   return Math.round(total * 100) / 100;
 }
 
+/** Finds in a note when a power comes back: “Recharge 5-6”, or “Recharge 6” alone, but not “Recharge 6 hours”. */
+const RECHARGE =
+  /[\s,;(]*\brecharge\s*:?\s*([2-6](?=\s*[-–à]\s*6(?!\d))|6(?=\s*(?:[.,;)]|$)))(?:\s*[-–à]\s*6)?\)?[\s.,;]*/iu;
+
+/** Takes out of a note when its power comes back: the least that a die of six must show; null when it never runs out. */
+export function readRecharge(note: string): {
+  readonly note: string;
+  readonly recharge: number | null;
+} {
+  const found = RECHARGE.exec(note);
+  return found
+    ? { note: note.replace(RECHARGE, '').trim(), recharge: Number(found[1]) }
+    : { note: note.trim(), recharge: null };
+}
+
+/** Joins a few words written by hand into sentences: a capital first, a full stop last, and nothing for an empty one. */
+export function sentences(...texts: readonly string[]): string {
+  return texts
+    .map((text) => text.trim())
+    .filter(Boolean)
+    .map((text) => text[0]!.toLocaleUpperCase() + text.slice(1))
+    .map((text) => (/[.!?…]$/u.test(text) ? text : `${text}.`))
+    .join(' ');
+}
+
 /** Writes a bonus with its sign, as on a sheet. */
 export function signed(value: number | null): string {
   if (value === null) return '';

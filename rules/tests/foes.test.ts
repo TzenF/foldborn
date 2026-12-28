@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FOE_KEYS, readyFoe } from '../src/foes.ts';
 import { MAX_NAME, MAX_WORDS } from '../src/limits.ts';
-import { valueOf } from '../src/sheet.ts';
+import { readRecharge, valueOf } from '../src/sheet.ts';
 
 describe('the ready-made enemies', () => {
   it.each(FOE_KEYS)('%s has everything a fight needs, in both languages', (key) => {
@@ -41,5 +41,20 @@ describe('the ready-made enemies', () => {
     const { sheet: dragon } = readyFoe('dragon', 'fr');
     expect(valueOf(dragon, 'mod.dex')).toBe(0);
     expect(valueOf(dragon, 'initiative')).toBe(2);
+  });
+
+  it('say when the web and the breath come back, and no other attack runs out', () => {
+    for (const language of ['en', 'fr'] as const) {
+      const limited = FOE_KEYS.flatMap((key) =>
+        readyFoe(key, language)
+          .sheet.attacks.map((attack) => ({ key, ...readRecharge(attack.note) }))
+          .filter(({ recharge }) => recharge !== null),
+      );
+      expect(limited.map(({ key, recharge }) => [key, recharge])).toEqual([
+        ['spider', 5],
+        ['dragon', 5],
+      ]);
+      for (const { note } of limited) expect(note).not.toMatch(/recharge/i);
+    }
   });
 });

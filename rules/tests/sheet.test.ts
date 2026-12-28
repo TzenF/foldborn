@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  readRecharge,
+  sentences,
   BONUSES,
   EMPTY_SHEET,
   type Sheet,
@@ -141,5 +143,27 @@ describe('what changes on a sheet', () => {
 
   it('completes a sheet saved before a part existed', () => {
     expect(completeSheet({ level: 3 })).toEqual({ ...EMPTY_SHEET, level: 3 });
+  });
+});
+
+describe('the note of an attack', () => {
+  it.each([
+    ['plus 2d6 de poison', 'plus 2d6 de poison', null],
+    ['Entravé (CA 10, 5 PV). Recharge 5-6', 'Entravé (CA 10, 5 PV).', 5],
+    ['Recharge 6', '', 6],
+    ['DC 13 (Recharge 4–6)', 'DC 13', 4],
+    ['recharge 5 à 6, cône', 'cône', 5],
+    ['Se recharge à la lumière', 'Se recharge à la lumière', null],
+    ['Recharge 1d6 par heure', 'Recharge 1d6 par heure', null],
+    ['Recharge 2 fois par jour', 'Recharge 2 fois par jour', null],
+    ['Recharge 6 heures', 'Recharge 6 heures', null],
+  ])('says when a power comes back: %s', (written, note, recharge) => {
+    expect(readRecharge(written)).toEqual({ note, recharge });
+  });
+
+  it('becomes sentences, and nothing when it is empty', () => {
+    expect(sentences('À 1,50 m', 'plus 2d6 de poison')).toBe('À 1,50 m. Plus 2d6 de poison.');
+    expect(sentences('5 ft.', '')).toBe('5 ft.');
+    expect(sentences('', ' ')).toBe('');
   });
 });

@@ -6,6 +6,8 @@ import { wordsOf } from './seen';
 
 /** Above this many things, they follow one another instead of having a line each. */
 const MANY = 8;
+/** Above this many letters, a word would be cut in two at the usual size. */
+const WIDE = 9;
 
 /** What the players read beside the map, from the other end of the table. It never says what they could do. */
 @Component({
@@ -21,8 +23,11 @@ export class PlayersPanel {
   protected readonly active = computed(() => this.pawn(this.view().fight?.active));
   protected readonly turn = computed(() => this.view().fight?.turn ?? null);
   protected readonly next = computed(() => this.pawn(this.view().fight?.next));
-  protected readonly isDown = computed(() => this.active()?.word === 'down');
+  protected readonly isDown = computed(() => this.active()?.word === 'dying');
   protected readonly isLong = computed(() => (this.turn()?.carries.length ?? 0) > MANY);
+  protected readonly hasLongWord = computed(() =>
+    (this.active()?.name ?? '').split(/\s+/u).some((word) => word.length > WIDE),
+  );
   protected readonly group = computed(() =>
     this.view().pawns.filter(({ side }) => side === 'hero'),
   );

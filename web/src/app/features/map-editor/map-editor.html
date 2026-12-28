@@ -3,61 +3,65 @@
 } @else if (map()) {
   <div class="top">
     <header>
-      @if (chapter()) {
-        <a
-          class="button"
-          [routerLink]="['/campaigns', id(), 'chapters', chapter()]"
-          data-testid="back"
-        >
-          {{ t().backToChapter }}
-        </a>
-      } @else {
-        <a class="button" [routerLink]="['/campaigns', id(), 'maps']" data-testid="back">{{
-          t().pages.maps
-        }}</a>
-      }
-      <h1>
-        <input
-          class="quiet"
-          data-testid="name"
-          [attr.aria-label]="t().mapName"
-          [value]="map()?.name"
-          [maxLength]="limits.name"
-          (change)="rename($event)"
-        />
-      </h1>
-      <app-save-status [saves]="[store.save]" (reload)="load()" />
-      <button type="button" class="button" data-testid="open-search" (click)="search()?.open()">
-        {{ t().search.open }}
-      </button>
-      @if (canShow() && !reading()) {
-        <button type="button" class="button" data-testid="to-show-open" (click)="prepareShow()">
-          {{ t().handouts.show }}
+      <div class="where">
+        @if (chapter()) {
+          <a
+            class="button"
+            [routerLink]="['/campaigns', id(), 'chapters', chapter()]"
+            data-testid="back"
+          >
+            {{ t().backToChapter }}
+          </a>
+        } @else {
+          <a class="button" [routerLink]="['/campaigns', id(), 'maps']" data-testid="back">{{
+            t().pages.maps
+          }}</a>
+        }
+        <h1>
+          <input
+            class="quiet"
+            data-testid="name"
+            [attr.aria-label]="t().mapName"
+            [value]="map()?.name"
+            [maxLength]="limits.name"
+            (change)="rename($event)"
+          />
+        </h1>
+        @if (shown().fight) {
+          <a class="button gold" routerLink="fight" data-testid="resume">{{ t().fight.resume }}</a>
+        }
+      </div>
+      <div class="does">
+        <button type="button" class="button" data-testid="open-search" (click)="search()?.open()">
+          {{ t().search.open }}
         </button>
-      }
-      @if (tales().length) {
+        @if (canShow() && !reading()) {
+          <button type="button" class="button" data-testid="to-show-open" (click)="prepareShow()">
+            {{ t().handouts.show }}
+          </button>
+        }
+        @if (tales().length) {
+          <button
+            type="button"
+            class="button"
+            data-testid="read"
+            [attr.aria-expanded]="reading()"
+            (click)="read(!reading())"
+          >
+            {{ reading() ? t().closeStory : t().readStory }}
+          </button>
+        }
         <button
           type="button"
           class="button"
-          data-testid="read"
-          [attr.aria-expanded]="reading()"
-          (click)="read(!reading())"
+          data-testid="undo"
+          [disabled]="!store.canUndo()"
+          (click)="store.undo()"
         >
-          {{ reading() ? t().closeStory : t().readStory }}
+          {{ t().undo }}
         </button>
-      }
-      <button
-        type="button"
-        class="button"
-        data-testid="undo"
-        [disabled]="!store.canUndo()"
-        (click)="store.undo()"
-      >
-        {{ t().undo }}
-      </button>
-      @if (shown().fight) {
-        <a class="button gold" routerLink="fight" data-testid="resume">{{ t().fight.resume }}</a>
-      }
+        <app-save-status [saves]="[store.save]" (reload)="load()" />
+      </div>
     </header>
     <app-on-table [mapId]="mapId()" />
   </div>

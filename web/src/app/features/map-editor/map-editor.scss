@@ -18,13 +18,34 @@
   grid-area: 1 / 1 / 2 / -2;
   min-width: 0;
 }
+// Two rows: where the reader is, then what they can do. The name keeps all the room of its row.
 header {
-  display: flex;
-  align-items: center;
-  gap: $space-6;
+  display: grid;
+  gap: $space-2;
   padding: $space-2 $space-4;
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-2;
+  }
+  .where {
+    flex-wrap: nowrap;
+    gap: $space-4;
+  }
+  .where .button {
+    flex: none;
+  }
+  .does .button {
+    padding: 0 $space-4;
+  }
+  app-save-status {
+    margin-left: auto;
+    color: $color-soft;
+  }
   h1 {
     flex: 1;
+    min-width: 0;
     font-size: $title-sm;
     line-height: 1.2;
   }
@@ -170,7 +191,7 @@ aside > .button-main {
 }
 .tokens {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: $space-1;
   button {
     padding: $space-1 0;
@@ -178,7 +199,7 @@ aside > .button-main {
     background: none;
     font-size: $text-sm;
     line-height: 1.1;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     cursor: pointer;
     &[aria-pressed='true'] {
       background: $color-hero;
@@ -226,8 +247,9 @@ aside > .button-main {
 // On a phone, the text takes the place of the tools until it is closed.
 @media (max-width: 40rem) {
   header {
-    flex-wrap: wrap;
-    gap: $space-2 $space-4;
+    .where {
+      flex-wrap: wrap;
+    }
     h1 {
       flex: 1 0 100%;
       order: 1;

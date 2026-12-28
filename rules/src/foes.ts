@@ -262,8 +262,8 @@ export const FOES = {
         damage: ['Dexterity save, DC 13', 'Dextérité, DD 13'],
         range: ['60 ft.', '18 m'],
         note: [
-          'Restrained until the web is destroyed (AC 10, 5 HP)',
-          'Entravé jusqu’à la destruction de la toile (CA 10, 5 PV)',
+          'Restrained until the web is destroyed (AC 10, 5 HP). Recharge 5-6',
+          'Entravé jusqu’à la destruction de la toile (CA 10, 5 PV). Recharge 5-6',
         ],
       },
     ],
@@ -342,7 +342,10 @@ export const FOES = {
         name: ['Fire breath', 'Souffle de feu'],
         damage: ['7d6 fire', '7d6 de feu'],
         range: ['15 ft. cone', 'Cône de 4,50 m'],
-        note: ['Dexterity save, DC 13, for half', 'Sauvegarde de Dextérité, DD 13, pour la moitié'],
+        note: [
+          'Dexterity save, DC 13, for half. Recharge 5-6',
+          'Sauvegarde de Dextérité, DD 13, pour la moitié. Recharge 5-6',
+        ],
       },
     ],
     corrected: { initiative: 2, 'save.dex': 2, 'save.wis': 2 },

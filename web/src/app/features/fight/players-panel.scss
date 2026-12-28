@@ -8,6 +8,9 @@
 h1 {
   font-size: $far-title;
   overflow-wrap: anywhere;
+  &.long {
+    font-size: calc(#{$far-title} * 0.8);
+  }
 }
 .waiting {
   font-size: $title-md;
