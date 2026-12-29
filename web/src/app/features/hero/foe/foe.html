@@ -84,6 +84,18 @@
             (appTextChange)="store.set({ size: $event })"
           />
         </div>
+        <label class="shown">
+          {{ t().sheet.words.shownName }}
+          <input
+            type="text"
+            class="quiet"
+            data-testid="shown-name"
+            [max]="maxName"
+            [placeholder]="t().foe.sameName"
+            [appText]="sheet.shownName"
+            (appTextChange)="store.set({ shownName: $event })"
+          />
+        </label>
         <p class="soft" data-testid="places">{{ places() }}</p>
       </div>
     </div>

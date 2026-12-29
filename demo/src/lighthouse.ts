@@ -1,6 +1,6 @@
 import type { Creature, NewCreature } from '../../rules/src/campaign.ts';
 import { addNote } from '../../rules/src/cast.ts';
-import { addSpell, fill, raise } from '../../rules/src/choices.ts';
+import { addSpell, fill, withLineage } from '../../rules/src/choices.ts';
 import { addState, castSpell, nextTurn, sceneOf, startFight } from '../../rules/src/fight.ts';
 import { type Both, readyFoe } from '../../rules/src/foes.ts';
 import { type MapState, NEW_PAWN, type Pawn } from '../../rules/src/map-state.ts';
@@ -99,17 +99,18 @@ export function lighthouse(language: Language): Data {
       hero.background,
     ].map((id) => choices.find((choice) => choice.id === id)!);
     const start: Sheet = { ...EMPTY_SHEET, level: 3, xp: 900 };
-    let sheet = fill(start, species!, choices);
+    const lineage = species!.lineages?.options.find(({ key }) => key === hero.lineage);
+    let sheet = fill(start, lineage ? withLineage(species!, lineage, 'int') : species!, choices);
     sheet = fill(sheet, role!, choices, {
       skills: hero.skills,
       scores: role!.scores,
       kit: true,
     });
-    sheet = fill(sheet, background!, choices, { skills: background!.skills, kit: true });
     const best = [...background!.abilities].sort(
       (a, b) => (sheet.abilities[b] ?? 0) - (sheet.abilities[a] ?? 0),
     );
-    sheet = raise(sheet, { [best[0]!]: 2, [best[1]!]: 1 }, choices);
+    const points = { [best[0]!]: 2, [best[1]!]: 1 };
+    sheet = fill(sheet, background!, choices, { skills: background!.skills, kit: true, points });
     sheet = fill(sheet, subclass!, choices);
     for (const name of hero.spells)
       sheet = addSpell(

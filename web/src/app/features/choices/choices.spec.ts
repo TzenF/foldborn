@@ -145,20 +145,160 @@ describe('ChoicesPage', () => {
     expect(texts('other-choice')).toHaveLength(11);
   });
 
-  it('shares the points of a background', async () => {
+  describe('the points of a background', () => {
     const abilities = { str: 15, dex: 13, con: 14, int: 8, wis: 10, cha: 12 };
-    const { click, choose, root, fixture, saved } = await open('background', { abilities });
-    choose('ready-choice', 'Soldier');
-    /** Adds a point to an ability. */
-    const more = (id: string) => {
-      byId(byId(root, id), 'more').click();
+
+    /** Opens the backgrounds on the soldier, with a way to add a point to an ability. */
+    async function soldier(sheet: Partial<Sheet> = { abilities }) {
+      const page = await open('background', sheet);
+      page.choose('ready-choice', 'Soldier');
+      return {
+        ...page,
+        more: (id: string) => {
+          byId(byId(page.root, id), 'more').click();
+          page.fixture.detectChanges();
+        },
+      };
+    }
+
+    it('go to the abilities when the sheet is filled', async () => {
+      const { click, more, saved, texts } = await soldier();
+      more('point-str');
+      more('point-str');
+      more('point-con');
+      click('fill');
+      expect((await saved()).sheet).toMatchObject({
+        background: 'Soldier',
+        abilities: { ...abilities, str: 17, con: 15 },
+        pointsLeft: 0,
+      });
+      expect(texts('points-left')).toEqual([]);
+      expect(texts('place')).toEqual([]);
+    });
+
+    it('are asked for until they are placed', async () => {
+      const { click, more, root, saved, texts } = await soldier();
+      click('fill');
+      expect((await saved()).sheet).toMatchObject({ abilities, pointsLeft: 3 });
+      expect(byId(root, 'points-left').textContent).toBe('3 points to place');
+      expect(byId(root, 'written').textContent).toContain('3 points are still to be placed');
+      expect(byId<HTMLButtonElement>(root, 'place').disabled).toBe(true);
+      more('point-str');
+      more('point-str');
+      click('place');
+      expect((await saved()).sheet).toMatchObject({ abilities: { str: 17 }, pointsLeft: 1 });
+      expect(byId(root, 'points-left').textContent).toBe('1 point to place');
+      more('point-con');
+      click('place');
+      expect((await saved()).sheet.abilities).toEqual({ ...abilities, str: 17, con: 15 });
+      expect(texts('points-left')).toEqual([]);
+      expect(root.querySelectorAll('.button-main')).toHaveLength(1);
+    });
+
+    it('are left alone when the abilities already have them', async () => {
+      const { click, root, saved, texts } = await soldier();
+      click('fill');
+      click('settle');
+      expect((await saved()).sheet).toMatchObject({ abilities, pointsLeft: 0 });
+      expect(texts('points-left')).toEqual([]);
+      click('fill');
+      expect((await saved()).sheet).toMatchObject({ abilities, pointsLeft: 0 });
+      click('points-again');
+      expect(byId(root, 'points-left').textContent).toBe('3 points to place');
+    });
+
+    it('wait for the abilities to be filled in', async () => {
+      const { click, root, saved, texts } = await soldier({});
+      expect(texts('points-empty')).toHaveLength(1);
+      click('fill');
+      expect((await saved()).sheet.pointsLeft).toBe(3);
+      expect(texts('points-empty')).toHaveLength(1);
+      expect(byId(root, 'points-left')).toBeTruthy();
+    });
+  });
+
+  describe('a skill given twice', () => {
+    const start = { skills: { athletics: 1 } } as const;
+
+    it('is said, and another one can be taken', async () => {
+      const { click, choose, fixture, root, saved } = await open('background', start);
+      choose('ready-choice', 'Soldier');
+      expect(byId(root, 'twice').textContent).toContain('Wren already has Athletics.');
+      const list = byId<HTMLSelectElement>(root, 'instead-athletics');
+      const offered = [...list.options].map(({ value }) => value);
+      expect(offered).toHaveLength(17); // the 18 skills but two, and the line that takes none
+      expect(offered).not.toContain('athletics');
+      expect(offered).not.toContain('intimidation');
+      list.value = 'arcana';
+      list.dispatchEvent(new Event('change'));
       fixture.detectChanges();
-    };
-    more('point-str');
-    more('point-str');
-    more('point-con');
-    click('raise');
-    expect((await saved()).sheet.abilities).toEqual({ ...abilities, str: 17, con: 15 });
+      click('fill');
+      expect((await saved()).sheet.skills).toEqual({ athletics: 1, intimidation: 1, arcana: 1 });
+    });
+
+    it('can be left as it is', async () => {
+      const { click, choose, saved, texts } = await open('background', start);
+      choose('ready-choice', 'Soldier');
+      click('fill');
+      expect((await saved()).sheet.skills).toEqual({ athletics: 1, intimidation: 1 });
+      expect(texts('twice')).toEqual([]);
+    });
+
+    it('is not mentioned when nothing is', async () => {
+      const { choose, texts } = await open('background', {});
+      choose('ready-choice', 'Soldier');
+      expect(texts('twice')).toEqual([]);
+    });
+  });
+
+  describe('the lineage of a species', () => {
+    it('changes the speed and the features, and only the one taken is written', async () => {
+      const { click, choose, root, saved, texts } = await open('species', {});
+      choose('ready-choice', 'Elf');
+      expect(byId(root, 'open-question').textContent).toContain('Still to choose');
+      click('lineage-wood');
+      expect(texts('open-question')).toEqual([]);
+      expect(texts('fact').join()).toContain('35 ft');
+      click('cast-wis');
+      click('fill');
+      const { sheet } = await saved();
+      expect(sheet.species).toBe('Wood elf');
+      expect(sheet.speed).toContain('35 ft');
+      expect(sheet.features).toContain('Wisdom');
+      expect(sheet.features).not.toMatch(/drow|high elf/i);
+    });
+
+    it('is asked again on the next visit, with the one already taken', async () => {
+      const { root } = await open('species', { species: 'Wood elf' });
+      expect(byId(root, 'shown').textContent).toBe('Elf');
+      expect(byId(root, 'lineage-wood').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('gives a dragon its resistance', async () => {
+      const { click, choose, saved, texts } = await open('species', {});
+      choose('ready-choice', 'Dragonborn');
+      click('lineage-red');
+      expect(texts('fact')).toContain('fire');
+      click('fill');
+      expect((await saved()).sheet).toMatchObject({
+        species: 'Red dragonborn',
+        resistances: 'fire',
+      });
+    });
+
+    it('can wait: the sheet is filled all the same', async () => {
+      const { click, choose, root, saved } = await open('species', {});
+      choose('ready-choice', 'Goliath');
+      click('fill');
+      expect((await saved()).sheet.species).toBe('Goliath');
+      expect(byId(root, 'open-question')).toBeTruthy();
+    });
+
+    it('is found by its own name', async () => {
+      const { texts, write } = await open('species', {});
+      await write('search-list', 'drow');
+      expect(texts('ready-choice')).toEqual(['Elf']);
+    });
   });
 
   it('offers what the reader invented, and hides what the campaign does not want', async () => {

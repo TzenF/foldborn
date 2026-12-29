@@ -50,6 +50,10 @@ passes the same tests as the server for the answers they share. [The online demo
   corrected by hand, and free fields hold whatever your universe counts;
 - species, classes, subclasses, backgrounds and 339 spells to choose from: each one says what it allows, fills in only
   what is empty on the sheet, and is undone in one click; a warning when the rules are left, never a wall;
+- nothing forgotten on a new sheet: the lineage of an elf or a dragonborn, the three points of a background, and another
+  skill when two choices give the same one;
+- a short or a long rest for the whole group: see what changes for each one, write it in one click, take it back in
+  another;
 - the next level explained before it is written: what it brings, the hit points, the spell slots;
 - your own species, classes and spells, offered in all your campaigns, each of which can turn off those of D&D;
 - the PDF a player sent, open beside the fields while you copy it;
@@ -61,7 +65,8 @@ passes the same tests as the server for the answers they share. [The online demo
 - a whole fight: groups of enemies placed in one click, some of them hidden, traps and notes, the order of the turns, how
   far each one can go, hit points, states that end by themselves, doors that open and walls that break, with an undo;
 - the fifteen conditions of the 2024 rules explained in a few lines, and the roll that keeps a spell never forgotten;
-- a view for the players, on the same screen or in a second window, that never receives a secret;
+- a view for the players, on the same screen or in a second window, that never receives a secret, not even the real name
+  of someone you call “the man in the coat”;
 - the same view on the players' own phones, tablets or computers: they scan a QR code on the same Wi-Fi and install
   nothing, and you choose which map they see;
 - a fight left in the middle and found again as it was, a copy of the database when it ends and once a day, and a way
@@ -98,7 +103,7 @@ to another computer, put a copy in its `backups/` folder and run `make restore` 
 Angular shows the maps, a small Fastify server saves them in PostgreSQL, and the rules of the board are plain
 TypeScript functions that both sides share. See [docs/architecture.md](docs/architecture.md).
 
-`make test` runs more than 900 tests, on the rules, the server with a real database, the demo and the pages. `make demo`
+`make test` runs more than 1,000 tests, on the rules, the server with a real database, the demo and the pages. `make demo`
 builds the online demo and shows it on this computer.
 
 ## How it was built

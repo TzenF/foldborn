@@ -77,6 +77,14 @@ window (`/table/:mapId`) reads. A new field is therefore secret until someone ad
 nothing in it: not the gold cells, not the frame, not the numbers of the others. When a pawn cannot stop because of one,
 or stops on a trap, the page keeps the message for the game master and only shows a dot on their button.
 
+The sheet of anyone can hold a **shown name** (`shownName`). `nameOf` gives the real name, for the game master's pages
+only; `seenNameOf` gives the shown one, and it is the only one `playersView` uses. The few letters under a pawn
+(`labelOf`) are the same on both maps, because one screen may show either: they follow the shown name. Tests check that
+the real name is in no answer sent to the players, turn after turn.
+
+What a character carries is sent in three lists (`weapons`, `spells`, `items`), each name once, without the secret
+lines: a spell written among the attacks stays with the spells.
+
 The second window asks what is new every 400 ms. It is simple, it recovers by itself when the computer sleeps, and it
 is enough for one table.
 
@@ -242,12 +250,29 @@ all of them. `campaigns.hidden` says what one campaign does not offer: a group (
 character, and a class that is in no list is as good as any other. `chosenOn` finds the choice again by its name, in
 either language.
 
+Five species ask for a **lineage** (`ready-lineages.ts`). `withLineage` makes one choice of the two, with the name, speed,
+resistance and features of the lineage, and the sheet only receives that: `chosenOn` then recognises “Wood elf” as an elf
+with its lineage. Taking another one removes what the app had written for the first, letter for letter, and nothing
+else.
+
+A background gives three points. `fill` places those the reader shared and counts the others in `pointsLeft`, which the
+page and the sheet ask for until it is 0. The count, not the abilities, remembers it: scores typed by hand may already
+hold the points, so “they are already there” only sets it to 0.
+
 Everything that writes goes through `rules/src/choices.ts`: `fill` only writes in what is empty, and adds the missing
 lines after the long texts; `levelUp` writes one level; the hints say what leaves the rules and never block. The page
 remembers the sheet as it was before the last click (`ChoiceStore`), which is how one button undoes it all.
 
 The French spells are short translations written for this project, not the official ones: the page says so, and keeps the
 full English text beside them.
+
+### A rest
+
+`restOf` (`rules/src/rest.ts`) works out what a short or a long rest changes for one character: hit points, hit dice,
+spell slots, death saves. `toReread` lists the features whose text mentions a rest, because the app does not count their
+uses. The page shows both before anything is written, then `PUT /api/campaigns/:id/rest` writes every sheet at once, or
+none if one of them changed in between. Going back is the same request with the former values, kept in memory
+(`features/rest/rest-store.ts`) until the page is reloaded.
 
 ## Files
 

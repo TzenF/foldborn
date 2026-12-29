@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -5,23 +6,37 @@ import {
   type Raise,
   fill,
   gainsAt,
+  givesSkills,
+  lineageAbility,
   magicAt,
-  raise,
+  placePoints,
+  pointsToPlace,
   skillHint,
   subclassHint,
+  withLineage,
   writeName,
 } from '@rules/choices';
-import { ABILITIES, NUMBERS, type Skill } from '@rules/sheet';
+import { ABILITIES, type Ability, NUMBERS, type Skill } from '@rules/sheet';
 import { Language } from '../../core/language';
 import { NumberField } from '../../shared/fields';
+import { BackgroundPoints } from './background-points';
 import { ChoiceStore } from './choice-store';
-import { Points } from './points';
+import { LineagePick } from './lineage-pick';
+import { type Instead, SkillsTwice } from './skills-twice';
 import { Written } from './written';
 
 /** Everything a choice brings, what is left to decide, and the button that writes it on the sheet. */
 @Component({
   selector: 'app-choice-detail',
-  imports: [NumberField, Points, RouterLink, Written],
+  imports: [
+    BackgroundPoints,
+    LineagePick,
+    NgTemplateOutlet,
+    NumberField,
+    RouterLink,
+    SkillsTwice,
+    Written,
+  ],
   templateUrl: './choice-detail.html',
   styleUrl: './choice-detail.scss',
 })
@@ -33,21 +48,50 @@ export class ChoiceDetail {
   protected readonly store = inject(ChoiceStore);
   protected readonly limits = [1, 30] as const;
   protected readonly maxLevel = NUMBERS.level[1];
-  /** How many points a background gives to the abilities. */
-  protected readonly given = 3;
   private readonly id = computed(() => this.choice().id);
   protected readonly level = computed(() => this.store.sheet().level ?? 1);
   /** The skills taken, that start again with each choice. A background gives all of its own. */
   protected readonly skills = linkedSignal<string, readonly Skill[]>({
     source: this.id,
     computation: () => {
-      const { skills, skillCount } = this.choice();
-      return skills.length === skillCount ? skills : [];
+      const choice = this.choice();
+      return givesSkills(choice) ? choice.skills : [];
     },
   });
-  protected readonly isGiven = computed(
-    () => this.choice().skills.length === this.choice().skillCount,
+  protected readonly isGiven = computed(() => givesSkills(this.choice()));
+  /** The skills taken in place of those the character already had. */
+  protected readonly instead = linkedSignal<string, Instead>({
+    source: this.id,
+    computation: () => ({}),
+  });
+  /** The lineage of the species, first the one of the sheet; empty while the question waits. */
+  protected readonly lineage = linkedSignal<string, string>({
+    source: this.id,
+    computation: () => {
+      const { species } = this.store.chosen();
+      return species?.id === this.id() ? (species.lineage?.key ?? '') : '';
+    },
+  });
+  /** The ability of the spells of the lineage: the one of the sheet, else the one of the class. */
+  protected readonly ability = linkedSignal<string, Ability | null>({
+    source: this.id,
+    computation: () => {
+      const usual = this.store.magic()?.ability;
+      return (
+        lineageAbility(this.store.sheet(), this.choice()) ??
+        (usual && this.choice().lineages?.castWith[usual] ? usual : null)
+      );
+    },
+  });
+  protected readonly castAbilities = computed(() =>
+    this.lineage() ? ABILITIES.filter((ability) => this.choice().lineages?.castWith[ability]) : [],
   );
+  /** The choice with its lineage: this is what the page tells, and what the sheet receives. */
+  protected readonly whole = computed(() => {
+    const choice = this.choice();
+    const lineage = choice.lineages?.options.find(({ key }) => key === this.lineage());
+    return lineage ? withLineage(choice, lineage, this.ability()) : choice;
+  });
   /** The abilities still empty, with the score proposed for each. */
   protected readonly scores = linkedSignal<string, readonly (number | null)[]>({
     source: this.id,
@@ -70,19 +114,21 @@ export class ChoiceDetail {
     computation: () => ({}),
   });
   protected readonly hasPoints = computed(() => Object.values(this.points()).some(Boolean));
-  protected readonly canRaise = computed(() =>
-    this.choice().abilities.every((ability) => this.store.sheet().abilities[ability] !== null),
+  /** How many points still wait once this background is on the sheet. */
+  protected readonly waiting = computed(() =>
+    this.store.chosen().background?.id === this.id()
+      ? pointsToPlace(this.store.sheet(), this.store.chosen())
+      : 0,
   );
   /** What the choice gives at the level of the character, and what comes later. */
-  protected readonly gains = computed(() => gainsAt(this.choice(), this.level()));
+  protected readonly gains = computed(() => gainsAt(this.whole(), this.level()));
   protected readonly later = computed(() =>
-    this.choice().gains.filter(({ level }) => level > this.level()),
+    this.whole().gains.filter(({ level }) => level > this.level()),
   );
   /** What can be read at a glance. */
   protected readonly facts = computed(() => {
     const { choices, sheet } = this.t();
-    const { size, speed, hitDie, saves, scores, casting, training, abilities, role } =
-      this.choice();
+    const { size, speed, hitDie, saves, scores, casting, training, role, lineage } = this.whole();
     const names = (list: readonly (typeof ABILITIES)[number][]) =>
       choices.and(list.map((ability) => sheet.abilities[ability]));
     const best = scores.length ? ABILITIES.filter((_, at) => (scores[at] ?? 0) >= FAVOURED) : [];
@@ -100,11 +146,11 @@ export class ChoiceDetail {
       { name: choices.facts.of, text: role },
       { name: choices.facts.size, text: size },
       { name: choices.facts.speed, text: speed },
+      { name: choices.facts.resistance, text: lineage?.resistance ?? '' },
       { name: choices.facts.hitDie, text: hitDie ? `d${hitDie}` : '' },
       { name: choices.facts.firstHp, text: hitDie ? choices.firstHpText(hitDie) : '' },
       { name: choices.facts.favour, text: names(best) },
       { name: choices.facts.saves, text: names(saves) },
-      { name: choices.facts.abilities, text: names(abilities) },
       {
         name: choices.facts.casts,
         text: magic ? choices.magic(magic.prepared, magic.cantrips) : '',
@@ -150,19 +196,31 @@ export class ChoiceDetail {
 
   /** Fills in the empty boxes of the sheet. */
   protected fill(): void {
-    const picks = { skills: this.skills(), scores: this.scores(), kit: this.kit() };
-    this.store.apply((sheet, choices) => fill(sheet, this.choice(), choices, picks));
+    const picks = {
+      skills: [...this.skills(), ...Object.values(this.instead())],
+      scores: this.scores(),
+      kit: this.kit(),
+      points: this.points(),
+    };
+    this.store.apply((sheet, choices) => fill(sheet, this.whole(), choices, picks));
     if (!this.isGiven()) this.skills.set([]);
+    this.points.set({});
   }
 
   /** Writes the name and nothing else. */
   protected write(): void {
-    this.store.apply((sheet) => writeName(sheet, this.choice()));
+    this.store.apply((sheet) => writeName(sheet, this.whole()));
   }
 
-  /** Adds the points of a background to the abilities. */
-  protected raise(): void {
-    this.store.apply((sheet, choices) => raise(sheet, this.points(), choices));
+  /** Adds the points that waited to the abilities. */
+  protected place(): void {
+    this.store.apply((sheet, choices) => placePoints(sheet, this.points(), choices));
+    this.points.set({});
+  }
+
+  /** Stops asking for the points: the abilities already have them. */
+  protected settle(): void {
+    this.store.apply((sheet) => ({ ...sheet, pointsLeft: 0 }));
     this.points.set({});
   }
 }

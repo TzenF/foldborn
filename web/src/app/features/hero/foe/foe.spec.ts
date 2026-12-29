@@ -30,6 +30,13 @@ describe('FoePage', () => {
     expect((await saved()).sheet).toMatchObject({ voice: 'Very low', hides: 'A key' });
   });
 
+  it('keeps the name the players see apart from the real one', async () => {
+    const { root, write, saved } = await open();
+    expect(byId<HTMLInputElement>(root, 'shown-name').placeholder).toBe('The real name, if empty');
+    await write('shown-name', 'A stranger');
+    expect(await saved()).toMatchObject({ name: 'Skeleton', sheet: { shownName: 'A stranger' } });
+  });
+
   it('works with a name only', async () => {
     const { read, write, saved } = await open({}, SKELETON);
     expect(read('hp')).toBe('');

@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MAX_NAME } from '@rules/campaign';
+import { pointsToPlace } from '@rules/choices';
 import { MAX_LEVEL, NUMBERS } from '@rules/sheet';
 import { Api } from '../../../core/api';
 import { CreatureToken } from '../../../shared/creature-token';
@@ -11,6 +12,7 @@ import { Problem } from '../../../shared/problem';
 import { SaveStatusLine } from '../../../shared/save-status';
 import { pictureOf } from '../../../shared/worlds';
 import { CampaignBar } from '../../campaign/campaign-bar';
+import { ChoiceStore } from '../../choices/choice-store';
 import { HeroPage } from '../hero-page';
 import { HeroStore } from '../hero-store';
 import { Abilities } from './abilities';
@@ -40,7 +42,7 @@ import { Skills } from './skills';
     Skills,
     TextField,
   ],
-  providers: [HeroStore],
+  providers: [HeroStore, ChoiceStore],
   templateUrl: './sheet.html',
   styleUrl: './sheet.scss',
 })
@@ -99,6 +101,11 @@ export class SheetPage extends HeroPage {
       .filter(Boolean)
       .join(', ');
   });
+  private readonly choices = inject(ChoiceStore);
+  /** The points of the background that no ability has received yet: they are easy to forget. */
+  protected readonly points = computed(() =>
+    pointsToPlace(this.store.sheet(), this.choices.chosen()),
+  );
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 

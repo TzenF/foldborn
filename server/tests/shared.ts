@@ -7,6 +7,7 @@ import { hurt, sceneOf, startFight, vitalsOf } from '../../rules/src/fight.ts';
 import { MAX_TEXT } from '../../rules/src/limits.ts';
 import type { Loot } from '../../rules/src/loot.ts';
 import { type MapState, NEW_PAWN, changePawn } from '../../rules/src/map-state.ts';
+import { beforeRest, restOf } from '../../rules/src/rest.ts';
 import { EMPTY_SHEET, type Sheet, trainSkill } from '../../rules/src/sheet.ts';
 import { type Chapter, EMPTY_CHAPTER, type NewChapter, justAdded } from '../../rules/src/story.ts';
 
@@ -490,6 +491,19 @@ export function testApi(api: TestedApi): void {
       expect(json.creatures.at(-1)).toMatchObject({ name: 'Oda', sheet: EMPTY_SHEET, version: 1 });
     });
 
+    it('can be added and saved by a page opened before the last update', async () => {
+      const { id } = await campaign();
+      const { shownName: _, pointsLeft: __, ...old } = EMPTY_SHEET;
+      const creature = { side: 'hero', name: 'Wren', figure: 'scav', imageId: null, sheet: old };
+      const added = await call('POST', `/campaigns/${id}/creatures`, creature);
+      expect(added.status).toBe(201);
+      expect(added.json.sheet).toEqual(EMPTY_SHEET);
+      const body = { ...changed(added.json, {}), sheet: { ...old, hp: 4 } };
+      expect((await call('PUT', `/creatures/${added.json.id}`, body)).status).toBe(200);
+      const { json } = await call('GET', `/campaigns/${id}`);
+      expect(json.creatures.at(-1).sheet).toEqual({ ...EMPTY_SHEET, hp: 4 });
+    });
+
     it('is found again with the whole sheet', async () => {
       const { id } = await campaign();
       const wren = await hero(id);
@@ -911,6 +925,88 @@ export function testApi(api: TestedApi): void {
         fight: { round: 1, active: PAWN, order: [PAWN], turn: { hp: 24, cells: 6 } },
       });
       expect((await call('GET', `/maps/${NOBODY}/players`)).status).toBe(404);
+    });
+
+    it('never sends the players a name the game master hides, on any turn', async () => {
+      const { map, scene, ready, creatures } = await fight();
+      const odon = creatures.find(({ side }) => side === 'foe')!;
+      const sheet = { ...odon.sheet, shownName: 'The man in the blue coat' };
+      await call('PUT', `/creatures/${odon.id}`, changed(odon, { name: 'Odon', sheet }));
+      const pawns = scene.pawns.map((pawn) => ({ ...pawn, hidden: false }));
+      for (const [at, active] of [PAWN, OTHER].entries()) {
+        const state = { ...ready, pawns, fight: { ...ready.fight!, active } };
+        const body = { ...state, version: 2 + at, heroes: [] };
+        expect((await call('PUT', `/maps/${map.id}/state`, body)).status).toBe(200);
+        for (const path of ['players', 'window']) {
+          const text = JSON.stringify((await call('GET', `/maps/${map.id}/${path}`)).json);
+          expect(text).toContain('The man in the blue coat');
+          expect(text).not.toMatch(/Odon|"O1"/);
+        }
+      }
+    });
+  });
+
+  describe('a rest', () => {
+    /** Adds two players who are hurt, one of them with a note only the game master reads. */
+    async function group() {
+      const { id } = await campaign();
+      const heroes: Creature[] = [];
+      for (const name of ['Wren', 'Brann']) {
+        const one = await hero(id, name);
+        const sheet = { ...EMPTY_SHEET, level: 3, maxHp: 25, hp: 9, hitDiceLeft: 1, notes: name };
+        await call('PUT', `/creatures/${one.id}`, changed(one, { sheet }));
+        heroes.push({ ...one, version: 2, sheet });
+      }
+      return { id, heroes };
+    }
+    /** Reads the players of a campaign. */
+    const read = async (id: string): Promise<Creature[]> =>
+      (await call('GET', `/campaigns/${id}`)).json.creatures.filter(
+        ({ side }: Creature) => side === 'hero',
+      );
+
+    it('changes every sheet at once, and is undone the same way', async () => {
+      const { id, heroes } = await group();
+      const rested = heroes.map(({ id: one, version, sheet }) => ({
+        ...{ id: one, version },
+        ...restOf(sheet, 'long', []),
+      }));
+      const done = await call('PUT', `/campaigns/${id}/rest`, { heroes: rested });
+      const versions = heroes.map(({ id: one }) => ({ id: one, version: 3 }));
+      expect(done).toEqual({ status: 200, json: { heroes: versions } });
+      for (const { sheet } of await read(id))
+        expect(sheet).toMatchObject({ hp: 25, hitDiceLeft: 3 });
+
+      const back = heroes.map(({ id: one, sheet }) => ({
+        ...{ id: one, version: 3 },
+        ...beforeRest(sheet),
+      }));
+      expect((await call('PUT', `/campaigns/${id}/rest`, { heroes: back })).status).toBe(200);
+      expect((await read(id)).map(({ sheet }) => sheet)).toEqual(heroes.map(({ sheet }) => sheet));
+    });
+
+    it('changes nobody when one of the sheets was changed in another window', async () => {
+      const { id, heroes } = await group();
+      const rested = heroes.map(({ id: one, version, sheet }, at) => ({
+        ...{ id: one, version: version - at },
+        ...restOf(sheet, 'long', []),
+      }));
+      expect((await call('PUT', `/campaigns/${id}/rest`, { heroes: rested })).status).toBe(409);
+      expect((await read(id)).map(({ sheet }) => sheet.hp)).toEqual([9, 9]);
+    });
+
+    it('only rests the players of this campaign, and writes nothing else on their sheets', async () => {
+      const { id, heroes } = await group();
+      const other = await campaign('Kepler Station');
+      const [first] = heroes;
+      const line = { id: first!.id, version: 2, ...restOf(first!.sheet, 'long', []) };
+      expect((await call('PUT', `/campaigns/${other.id}/rest`, { heroes: [line] })).status).toBe(
+        409,
+      );
+      expect((await call('PUT', `/campaigns/${NOBODY}/rest`, { heroes: [line] })).status).toBe(404);
+      const more = { ...line, notes: 'erased' };
+      expect((await call('PUT', `/campaigns/${id}/rest`, { heroes: [more] })).status).toBe(400);
+      expect((await read(id))[0]!.sheet).toEqual(first!.sheet);
     });
   });
 

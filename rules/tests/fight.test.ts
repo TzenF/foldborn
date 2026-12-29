@@ -40,7 +40,7 @@ import {
   removePawn,
 } from '../src/map-state.ts';
 import { playersView } from '../src/players-view.ts';
-import { EMPTY_SHEET, type Sheet } from '../src/sheet.ts';
+import { EMPTY_SHEET, NEW_LINES, type Sheet } from '../src/sheet.ts';
 
 /** Creates a creature with a part of its sheet. */
 function creature(id: string, side: Creature['side'], sheet: Partial<Sheet> = {}): Creature {
@@ -540,9 +540,56 @@ describe('what the players see', () => {
       hp: 41,
       maxHp: 44,
       cells: 4,
-      carries: ['War axe', 'Rope', 'Shield', 'Web'],
+      weapons: ['War axe'],
+      spells: ['Shield', 'Web'],
+      items: ['Rope'],
     });
     expect(view.traps).toEqual([{ x: 4, y: 7 }]);
+  });
+
+  it('puts each thing in one list only, and leaves out what is secret in any of them', () => {
+    const bag = CAST.map((one) =>
+      one.id !== 'brann'
+        ? one
+        : {
+            ...one,
+            sheet: {
+              ...one.sheet,
+              attacks: ['Staff', 'Fire Bolt', 'Cursed blade'].map((name) => ({
+                ...NEW_LINES.attacks,
+                name,
+              })),
+              spells: ['fire bolt', 'Light'].map((name) => ({ ...NEW_LINES.spells, name })),
+              items: ['staff', 'Lantern', 'Lantern', 'Cursed blade'].map((name) => ({
+                ...NEW_LINES.items,
+                name,
+                secret: name === 'Cursed blade',
+              })),
+            },
+          },
+    );
+    const { fight } = playersView(until(started(), 'b'), bag, 'medieval');
+    expect(fight!.turn).toMatchObject({
+      weapons: ['Staff'],
+      spells: ['fire bolt', 'Light'],
+      items: ['Lantern'],
+    });
+  });
+
+  it('never holds a name the game master hides', () => {
+    const odon = { ...CAST.find(({ side }) => side === 'foe')!, name: 'Odon' };
+    const masked = CAST.map((one) =>
+      one.id === odon.id
+        ? { ...odon, sheet: { ...odon.sheet, shownName: 'The man in the blue coat' } }
+        : one,
+    );
+    let scene = started();
+    for (const _ of order(scene)) {
+      const text = JSON.stringify(playersView(scene, masked, 'medieval'));
+      expect(text).toContain('The man in the blue coat');
+      expect(text).not.toMatch(/Odon|"O\d|"OD/u);
+      scene = nextTurn(scene).state;
+    }
   });
 
   it('gives no number for anyone else', () => {

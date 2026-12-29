@@ -6,6 +6,7 @@ import {
   MAX_BYTES,
   type NewCreature,
   type NewMap,
+  type RestSave,
   type TrashKind,
 } from '../../rules/src/campaign.ts';
 import type { NewChoice, OwnChoice } from '../../rules/src/choices.ts';
@@ -43,6 +44,7 @@ import {
   namesOf,
   noteCreature,
   readCampaign,
+  restHeroes,
   saveCampaign,
   saveChapter,
   saveCreature,
@@ -297,6 +299,12 @@ on<Versioned<CreatureContent>>(
   ({ data, id, body: { version, ...content } }) =>
     saveCreature(data, id, version, trimmed(content)),
   { schema: CHANGED.creature },
+);
+on<{ heroes: RestSave[] }>(
+  'PUT',
+  '/campaigns/:id/rest',
+  ({ data, id, body: { heroes } }) => restHeroes(data, id, heroes),
+  { schema: CHANGED.rest },
 );
 on<{ day: string; text: string }>(
   'POST',

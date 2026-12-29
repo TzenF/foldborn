@@ -40,6 +40,19 @@ h1 {
     min-width: 0;
   }
 }
+.shown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 $space-3;
+  margin: $space-1 0;
+  input {
+    flex: 0 1 21rem;
+    min-width: 0;
+    color: $color-hero;
+    font-weight: 700;
+  }
+}
 .banner .quiet:not(:hover, :focus, :placeholder-shown) {
   border-bottom-color: transparent;
 }

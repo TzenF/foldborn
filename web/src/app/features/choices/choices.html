@@ -30,6 +30,9 @@
       >
         <span>{{ t().choices.parts[tab.part] }}</span>
         <strong>{{ tab.value }}</strong>
+        @if (tab.part === 'background' && points()) {
+          <em data-testid="points-left">{{ t().choices.pointsToPlace(points()) }}</em>
+        }
       </a>
     }
   </nav>

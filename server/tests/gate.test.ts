@@ -196,6 +196,27 @@ describe('the invitation', () => {
     expect((await master('GET', '/invitation')).json.invitation.screens).toBe(1);
   });
 
+  it('never sends the phones a name the game master hides', async () => {
+    const { hall, wren, spy, fight } = await table();
+    const { id: _, side: __, pdfName: ___, ...content } = spy;
+    const sheet = { ...spy.sheet, shownName: 'The man in the blue coat' };
+    await master('PUT', `/creatures/${spy.id}`, { ...content, name: 'Odon', sheet });
+    await fight();
+    const pawns = [
+      { ...NEW_PAWN, id: HERO, creatureId: wren.id, number: 1, x: 1, y: 1 },
+      { ...NEW_PAWN, id: FOE, creatureId: spy.id, number: 1, x: 4, y: 1 },
+    ];
+    const { json: campaign } = await master('GET', `/campaigns/${hall.campaignId}`);
+    const { version, ground, things, marks, fight: begun } = campaign.maps[0];
+    const state = { version, ground, things, marks, pawns, fight: begun, heroes: [] };
+    expect((await master('PUT', `/maps/${hall.id}/state`, state)).status).toBe(200);
+    const { code } = await invite(hall.id);
+    const { cookie } = await enter(code);
+    const { body } = await look(cookie);
+    expect(body).toContain('The man in the blue coat');
+    expect(body).not.toMatch(/Odon|"O1"|SECRET/);
+  });
+
   it('sends nothing again while nothing changes', async () => {
     const { hall } = await table();
     const { cookie } = await enter((await invite(hall.id)).code);

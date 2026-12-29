@@ -58,7 +58,10 @@ const HARBOUR: Campaign = {
       items: [itemOf({ id: 'l0', name: 'Plan du phare', hides: 'Faux.' }, 1)],
     }),
     creature('maelle', 'other', 'Maëlle', { notes: '18 décembre\nSon père gardait le phare.' }),
-    creature('noye', 'foe', 'Noyé', { features: 'Il fuit la lumière du phare.' }),
+    creature('noye', 'foe', 'Noyé', {
+      features: 'Il fuit la lumière du phare.',
+      shownName: 'L’homme au manteau',
+    }),
   ],
   maps: [
     {
@@ -115,6 +118,7 @@ describe('searching a campaign', () => {
     ['PHARES', 'chapter c1'],
     ['maelle', 'other maelle'],
     ['noyes', 'foe noye'],
+    ['manteau', 'foe noye'],
     ['coeur', 'passage c11'],
     ['l’épée', 'passage c11'],
     ['maelle pere', 'other maelle'],

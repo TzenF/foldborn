@@ -86,12 +86,38 @@
     <section aria-labelledby="group-title">
       <div class="title">
         <h2 id="group-title">{{ t().pages.group }}</h2>
+        @if (heroes().length && !played()) {
+          @for (rest of rests; track rest) {
+            <a
+              class="link"
+              [attr.data-testid]="rest + '-rest'"
+              [routerLink]="base.concat('rest', rest)"
+            >
+              {{ t().rest.names[rest] }}
+            </a>
+          }
+        }
         @if (waiting()) {
           <a class="link" data-testid="loot" [routerLink]="base.concat('loot')">
             {{ t().loot.waiting(waiting()) }}
           </a>
         }
       </div>
+      @if (taken(); as taken) {
+        <p class="taken">
+          <strong role="status" data-testid="rested">
+            {{ t().rest.done(taken.rest, taken.names, taken.isAll) }}
+          </strong>
+          <button type="button" class="link" data-testid="undo-rest" (click)="undoRest()">
+            {{ t().rest.undo }}
+          </button>
+        </p>
+      }
+      @if (problem(); as problem) {
+        <p class="taken" role="alert" data-testid="rest-problem">
+          {{ problem === 'outdated' ? t().rest.notUndone : t().rest.failed }}
+        </p>
+      }
       <ul>
         @for (hero of heroes(); track hero.id) {
           <li>

@@ -9,6 +9,7 @@ import {
   type HeroSave,
   type NewCreature,
   type NewMap,
+  type RestSave,
   TRASH_DAYS,
   type TrashItem,
   type TrashKind,
@@ -144,7 +145,8 @@ export function listCreatures(data: Data, campaignId: string): Creature[] {
 function readCreature(data: Data, creature: StoredCreature): Creature {
   const { campaignId: _, deletedAt: __, ...content } = creature;
   const pdf = data.files.find(({ id }) => id === creature.pdfId);
-  return { ...content, pdfName: pdf?.name ?? null };
+  // A sheet kept by the browser may be older than some of its parts.
+  return { ...content, sheet: completeSheet(content.sheet), pdfName: pdf?.name ?? null };
 }
 
 /** Adds a character or an enemy to a campaign. */
@@ -261,6 +263,27 @@ export function addMap(
   return readMap(data, stored);
 }
 
+/** Writes on the sheets of the players what a fight or a rest changed, unless one of them was saved since. */
+function writeHeroes(
+  cast: readonly StoredCreature[],
+  changes: readonly (HeroSave | RestSave)[],
+): void {
+  for (const { id, version, ...part } of changes) {
+    const hero = cast.find((one) => one.id === id && one.side === 'hero');
+    if (hero?.version !== version) throw new Refusal(409, 'Changed in another window');
+    hero.sheet = { ...hero.sheet, ...part };
+    hero.version += 1;
+  }
+}
+
+/** Writes what a rest changes for several players: all of it, or nothing. */
+export function restHeroes(data: Data, campaignId: string, heroes: readonly RestSave[]) {
+  campaignOf(data, campaignId);
+  writeHeroes(heldBy(data.creatures, campaignId), heroes);
+  touch(data, campaignId);
+  return { heroes: heroes.map(({ id, version }) => ({ id, version: version + 1 })) };
+}
+
 /** Replaces the state of a map, and what a fight changes on the sheets of the players: all of it, or nothing. */
 export function saveMap(
   data: Data,
@@ -274,12 +297,7 @@ export function saveMap(
   const cast = heldBy(data.creatures, map.campaignId);
   if (!state.pawns.every((pawn) => cast.some((one) => one.id === pawn.creatureId)))
     throw new Refusal(400, 'foreign-creature');
-  for (const { id: heroId, version: read, ...changes } of vitals) {
-    const hero = cast.find((one) => one.id === heroId && one.side === 'hero');
-    if (hero?.version !== read) throw new Refusal(409, 'Changed in another window');
-    hero.sheet = { ...hero.sheet, ...changes };
-    hero.version += 1;
-  }
+  writeHeroes(cast, vitals);
   // A pawn that waits in the trash only comes back if its cell is still free.
   const waiting = map.pawns.filter(
     (pawn) => !cast.some((one) => one.id === pawn.creatureId) && canStand(state, pawn),

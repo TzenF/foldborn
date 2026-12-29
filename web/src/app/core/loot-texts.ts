@@ -1,9 +1,4 @@
-/** Writes a number of people in words, as long as it is said that way. */
-function people(words: readonly string[], count: number): string {
-  return words[count] ?? `${count}`;
-}
-const EN = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
-const FR = ['', '', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit'];
+import { people } from './numbers';
 
 /** What the group finds, and its purse, in English. */
 export const LOOT_EN = {
@@ -51,7 +46,7 @@ export const LOOT_EN = {
   spend: 'Spend',
   tooMuch: 'The purse does not hold that much.',
   share: (count: number) =>
-    count === 1 ? 'Give it all' : `Share between the ${people(EN, count)}`,
+    count === 1 ? 'Give it all' : `Share between the ${people('en', count)}`,
   each: (coins: string) => `Each receives ${coins} on their sheet.`,
   left: (coins: string) => `${coins} will stay in the purse.`,
   received: (coins: string) => `Shared: ${coins} each, on their sheets.`,
@@ -106,7 +101,7 @@ export const LOOT_FR: typeof LOOT_EN = {
   add: 'Ajouter',
   spend: 'Dépenser',
   tooMuch: 'Il n’y a pas autant dans la bourse.',
-  share: (count) => (count === 1 ? 'Tout donner' : `Partager entre les ${people(FR, count)}`),
+  share: (count) => (count === 1 ? 'Tout donner' : `Partager entre les ${people('fr', count)}`),
   each: (coins) => `Chacun reçoit ${coins} sur sa fiche.`,
   left: (coins) => `Il reste ${coins} dans la bourse.`,
   received: (coins) => `C’est partagé : ${coins} chacun, sur leur fiche.`,

@@ -8,6 +8,7 @@ import {
   MAX_BYTES,
   type NewCreature,
   type NewMap,
+  type RestSave,
   type TrashKind,
 } from '../../rules/src/campaign.ts';
 import type { NewChoice } from '../../rules/src/choices.ts';
@@ -39,6 +40,7 @@ import {
   writeHandout,
 } from './adapters/extras.ts';
 import { addFile, findFile } from './adapters/files.ts';
+import { restHeroes } from './adapters/heroes.ts';
 import {
   addLoot,
   countLoot,
@@ -235,6 +237,13 @@ export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
       const { version, ...content } = trimmed(request.body);
       return saved(reply, await saveCreature(pool, request.params.id, version, content));
     },
+  );
+
+  // A rest changes several sheets in one press, and so does going back on it.
+  app.put<ById & { Body: { heroes: RestSave[] } }>(
+    '/api/campaigns/:id/rest',
+    { schema: { params: BY_ID, body: CHANGED.rest } },
+    async ({ params, body }, reply) => saved(reply, await restHeroes(pool, params.id, body.heroes)),
   );
 
   app.post<ById & { Body: { day: string; text: string } }>(

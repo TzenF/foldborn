@@ -5,6 +5,7 @@ import type { Loot, Purse } from './loot.ts';
 import type { MapState, Pawn } from './map-state.ts';
 import type { Names } from './names.ts';
 import type { MapPlace } from './places.ts';
+import type { Rested } from './rest.ts';
 import type { Sheet } from './sheet.ts';
 import type { Chapter } from './story.ts';
 import type { World } from './worlds.ts';
@@ -102,6 +103,9 @@ export type NewMap = Pick<CombatMap, 'name' | 'place' | 'ground' | 'things'>;
 export type HeroSave = Pick<Creature, 'id' | 'version'> &
   Pick<Sheet, 'hp' | 'tempHp' | 'deathSuccesses' | 'deathFailures'>;
 
+/** What a rest changes on the sheet of a player, with the version of the sheet it was read from. */
+export type RestSave = Pick<Creature, 'id' | 'version'> & Rested;
+
 export interface Campaign extends CampaignContent {
   readonly id: string;
   readonly version: number;
@@ -174,16 +178,26 @@ export function creatureOf(creatures: readonly Creature[], id: string): Creature
   return creatures.find((creature) => creature.id === id);
 }
 
-type Named = Pick<Creature, 'id' | 'side' | 'name'>;
+type Named = Pick<Creature, 'id' | 'side' | 'name'> & {
+  readonly sheet?: Pick<Sheet, 'shownName'>;
+};
 
-/** Shortens an enemy's name to the first letters that no other enemy shares, for the label of its pawns. */
+/** Reads the name the game master shows in place of the real one; empty when there is nothing to hide. */
+function maskOf({ sheet }: Named): string {
+  return sheet?.shownName.trim() ?? '';
+}
+
+/**
+ * Shortens an enemy's name to the first letters that no other enemy shares, for the label of its pawns. An enemy whose
+ * name is hidden does not count: a longer label would betray them.
+ */
 export function shortName(creature: Named, creatures: readonly Named[]): string {
   /** Keeps the letters and digits of a name, in capitals. */
   const letters = (name: string) =>
     [...name.toLocaleUpperCase()].filter((letter) => /[\p{L}\p{N}]/u.test(letter));
   const own = letters(creature.name);
   const others = creatures
-    .filter(({ id, side }) => side === creature.side && id !== creature.id)
+    .filter((one) => one.side === creature.side && one.id !== creature.id && !maskOf(one))
     .map(({ name }) => letters(name));
   if (!own.length) return '?';
   for (let length = 1; length < 3; length += 1) {
@@ -193,21 +207,29 @@ export function shortName(creature: Named, creatures: readonly Named[]): string 
   return own.slice(0, 3).join('');
 }
 
-/** Names a pawn in full. A number only tells apart the enemies of a group, and people who are several. */
+/** Names a pawn in full, for the game master. A number only tells apart the enemies of a group, and people who are several. */
 export function nameOf(creature: Named, { number, size }: Pick<Pawn, 'number' | 'size'>): string {
   const alone =
     creature.side === 'hero' || (number === 1 && (creature.side === 'other' || size > 1));
   return alone ? creature.name : `${creature.name} ${number}`;
 }
 
-/** Names a pawn in the few letters that fit under it. */
+/** Names a pawn in full, for the players: a hidden name never leaves the game master. */
+export function seenNameOf(creature: Named, pawn: Pick<Pawn, 'number' | 'size'>): string {
+  const mask = maskOf(creature);
+  if (!mask) return nameOf(creature, pawn);
+  return creature.side === 'hero' || pawn.number === 1 ? mask : `${mask} ${pawn.number}`;
+}
+
+/** Names a pawn in the few letters that fit under it, the same on every map: the players may look at both. */
 export function labelOf(
   creature: Named,
   pawn: Pick<Pawn, 'number' | 'size'>,
   creatures: readonly Named[],
 ): string {
-  if (creature.side === 'foe' && pawn.size === 1)
+  const mask = maskOf(creature);
+  if (!mask && creature.side === 'foe' && pawn.size === 1)
     return shortName(creature, creatures) + pawn.number;
-  const name = creature.name.slice(0, pawn.size > 1 ? 10 : 7).trimEnd();
+  const name = (mask || creature.name).slice(0, pawn.size > 1 ? 10 : 7).trimEnd();
   return creature.side === 'hero' || pawn.number === 1 ? name : `${name} ${pawn.number}`;
 }

@@ -53,6 +53,13 @@ nav {
     font: 400 #{$title-sm}/#{1.15} $font-title;
     overflow-wrap: anywhere;
   }
+  em {
+    display: block;
+    color: $color-hero;
+    font-size: $text-sm;
+    font-style: normal;
+    font-weight: 700;
+  }
 }
 main {
   padding: $space-6 $gutter $space-12;

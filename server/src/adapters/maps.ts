@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import type { CombatMap, HeroSave, NewMap } from '../../../rules/src/campaign.ts';
 import { type MapState, type Pawn, canStand, tidyFight } from '../../../rules/src/map-state.ts';
+import { areCurrent, writeHeroes } from './heroes.ts';
 import { putOnTable } from './invitation.ts';
 import { type SaveResult, replace } from './saved.ts';
 
@@ -120,29 +121,7 @@ export async function saveMap(
         state.fight && JSON.stringify(state.fight),
       ],
     );
-    for (const { id: heroId, version: _, ...vitals } of heroes) {
-      await client.query(
-        'UPDATE creatures SET sheet = sheet || $2::jsonb, version = version + 1 WHERE id = $1',
-        [heroId, JSON.stringify(vitals)],
-      );
-    }
+    await writeHeroes(client, heroes);
     return undefined;
   });
-}
-
-/** Tells whether the sheets about to change are still those that were read, and keeps other windows waiting. */
-async function areCurrent(
-  client: pg.PoolClient,
-  campaignId: string,
-  heroes: readonly HeroSave[],
-): Promise<boolean> {
-  if (!heroes.length) return true;
-  const { rows } = await client.query<{ id: string; version: number }>(
-    `SELECT id, version FROM creatures
-      WHERE campaign_id = $1 AND id = ANY ($2::uuid[]) AND side = 'hero' AND deleted_at IS NULL
-      ORDER BY id FOR UPDATE`,
-    [campaignId, heroes.map(({ id }) => id)],
-  );
-  const versions = new Map(rows.map(({ id, version }) => [id, version]));
-  return heroes.every(({ id, version }) => versions.get(id) === version);
 }

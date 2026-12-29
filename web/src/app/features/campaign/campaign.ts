@@ -1,8 +1,9 @@
-import { Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type Campaign, creatureOf, nameOf } from '@rules/campaign';
 import { lastTime } from '@rules/clues';
 import { frameOf, pawnOf } from '@rules/fight';
+import { RESTS } from '@rules/rest';
 import { currentChapter } from '@rules/story';
 import { Api } from '../../core/api';
 import { Language, today } from '../../core/language';
@@ -14,6 +15,7 @@ import { Problem } from '../../shared/problem';
 import { tokensOf } from '../../shared/tokens';
 import { pictureOf } from '../../shared/worlds';
 import { MapCard } from '../maps/map-card';
+import { RestStore } from '../rest/rest-store';
 import { stateOf } from '../story/state';
 import { CampaignBar } from './campaign-bar';
 
@@ -57,6 +59,15 @@ export class CampaignPage {
       frame: frameOf(map, [], false),
     };
   });
+  protected readonly rests = RESTS;
+  private readonly restStore = inject(RestStore);
+  /** The rest just taken here, which can still be undone. */
+  protected readonly taken = computed(() => {
+    const taken = this.restStore.taken();
+    return taken?.campaignId === this.id() ? taken : null;
+  });
+  /** Why the last rest could not be undone. */
+  protected readonly problem = signal<'outdated' | 'failed' | null>(null);
   private readonly chapters = computed(() => this.campaign.value()?.chapters ?? []);
   /** The chapter the reader is preparing. */
   protected readonly chapter = computed(() => currentChapter(this.chapters(), today()));
@@ -84,6 +95,12 @@ export class CampaignPage {
       this.id();
       untracked(() => void this.load());
     });
+  }
+
+  /** Gives every sheet back as it was before the rest. */
+  protected async undoRest(): Promise<void> {
+    this.problem.set(await this.restStore.undo());
+    await this.load();
   }
 
   /** Reads the campaign. */

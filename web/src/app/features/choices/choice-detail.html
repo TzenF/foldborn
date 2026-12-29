@@ -14,13 +14,77 @@
   }
 </div>
 <p class="about">{{ one.about }}</p>
+@if (one.lineages; as lineages) {
+  @if (!lineages.grouped) {
+    <app-lineage-pick [lineages]="lineages" [(key)]="lineage" />
+  }
+}
+@if (one.kind === 'background') {
+  <div class="columns close">
+    @if (one.abilities.length) {
+      <app-background-points [choice]="one" [(by)]="points" />
+    }
+    @if (one.skills.length) {
+      <div>
+        <ng-container [ngTemplateOutlet]="pick" />
+        <app-skills-twice [choice]="one" [(instead)]="instead" />
+      </div>
+    }
+  </div>
+  @if (one.feat) {
+    <h3>{{ t().choices.facts.feat }}</h3>
+    <p class="feat">{{ one.feat }}</p>
+  }
+}
+<ng-template #pick>
+  <h3>{{ isGiven() ? t().choices.givenSkills : t().choices.pickSkills(one.skillCount) }}</h3>
+  <div class="chips">
+    @for (skill of one.skills; track skill) {
+      <button
+        type="button"
+        class="chip"
+        [attr.data-testid]="'skill-' + skill"
+        [disabled]="isKnown(skill)"
+        [title]="isKnown(skill) ? t().choices.known : ''"
+        [attr.aria-pressed]="isKnown(skill) || skills().includes(skill)"
+        (click)="toggle(skill)"
+      >
+        {{ t().sheet.skills[skill] }}
+      </button>
+    }
+  </div>
+</ng-template>
 <div class="columns">
   <div>
+    @if (one.lineages; as lineages) {
+      @if (lineages.grouped) {
+        <app-lineage-pick [lineages]="lineages" [(key)]="lineage" />
+      }
+    }
+    @if (castAbilities().length) {
+      <h3>{{ t().choices.castWith }}</h3>
+      <div class="chips">
+        @for (other of castAbilities(); track other) {
+          <button
+            type="button"
+            class="chip"
+            [attr.data-testid]="'cast-' + other"
+            [attr.aria-pressed]="other === ability()"
+            (click)="ability.set(other)"
+          >
+            {{ t().sheet.abilities[other] }}
+          </button>
+        }
+      </div>
+    }
+    @if (one.kind === 'species' && one.skills.length) {
+      <ng-container [ngTemplateOutlet]="pick" />
+    }
     <dl>
       @for (fact of facts(); track $index) {
         <div [class.wide]="!fact.name">
           <dt>{{ fact.name }}</dt>
-          <dd>{{ fact.text }}</dd>
+          <dd [attr.data-testid]="'fact'">{{ fact.text }}</dd>
         </div>
       }
     </dl>
@@ -46,45 +110,8 @@
     }
   </div>
   <div>
-    @if (one.skills.length) {
-      <h3>{{ isGiven() ? t().choices.givenSkills : t().choices.pickSkills(one.skillCount) }}</h3>
-      <div class="chips">
-        @for (skill of one.skills; track skill) {
-          <button
-            type="button"
-            class="chip"
-            [attr.data-testid]="'skill-' + skill"
-            [disabled]="isKnown(skill)"
-            [title]="isKnown(skill) ? t().choices.known : ''"
-            [attr.aria-pressed]="isKnown(skill) || skills().includes(skill)"
-            (click)="toggle(skill)"
-          >
-            {{ t().sheet.skills[skill] }}
-          </button>
-        }
-      </div>
-    }
-    @if (one.feat) {
-      <h3>{{ t().choices.facts.feat }}</h3>
-      <p>{{ one.feat }}</p>
-    }
-    @if (one.abilities.length) {
-      <h3>{{ t().choices.points(given) }}</h3>
-      @if (canRaise()) {
-        <app-points [abilities]="one.abilities" [count]="given" [(by)]="points" />
-        <p class="soft">{{ t().choices.pointsHelp }}</p>
-        <button
-          type="button"
-          class="button"
-          data-testid="raise"
-          [disabled]="!hasPoints()"
-          (click)="raise()"
-        >
-          {{ t().choices.addPoints }}
-        </button>
-      } @else {
-        <p class="soft">{{ t().choices.pointsEmpty }}</p>
-      }
+    @if ((one.kind === 'role' || one.kind === 'subclass') && one.skills.length) {
+      <ng-container [ngTemplateOutlet]="pick" />
     }
     @if (gains().length) {
       <h3>{{ t().choices.gives(level()) }}</h3>
@@ -96,10 +123,10 @@
       }
     }
     @if (later().length) {
-      <details>
+      <details [open]="one.kind === 'species'">
         <summary>{{ t().choices.later }}</summary>
         @for (gain of later(); track $index) {
-          <p class="gain">
+          <p class="gain" data-testid="later">
             <strong>{{ t().choices.gainAt(gain.level) }}, {{ gain.name }}</strong>
             {{ gain.text }}
           </p>
@@ -121,17 +148,40 @@
   <p class="soft">{{ t().choices.kitOf(equipment()) }}</p>
 }
 <div class="foot">
+  @if (one.lineages && !lineage()) {
+    <p class="hint" data-testid="open-question">
+      {{ t().choices.openQuestion(one.lineages.question) }}
+    </p>
+  }
   @if (hint(); as hint) {
     <p class="hint" data-testid="hint">{{ t().choices.hint(hint) }}</p>
   }
-  <div class="actions">
-    <button type="button" class="button button-main" data-testid="fill" (click)="fill()">
-      {{ t().choices.fill }}
-    </button>
-    <button type="button" class="button" data-testid="write" (click)="write()">
-      {{ t().choices.writeOnly(one.name) }}
-    </button>
-  </div>
-  <app-written />
+  @if (waiting(); as count) {
+    <app-written class="first" [instead]="t().choices.pointsWait(one.name, count)" />
+    <div class="actions">
+      <button
+        type="button"
+        class="button button-main"
+        data-testid="place"
+        [disabled]="!hasPoints()"
+        (click)="place()"
+      >
+        {{ t().choices.addPoints }}
+      </button>
+      <button type="button" class="button" data-testid="settle" (click)="settle()">
+        {{ t().choices.pointsThere }}
+      </button>
+    </div>
+  } @else {
+    <div class="actions">
+      <button type="button" class="button button-main" data-testid="fill" (click)="fill()">
+        {{ t().choices.fill }}
+      </button>
+      <button type="button" class="button" data-testid="write" (click)="write()">
+        {{ t().choices.writeOnly(whole().name) }}
+      </button>
+    </div>
+    <app-written />
+  }
 </div>
 <p class="soft">{{ t().choices.fillHelp }}</p>

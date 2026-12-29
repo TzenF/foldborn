@@ -24,6 +24,12 @@ h2 {
   color: $color-hero;
   font-size: $far-text;
 }
+.kind {
+  break-inside: avoid;
+  h2 {
+    margin: $space-4 0 $space-1;
+  }
+}
 dl {
   display: grid;
   gap: $space-3;
@@ -37,8 +43,12 @@ dl {
 dt {
   min-width: 1.45em;
   color: $color-hero;
+  flex: none;
   font: 400 #{$far-number}/#{1} $font-title;
   white-space: nowrap;
+  &.wide {
+    font-size: calc(#{$far-number} * 0.8);
+  }
 }
 dd {
   margin: 0;
@@ -53,14 +63,24 @@ ul {
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-// A wizard has too much for one line each: the names follow one another.
-.long {
-  font-size: $text-lg;
+// A wizard has too much for one line each: the names follow one another, and everything is closer.
+:host(.full) {
+  .carries {
+    font-size: $text-lg;
+    line-height: 1.2;
+  }
   li {
     display: inline;
     &:not(:last-child)::after {
       content: ', ';
     }
+  }
+  .kind h2 {
+    margin: $space-3 0 0;
+  }
+  dl {
+    gap: $space-1;
+    margin-top: $space-2;
   }
 }
 .next {
@@ -105,10 +125,9 @@ ul {
   dt {
     font-size: $wide-title;
   }
-  h2:first-of-type {
+  h2:first-of-type:not(.kind h2) {
     margin-top: 0;
   }
-  .carries,
   .group li,
   dl div {
     break-inside: avoid;
@@ -123,7 +142,7 @@ ul {
     font-size: $near-title;
   }
   h2,
-  h2:first-of-type {
+  h2:first-of-type:not(.kind h2) {
     margin: $space-4 0 $space-1;
     font-size: $text-lg;
   }
@@ -148,7 +167,7 @@ ul {
   }
 }
 @media (max-width: $phone) {
-  .carries:not(.long) {
+  :host(:not(.full)) .carries {
     columns: 2;
   }
 }

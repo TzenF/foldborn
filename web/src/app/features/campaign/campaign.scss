@@ -93,12 +93,20 @@ main h2 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: $space-1 $space-6;
+  gap: $space-2 $space-4;
   min-height: $control;
   margin-bottom: $space-3;
   h2 {
     font-size: $title-sm;
   }
+}
+.taken {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2 $space-4;
+  margin-bottom: $space-3;
+  color: $color-hero;
 }
 ul {
   display: flex;

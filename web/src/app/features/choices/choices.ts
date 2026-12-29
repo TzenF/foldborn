@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CHOICE_KINDS, type ChoiceKind, SUBCLASS_LEVEL } from '@rules/choices';
+import { CHOICE_KINDS, type ChoiceKind, SUBCLASS_LEVEL, pointsToPlace } from '@rules/choices';
 import { CreatureToken } from '../../shared/creature-token';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
@@ -36,6 +36,7 @@ export class ChoicesPage extends HeroPage {
   readonly part = input<string>('species');
   /** The choice that was just invented for this character. */
   readonly fresh = input<string>();
+  private readonly choices = inject(ChoiceStore);
   /** The kind being chosen, when it is not spells or the next level. */
   protected readonly kind = computed<ChoiceKind | null>(() => {
     const part = this.part();
@@ -59,6 +60,10 @@ export class ChoicesPage extends HeroPage {
       { part: 'level' as const, value: `${sheet.level ?? 1}` },
     ];
   });
+  /** The points of the background that no ability has received yet. */
+  protected readonly points = computed(() =>
+    pointsToPlace(this.store.sheet(), this.choices.chosen()),
+  );
   protected readonly on = computed(() => this.kind() ?? this.part());
   /** Sums up who the character is so far. */
   protected readonly summary = computed(() => {
@@ -66,8 +71,6 @@ export class ChoicesPage extends HeroPage {
     const rank = level === null ? '' : this.t().level(level);
     return [species, [role, rank].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   });
-  private readonly choices = inject(ChoiceStore);
-
   /** What was written on one tab is only undone there. */
   constructor() {
     super();

@@ -11,6 +11,7 @@ import { CHOICES_EN, CHOICES_FR } from './choice-texts';
 import { CLUES_EN, CLUES_FR, HANDOUTS_EN, HANDOUTS_FR, LAST_EN, LAST_FR } from './clue-texts';
 import { FIGHT_EN, FIGHT_FR } from './fight-texts';
 import { LOOT_EN, LOOT_FR } from './loot-texts';
+import { REST_EN, REST_FR } from './rest-texts';
 import { NAMES_EN, NAMES_FR } from './name-texts';
 import { PAGES_EN, PAGES_FR } from './page-texts';
 import { SEARCH_EN, SEARCH_FR } from './search-texts';
@@ -29,6 +30,7 @@ export const EN = {
   choices: CHOICES_EN,
   names: NAMES_EN,
   loot: LOOT_EN,
+  rest: REST_EN,
   pages: PAGES_EN,
   search: SEARCH_EN,
   table: TABLE_EN,
@@ -343,6 +345,7 @@ export const EN = {
 
   // The enemies
   foe: {
+    sameName: 'The real name, if empty',
     start: 'Start from',
     blank: 'A blank sheet',
     ready: 'Ready-made enemies',
@@ -721,6 +724,7 @@ export const EN = {
       speed: 'Speed',
       hitDice: 'Hit dice',
       resistances: 'Resistances',
+      shownName: 'Name shown to the players',
     } satisfies Record<SheetWord, string>,
     level: 'Level',
     xp: 'Experience',
@@ -889,6 +893,7 @@ export const FR: Texts = {
   choices: CHOICES_FR,
   names: NAMES_FR,
   loot: LOOT_FR,
+  rest: REST_FR,
   pages: PAGES_FR,
   search: SEARCH_FR,
   table: TABLE_FR,
@@ -1201,6 +1206,7 @@ export const FR: Texts = {
 
   // The enemies
   foe: {
+    sameName: 'Le vrai nom, si c’est vide',
     start: 'Partir de',
     blank: 'Une fiche vide',
     ready: 'Ennemis prêts',
@@ -1595,6 +1601,7 @@ export const FR: Texts = {
       speed: 'Vitesse',
       hitDice: 'Dés de vie',
       resistances: 'Résistances',
+      shownName: 'Nom montré aux joueurs',
     },
     level: 'Niveau',
     xp: 'Expérience',

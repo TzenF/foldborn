@@ -14,6 +14,19 @@ describe('SheetPage', () => {
     expect(root.querySelector('details')!.open).toBe(true);
   });
 
+  it('reminds of the points of the background until they are placed', async () => {
+    const waiting = { ...WREN.sheet, background: 'Sage', pointsLeft: 3 };
+    const { root } = await openHero(SheetPage, [{ ...WREN, sheet: waiting }]);
+    const link = byId(root, 'to-points');
+    expect(link.textContent!.trim()).toBe('Place the 3 points of Sage');
+    expect(link.getAttribute('href')).toContain('/choices/background');
+    expect(root.querySelectorAll('.make .button-main')).toHaveLength(1);
+    TestBed.resetTestingModule();
+    const placed = { ...waiting, pointsLeft: 0 };
+    const page = await openHero(SheetPage, [{ ...WREN, sheet: placed }]);
+    expect(page.root.querySelector('[data-testid="to-points"]')).toBeNull();
+  });
+
   it('works the bonuses out as soon as a score changes', async () => {
     const { read, write, saved } = await openHero(SheetPage);
     expect([read('mod.dex'), read('save.dex'), read('skill.stealth')]).toEqual(['+3', '+6', '+9']);

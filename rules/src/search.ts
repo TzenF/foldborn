@@ -81,7 +81,10 @@ function partsOf({ player, sheet, side }: Creature): Part[] {
   const { items, spells, attacks, extras } = sheet;
   return [
     { kind: 'player', text: side === 'hero' ? player : '' },
-    { kind: 'kind', text: line(sheet.species, sheet.role, sheet.subclass, sheet.background) },
+    {
+      kind: 'kind',
+      text: line(sheet.shownName, sheet.species, sheet.role, sheet.subclass, sheet.background),
+    },
     ...(
       [
         'notes',

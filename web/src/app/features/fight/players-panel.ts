@@ -4,10 +4,14 @@ import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
 import { wordsOf } from './seen';
 
+/** What a character carries, in the order the players read it. */
+const KINDS = ['weapons', 'spells', 'items'] as const;
 /** Above this many things, they follow one another instead of having a line each. */
 const MANY = 8;
 /** Above this many letters, a word would be cut in two at the usual size. */
 const WIDE = 9;
+/** Above this many letters, a name would push the group off the screen. */
+const LONG = 16;
 
 /** What the players read beside the map, from the other end of the table. It never says what they could do. */
 @Component({
@@ -15,6 +19,7 @@ const WIDE = 9;
   imports: [CreatureToken],
   templateUrl: './players-panel.html',
   styleUrl: './players-panel.scss',
+  host: { '[class.full]': 'isLong()' },
 })
 export class PlayersPanel {
   readonly view = input.required<PlayersView>();
@@ -24,10 +29,15 @@ export class PlayersPanel {
   protected readonly turn = computed(() => this.view().fight?.turn ?? null);
   protected readonly next = computed(() => this.pawn(this.view().fight?.next));
   protected readonly isDown = computed(() => this.active()?.word === 'dying');
-  protected readonly isLong = computed(() => (this.turn()?.carries.length ?? 0) > MANY);
-  protected readonly hasLongWord = computed(() =>
-    (this.active()?.name ?? '').split(/\s+/u).some((word) => word.length > WIDE),
-  );
+  protected readonly kinds = KINDS;
+  protected readonly isLong = computed(() => {
+    const turn = this.turn();
+    return !!turn && KINDS.reduce((sum, kind) => sum + turn[kind].length, 0) > MANY;
+  });
+  protected readonly isLongName = computed(() => {
+    const name = this.active()?.name ?? '';
+    return name.length > LONG || name.split(/\s+/u).some((word) => word.length > WIDE);
+  });
   protected readonly group = computed(() =>
     this.view().pawns.filter(({ side }) => side === 'hero'),
   );

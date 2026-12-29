@@ -1,5 +1,5 @@
 import type { Board, Cell } from './board.ts';
-import { type Creature, type Side, creatureOf, labelOf, nameOf } from './campaign.ts';
+import { type Creature, type Side, creatureOf, labelOf, seenNameOf } from './campaign.ts';
 import {
   type Frame,
   type Scene,
@@ -35,7 +35,9 @@ export interface HeroTurn {
   readonly maxHp: number | null;
   /** How many cells they can still cross. */
   readonly cells: number | null;
-  readonly carries: readonly string[];
+  readonly weapons: readonly string[];
+  readonly spells: readonly string[];
+  readonly items: readonly string[];
 }
 
 /** Everything the screen turned towards the players knows. What is not here never reaches it. */
@@ -58,19 +60,24 @@ export interface PlayersView extends Board {
   } | null;
 }
 
-/** Lists the names of what a character carries, once each, without the lines kept secret. */
-function carriesOf({ sheet }: Creature): string[] {
+/** Lists the names of the weapons, the spells and the things of a character, once each, without what is kept secret. */
+function carriedBy({ sheet }: Creature): Pick<HeroTurn, 'weapons' | 'spells' | 'items'> {
   const spells = [...sheet.spells].sort((a, b) => a.level - b.level);
-  const names = [...sheet.attacks, ...sheet.items, ...spells]
-    .filter(({ secret }) => !secret)
-    .map(({ name }) => name.trim());
-  const secrets = new Set(
-    [...sheet.attacks, ...sheet.items, ...spells]
-      .filter(({ secret }) => secret)
-      .map(({ name }) => name.trim()),
-  );
+  /** Compares two names whatever their capitals. */
+  const same = (name: string) => name.trim().toLocaleLowerCase();
+  const lines = [...sheet.attacks, ...sheet.items, ...spells];
   // A cursed sword is an item and an attack: hiding one of the two lines is enough.
-  return [...new Set(names)].filter((name) => name && !secrets.has(name));
+  const gone = new Set(lines.filter(({ secret }) => secret).map(({ name }) => same(name)));
+  /** Takes the names that no list before has taken. */
+  const take = (list: readonly { readonly name: string }[]) =>
+    list.flatMap(({ name }) => {
+      if (!name.trim() || gone.has(same(name))) return [];
+      gone.add(same(name));
+      return [name.trim()];
+    });
+  // A spell written among the attacks, with its bonus, is still a spell; a dagger in the bag is still a weapon.
+  const magic = take(spells);
+  return { weapons: take(sheet.attacks), spells: magic, items: take(sheet.items) };
 }
 
 /** Keeps what the players may know of a fight. The server sends this and nothing else. */
@@ -110,7 +117,7 @@ export function playersView(
         figure,
         color,
         imageId,
-        name: nameOf(creature, pawn),
+        name: seenNameOf(creature, pawn),
         label: labelOf(creature, pawn, creatures),
         out: isOut(pawn),
         word: wordOf(scene, creatures, pawn),
@@ -133,7 +140,7 @@ export function playersView(
             hp: health.hp,
             maxHp: health.maxHp,
             cells: cellsLeft(seen, creatures),
-            carries: carriesOf(player!),
+            ...carriedBy(player!),
           }
         : null,
     },

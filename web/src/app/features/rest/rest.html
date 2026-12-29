@@ -1,0 +1,149 @@
+@let words = t().rest;
+@if (campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (campaign.value(); as campaign) {
+  <app-campaign-bar [campaign]="campaign" on="session" inside />
+  <main>
+    <h1>{{ words.names[rest()] }}</h1>
+    <p class="about">{{ words.about[rest()] }}</p>
+    @if (fight(); as map) {
+      <p class="stop" data-testid="fighting">{{ words.fighting }}</p>
+      <a
+        class="button button-main"
+        data-testid="to-fight"
+        [routerLink]="['/campaigns', campaign.id, 'maps', map.id, 'fight']"
+      >
+        {{ words.toFight }}
+      </a>
+    } @else if (!lines().length) {
+      <p class="stop">{{ t().pages.noHero }}</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ words.who[rest()] }}</th>
+            @if (rest() === 'short') {
+              <th scope="col">{{ words.dice }}</th>
+              <th scope="col">{{ words.total }}</th>
+              <th scope="col">{{ words.hp }}</th>
+            } @else {
+              <th scope="col">{{ words.hp }}</th>
+              <th scope="col">{{ words.hitDice }}</th>
+              <th scope="col">{{ words.slots }}</th>
+            }
+            <th scope="col">{{ words.reread }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of lines(); track line.hero.id) {
+            <tr [attr.data-testid]="'line-' + line.hero.id" [class.out]="!line.rests">
+              <th scope="row">
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    [attr.data-testid]="'rests-' + line.hero.id"
+                    [checked]="line.rests"
+                    [disabled]="!line.can"
+                    (change)="toggle(line.hero.id)"
+                  />
+                  <app-creature-token [look]="line.hero" />
+                  <span>{{ line.hero.name }}</span>
+                </label>
+              </th>
+              @if (!line.rests) {
+                <td colspan="4">{{ line.can ? words.awake : words.atZero }}</td>
+              } @else {
+                @if (rest() === 'short') {
+                  <td [attr.data-label]="words.dice">
+                    <div class="roll">
+                      <app-stepper
+                        [attr.aria-label]="words.dice"
+                        [value]="line.roll.dice"
+                        [max]="line.dice.most"
+                        (changed)="roll(line.hero.id, { dice: $event })"
+                      />
+                      <span class="soft">{{ words.outOf(line.dice.left, null) }}</span>
+                    </div>
+                  </td>
+                  <td [attr.data-label]="words.total">
+                    @if (line.roll.dice) {
+                      <div class="roll">
+                        <input
+                          type="text"
+                          class="total"
+                          [attr.data-testid]="'total-' + line.hero.id"
+                          [attr.aria-label]="words.total"
+                          [limits]="limits"
+                          [appNumber]="line.roll.total"
+                          (appNumberChange)="roll(line.hero.id, { total: $event })"
+                        />
+                        @if (line.hasBonus) {
+                          <span class="soft">{{ line.bonus }}</span>
+                        }
+                      </div>
+                    }
+                  </td>
+                }
+                <td [attr.data-label]="words.hp" data-testid="hp">
+                  @if (line.hp.now !== null) {
+                    <strong>{{ line.hp.now }}</strong>
+                    {{ words.outOf(line.hero.sheet.maxHp, line.hp.before) }}
+                  } @else {
+                    <span class="soft">{{ words.unknown }}</span>
+                  }
+                </td>
+                @if (rest() === 'long') {
+                  <td [attr.data-label]="words.hitDice" data-testid="hit-dice">
+                    @if (line.after.hitDiceLeft !== null) {
+                      {{ line.after.hitDiceLeft }}
+                      {{ words.outOf(line.dice.all, line.hitDiceBefore) }}
+                    } @else {
+                      <span class="soft">{{ words.unknown }}</span>
+                    }
+                  </td>
+                  <td [attr.data-label]="words.slots" data-testid="slots">
+                    @if (line.slots; as slots) {
+                      {{ slots.left }} {{ words.outOf(slots.max, line.slotsBefore) }}
+                    } @else {
+                      <span class="soft">{{ words.noSpells }}</span>
+                    }
+                  </td>
+                }
+                <td [attr.data-label]="words.reread" data-testid="reread">
+                  @if (rest() === 'short' && line.slotsBack > 0) {
+                    <strong class="back">{{ words.slotsBack(line.slotsBack) }}</strong>
+                  }
+                  @if (line.reread.length) {
+                    {{ line.reread.join(', ') }}
+                  } @else if (rest() === 'long' || !line.slotsBack) {
+                    <span class="soft">{{ words.nothing }}</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="end">
+        <button
+          type="button"
+          class="button button-main"
+          data-testid="go"
+          [disabled]="!resting().length || !!missing() || isBusy()"
+          (click)="go()"
+        >
+          {{ words.go[rest()] }}
+        </button>
+        <div>
+          @if (problem(); as problem) {
+            <p class="error" role="alert" data-testid="problem">{{ words[problem] }}</p>
+          }
+          @if (missing(); as names) {
+            <p class="error" role="status" data-testid="missing">{{ words.missing(names) }}</p>
+          }
+          <p class="soft">{{ words.help[rest()] }}</p>
+        </div>
+      </div>
+    }
+  </main>
+}

@@ -25,6 +25,7 @@ import { MAX_OWN_NAMES, NAME_LISTS } from '../../rules/src/names.ts';
 import { MAP_PLACE_NAMES } from '../../rules/src/places.ts';
 import {
   ABILITIES,
+  BACKGROUND_POINTS,
   BONUSES,
   COINS,
   DEATH_SAVES,
@@ -94,13 +95,22 @@ function lines(properties: Shape, maxItems = MAX_LINES, optional: Shape = {}): o
   return { type: 'array', maxItems, items: line };
 }
 
-const SHEET = object({
+const SLOTS = {
+  type: 'array',
+  minItems: SPELL_LEVELS,
+  maxItems: SPELL_LEVELS,
+  items: object({ max: whole(0, 9), used: whole(0, 9) }),
+};
+/** The parts a sheet received last: a page opened before the update does not send them, and must still save. */
+const LATE = ['shownName', 'pointsLeft'];
+const WHOLE_SHEET: Shape = {
   ...each(WORDS, SHORT),
   ...each(TEXTS, TEXT),
   ...Object.fromEntries(
     Object.entries(NUMBERS).map(([name, [least, most]]) => [name, maybe(most, least)]),
   ),
   abilities: object(each(ABILITIES, maybe(MAX_SCORE, 1))),
+  pointsLeft: whole(0, BACKGROUND_POINTS),
   saves: { type: 'array', uniqueItems: true, items: { enum: ABILITIES } },
   skills: some(SKILL_NAMES, { enum: [1, 2] }),
   corrected: some(BONUSES, whole(-MAX_BONUS, MAX_BONUS)),
@@ -116,12 +126,7 @@ const SHEET = object({
     secret: YES_NO,
   }),
   spellAbility: { enum: [...ABILITIES, null] },
-  slots: {
-    type: 'array',
-    minItems: SPELL_LEVELS,
-    maxItems: SPELL_LEVELS,
-    items: object({ max: whole(0, 9), used: whole(0, 9) }),
-  },
+  slots: SLOTS,
   spells: lines({
     name: SHORT,
     level: whole(0, SPELL_LEVELS),
@@ -145,7 +150,11 @@ const SHEET = object({
   ),
   coins: object(each(COINS, maybe(MAX_COINS))),
   extras: lines({ name: SHORT, value: SHORT }),
-});
+};
+const SHEET = {
+  ...object(WHOLE_SHEET),
+  required: Object.keys(WHOLE_SHEET).filter((name) => !LATE.includes(name)),
+};
 
 const CAMPAIGN: Shape = {
   name: NAME,
@@ -203,6 +212,15 @@ const SETTING: Shape = {
     { ...CELL, id: UUID, kind: { enum: ['trap', 'note'] }, text: TEXT, shown: YES_NO },
     MAX_SIDE * MAX_SIDE,
   ),
+};
+/** What a fight or a rest changes on the sheet of a player. */
+const VITALS: Shape = {
+  id: UUID,
+  ...VERSION,
+  hp: maybe(NUMBERS.hp[1]),
+  tempHp: maybe(NUMBERS.tempHp[1]),
+  deathSuccesses: whole(0, DEATH_SAVES),
+  deathFailures: whole(0, DEATH_SAVES),
 };
 const FIGHT = object({
   round: whole(1, 99_999),
@@ -348,13 +366,9 @@ export const CHANGED = {
     ...VERSION,
     ...SETTING,
     fight: { anyOf: [{ type: 'null' }, FIGHT] },
-    heroes: lines({
-      id: UUID,
-      ...VERSION,
-      hp: maybe(NUMBERS.hp[1]),
-      tempHp: maybe(NUMBERS.tempHp[1]),
-      deathSuccesses: whole(0, DEATH_SAVES),
-      deathFailures: whole(0, DEATH_SAVES),
-    }),
+    heroes: lines(VITALS),
+  }),
+  rest: object({
+    heroes: lines({ ...VITALS, hitDiceLeft: maybe(NUMBERS.hitDiceLeft[1]), slots: SLOTS }),
   }),
 };

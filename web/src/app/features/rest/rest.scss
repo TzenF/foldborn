@@ -1,0 +1,135 @@
+@use 'tokens' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: $screen;
+  background: $color-panel;
+}
+.problem {
+  margin: 0 $gutter;
+}
+main {
+  flex: 1;
+  padding: $space-6 $gutter $space-8;
+}
+h1 {
+  font-size: clamp(2.5rem, 1.6rem + 2.8vw, 4.125rem);
+}
+.about {
+  margin-top: $space-2;
+  color: $color-soft;
+  font-size: $text-lg;
+}
+.stop {
+  margin: $space-8 0 $space-4;
+  font-size: $text-lg;
+}
+table {
+  width: 100%;
+  margin-top: $space-6;
+  border-collapse: collapse;
+  line-height: 1.25;
+  text-align: left;
+}
+thead th {
+  padding: 0 $space-4 $space-2 0;
+  color: $color-soft;
+  font-weight: 400;
+  vertical-align: bottom;
+  &:first-child {
+    width: 21%;
+  }
+  &:last-child {
+    width: 24%;
+  }
+}
+tbody :is(th, td) {
+  height: 6.25rem;
+  padding: $space-2 $space-4 $space-2 0;
+  border-top: $line solid color-mix(in srgb, $color-soft 25%, transparent);
+}
+.check {
+  gap: $space-4;
+  font: 400 #{$title-sm}/#{1.1} $font-title;
+  overflow-wrap: anywhere;
+  app-creature-token {
+    flex: none;
+    width: 4.5rem;
+  }
+  :disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+.out td {
+  color: $color-soft;
+}
+.roll {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  white-space: nowrap;
+}
+.total {
+  width: 5.5rem;
+  min-height: $control;
+  border: $line solid $color-soft;
+  border-radius: 0;
+  background: $color-black;
+  font: 400 #{$title-sm}/#{1} $font-title;
+  text-align: center;
+}
+td strong {
+  margin-right: $space-1;
+  color: $color-hero;
+  font: 400 #{$title-md}/#{1} $font-title;
+}
+.back {
+  display: block;
+  font: 700 #{$text-md}/#{1.25} $font-body;
+}
+.end {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+  margin-top: $space-6;
+  .button {
+    flex: none;
+  }
+  p {
+    max-width: 44em;
+    line-height: 1.3;
+  }
+}
+.error {
+  margin-bottom: $space-2;
+  color: $color-error;
+  font-weight: 700;
+}
+// Under this width, each character is a block, and each number says what it is.
+@media (max-width: $medium) {
+  thead {
+    display: none;
+  }
+  :is(table, tbody, tr, th, td) {
+    display: block;
+  }
+  tr {
+    padding: $space-3 0;
+    border-top: $line solid color-mix(in srgb, $color-soft 25%, transparent);
+  }
+  tbody :is(th, td) {
+    height: auto;
+    padding: $space-1 0;
+    border: 0;
+  }
+  td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: $color-soft;
+  }
+  .end {
+    flex-wrap: wrap;
+  }
+}

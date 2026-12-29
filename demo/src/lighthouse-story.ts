@@ -25,6 +25,7 @@ export interface HeroWords {
   readonly player: string;
   readonly figure: Figure;
   readonly species: string;
+  readonly lineage?: string;
   readonly role: string;
   readonly subclass: string;
   readonly background: string;
@@ -109,6 +110,7 @@ export const HEROES = {
     player: 'Robin',
     figure: 'mage',
     species: 'species.elf',
+    lineage: 'wood',
     role: 'role.wizard',
     subclass: 'subclass.evoker',
     background: 'background.sage',

@@ -5,9 +5,12 @@ import {
   type Choice,
   type ChoiceKind,
   EMPTY_CHOICE,
+  type Gain,
+  type Lineages,
   type Weapon,
 } from './choices.ts';
 import type { Both } from './foes.ts';
+import { CAST_WITH, LINEAGES, type ReadyLineages } from './ready-lineages.ts';
 import { ROLES } from './ready-roles.ts';
 import { type Ability, SKILL_NAMES, type Skill } from './sheet.ts';
 
@@ -1121,6 +1124,11 @@ const OTHER_NAMES: Readonly<Record<string, readonly string[]>> = {
 export function readyChoices(language: Language): Choice[] {
   /** Picks the text of the language. */
   const say = (text: Both | undefined) => text?.[language === 'en' ? 0 : 1] ?? '';
+  /** Writes what a character receives, the first levels first. */
+  const gainsOf = (gains: readonly ReadyGain[]): Gain[] =>
+    gains
+      .map(([level, name, text]) => ({ level, name: say(name), text: say(text) }))
+      .sort((a, b) => a.level - b.level);
   /** Writes what every kind of choice has. */
   const common = (kind: ChoiceKind, key: string, ready: ReadyChoice) => ({
     ...EMPTY_CHOICE,
@@ -1133,9 +1141,27 @@ export function readyChoices(language: Language): Choice[] {
     skillCount: ready.skillCount ?? 0,
     skills: ready.skills === 'any' ? SKILL_NAMES : (ready.skills ?? []),
     toughness: ready.toughness ?? 0,
-    gains: ready.gains
-      .map(([level, name, text]) => ({ level, name: say(name), text: say(text) }))
-      .sort((a, b) => a.level - b.level),
+    gains: gainsOf(ready.gains),
+  });
+  /** Writes the lineages of a species, and what it gives while none is chosen. */
+  const lineagesOf = (ready: ReadyLineages, { gains }: ReadyChoice): Lineages => ({
+    question: say(ready.question),
+    asks: gains.flatMap(([, name]) => (ready.asks.includes(name[0]) ? [say(name)] : [])),
+    gains: gainsOf(gains),
+    castWith: ready.casts
+      ? { int: say(CAST_WITH.int), wis: say(CAST_WITH.wis), cha: say(CAST_WITH.cha) }
+      : {},
+    grouped: ready.grouped ?? false,
+    options: Object.entries(ready.options).map(([lineage, option]) => ({
+      key: lineage,
+      short: say(option.short),
+      about: say(option.about),
+      name: say(option.name),
+      names: [...option.name, ...(option.also ?? [])],
+      speed: say(option.speed),
+      resistance: say(option.resistance),
+      gains: gainsOf(option.gains),
+    })),
   });
   /** Writes the things carried at the start. */
   const carried = (items: ReadyBackground['items']) =>
@@ -1151,6 +1177,7 @@ export function readyChoices(language: Language): Choice[] {
     ...common('species', key, ready),
     size: say(ready.size),
     speed: say(ready.speed),
+    ...(LINEAGES[key] && { lineages: lineagesOf(LINEAGES[key], ready) }),
   }));
   const roles = Object.entries<ReadyRole>(ROLES).map(([key, ready]) => ({
     ...common('role', key, ready),

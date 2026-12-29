@@ -128,6 +128,8 @@ export const WORDS = [
   'speed',
   'hitDice',
   'resistances',
+  // What the players read in place of the name; empty, they read the name itself.
+  'shownName',
 ] as const;
 export type SheetWord = (typeof WORDS)[number];
 
@@ -137,6 +139,8 @@ export interface Sheet
   readonly level: number | null;
   readonly xp: number | null;
   readonly abilities: Readonly<Record<Ability, number | null>>;
+  /** The points of the background that no ability has received yet. */
+  readonly pointsLeft: number;
   readonly saves: readonly Ability[];
   /** 1 for a skill the character is trained in, 2 for expertise. */
   readonly skills: Readonly<Partial<Record<Skill, 1 | 2>>>;
@@ -164,6 +168,8 @@ export const MAX_LEVEL = 20;
 export const MAX_SCORE = 30;
 export const SPELL_LEVELS = 9;
 export const DEATH_SAVES = 3;
+/** The points a background gives to the abilities. */
+export const BACKGROUND_POINTS = 3;
 
 /** The smallest and the largest value of every number written by hand. */
 export const NUMBERS = {
@@ -215,6 +221,7 @@ export const EMPTY_SHEET: Sheet = {
   level: null,
   xp: null,
   abilities: each(ABILITIES, null),
+  pointsLeft: 0,
   saves: [],
   skills: {},
   corrected: {},

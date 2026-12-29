@@ -2,7 +2,7 @@
 @if (!view().fight) {
   <h1 class="waiting" data-testid="waiting">{{ t().fight.waiting }}</h1>
 } @else if (active(); as pawn) {
-  <h1 data-testid="playing" [class.long]="hasLongWord()">{{ pawn.name }}</h1>
+  <h1 data-testid="playing" [class.long]="isLongName()">{{ pawn.name }}</h1>
   <p class="whose">
     {{ hero && isDown() ? t().fight.isDying : t().fight.theirTurn }}
   </p>
@@ -22,18 +22,23 @@
     }
     @if (hero.cells !== null && !isDown()) {
       <div>
-        <dt data-testid="cells">{{ t().fight.length(hero.cells) }}</dt>
+        @let length = t().fight.length(hero.cells);
+        <dt data-testid="cells" [class.wide]="length.length > 5">{{ length }}</dt>
         <dd>{{ t().fight.toMove }}<br />{{ t().fight.inGold }}</dd>
       </div>
     }
   </dl>
-  @if (hero.carries.length) {
-    <h2>{{ t().fight.carried }}</h2>
-    <ul class="carries" data-testid="carries" [class.long]="isLong()">
-      @for (name of hero.carries; track name) {
-        <li>{{ name }}</li>
-      }
-    </ul>
+  @for (kind of kinds; track kind) {
+    @if (hero[kind].length) {
+      <div class="kind">
+        <h2>{{ t().fight[kind] }}</h2>
+        <ul class="carries" [attr.data-testid]="kind">
+          @for (name of hero[kind]; track name) {
+            <li>{{ name }}</li>
+          }
+        </ul>
+      </div>
+    }
   }
 } @else {
   @if (next(); as pawn) {

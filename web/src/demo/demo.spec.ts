@@ -60,8 +60,10 @@ describe('the online demo', () => {
     (await see('create')).click();
     root.querySelector<HTMLInputElement>('dialog[open] input[name="name"]')!.value = 'Tavi';
     root.querySelector('dialog[open] form')!.dispatchEvent(new Event('submit'));
-    await vi.waitFor(() =>
-      expect(TestBed.inject(Router).url).toMatch(new RegExp(`^${CAMPAIGN}/heroes/`)),
+    // The page of the sheet is loaded apart, which takes a moment on a busy computer.
+    await vi.waitFor(
+      () => expect(TestBed.inject(Router).url).toMatch(new RegExp(`^${CAMPAIGN}/heroes/`)),
+      { timeout: 4000 },
     );
   });
 

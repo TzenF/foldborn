@@ -15,15 +15,21 @@ import {
   fill,
   isOffered,
   levelUp,
+  lineageAbility,
   magicAt,
   named,
   nextStep,
+  placePoints,
+  pointsToPlace,
   raise,
+  recognised,
   skillHint,
+  skillsTwice,
   spellCountHint,
   spellHint,
   spellOn,
   subclassHint,
+  withLineage,
   writeName,
 } from '../src/choices.ts';
 import { readyChoices } from '../src/ready.ts';
@@ -224,6 +230,155 @@ describe('filling in a sheet', () => {
     expect(raise(sheet({ abilities: scores(19) }), { str: 2, dex: 1 }, EN).abilities).toEqual(
       scores(20),
     );
+  });
+});
+
+describe('the points of a background', () => {
+  const sage = ready('background.sage');
+  const wizard = fill(sheet(), ready('role.wizard'), EN, { scores: ready('role.wizard').scores });
+
+  it('come with it, and those left are counted until they are placed', () => {
+    const partly = fill(wizard, sage, EN, { points: { int: 2 } });
+    expect(partly.abilities.int).toBe(wizard.abilities.int! + 2);
+    expect(partly.pointsLeft).toBe(1);
+    expect(pointsToPlace(partly, chosenOn(partly, EN))).toBe(1);
+    const whole = placePoints(partly, { con: 1 }, EN);
+    expect(whole).toMatchObject({ pointsLeft: 0, maxHp: wizard.maxHp! + 1 });
+  });
+
+  it('never come twice', () => {
+    const first = fill(wizard, sage, EN, { points: { int: 2, wis: 1 } });
+    const again = fill(first, sage, EN, { points: { int: 2, wis: 1 } });
+    expect(again.abilities).toEqual(first.abilities);
+    expect(again.pointsLeft).toBe(0);
+    const waiting = fill(wizard, sage, EN);
+    expect(fill(waiting, sage, EN, { points: { int: 3 } })).toEqual(waiting);
+  });
+
+  it('wait for the abilities, and for nobody when the background is unknown or only named', () => {
+    const early = fill(sheet(), sage, EN, { points: { int: 2, wis: 1 } });
+    expect(early).toMatchObject({ pointsLeft: 3, abilities: scores() });
+    const own = { ...early, background: 'Stowaway' };
+    expect(pointsToPlace(own, chosenOn(own, EN))).toBe(0);
+    expect(writeName(early, ready('background.soldier')).pointsLeft).toBe(0);
+    expect(writeName(early, sage).pointsLeft).toBe(3);
+  });
+
+  it('are not asked on a sheet filled in before they were counted', () => {
+    const old = sheet({ background: 'Sage' });
+    expect(pointsToPlace(old, chosenOn(old, EN))).toBe(0);
+  });
+});
+
+describe('a skill given twice', () => {
+  const sage = ready('background.sage');
+  const wizard = sheet({ role: 'Wizard', skills: { arcana: 1, insight: 1 } });
+
+  it('is told, and another one can take its place', () => {
+    expect(skillsTwice(wizard, sage, EN)).toEqual(['arcana']);
+    const replaced = fill(wizard, sage, EN, { skills: [...sage.skills, 'perception'] });
+    const left = fill(wizard, sage, EN, { skills: sage.skills });
+    expect(Object.keys(left.skills).sort()).toEqual(['arcana', 'history', 'insight']);
+    expect(Object.keys(replaced.skills)).toHaveLength(4);
+  });
+
+  it('is no longer told once the background is on the sheet, nor for skills to choose from', () => {
+    expect(skillsTwice(fill(wizard, sage, EN), sage, EN)).toEqual([]);
+    expect(skillsTwice(wizard, ready('role.wizard'), EN)).toEqual([]);
+  });
+});
+
+describe('the lineage of a species', () => {
+  /** Finds a species with one of its lineages, as a page prepares it. */
+  const of = (id: string, key: string, ability?: 'int' | 'wis' | 'cha', choices = FR) => {
+    const choice = ready(id, choices);
+    return withLineage(
+      choice,
+      choice.lineages!.options.find((one) => one.key === key)!,
+      ability,
+    );
+  };
+  const elf = ready('species.elf', FR);
+
+  it('is asked by five species, never by the others', () => {
+    for (const choices of [EN, FR]) {
+      const asking = choices.filter(({ lineages }) => lineages);
+      expect(asking.map(({ id, lineages }) => [id, lineages!.options.length])).toEqual([
+        ['species.dragonborn', 10],
+        ['species.elf', 3],
+        ['species.gnome', 2],
+        ['species.goliath', 6],
+        ['species.tiefling', 3],
+      ]);
+      for (const { lineages, gains } of asking) {
+        expect(lineages!.asks.every((name) => gains.some((gain) => gain.name === name))).toBe(true);
+        expect(lineages!.asks.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('gives a wood elf their speed, and a red dragonborn their resistance', () => {
+    const wood = fill(sheet(), of('species.elf', 'wood', 'int'), FR);
+    expect(wood).toMatchObject({ species: 'Elfe sylvestre', speed: '10,50 m', resistances: '' });
+    expect(wood.features).toContain(
+      'Elfe sylvestre. Vitesse de 10,50 m. Tu connais Druidisme. Ses sorts utilisent l’Intelligence.',
+    );
+    expect(wood.features).not.toMatch(/Drow|Haut-elfe|Choisis|Grande foulée/u);
+    expect(lineageAbility(wood, elf)).toBe('int');
+
+    const red = fill(sheet(), of('species.dragonborn', 'red'), FR);
+    expect(red).toMatchObject({ species: 'Drakéide rouge', speed: '9 m', resistances: 'feu' });
+    expect(red.features).toContain('Souffle de feu. À la place d’une attaque');
+    expect(red.features).not.toMatch(/Ascendance|foudre|Vol draconique/u);
+  });
+
+  it('can wait: the sheet is filled in all the same, and says what remains to choose', () => {
+    const waiting = fill(sheet(), elf, FR);
+    expect(waiting).toMatchObject({ species: 'Elfe', speed: '9 m' });
+    expect(waiting.features).toContain('Lignage elfique. Choisis.');
+    const chosen = fill(waiting, of('species.elf', 'wood'), FR);
+    expect(chosen).toMatchObject({ species: 'Elfe sylvestre', speed: '10,50 m' });
+    expect(chosen.features).not.toContain('Lignage elfique');
+  });
+
+  it('can be changed: the lines of the other one leave, those of the reader stay', () => {
+    const first = fill(sheet({ level: 5 }), of('species.elf', 'drow', 'cha'), FR);
+    expect(first.features).toContain('Vision dans le noir. À 36 m.');
+    expect(first.features).toContain('Ténèbres');
+    const noted = { ...first, features: `${first.features}\nParle en dormant.` };
+    const after = fill(noted, of('species.elf', 'high'), FR);
+    expect(after.features).toContain('Vision dans le noir. À 18 m.');
+    expect(after.features).toContain('Pas brumeux');
+    expect(after.features).toContain('Parle en dormant.');
+    expect(after.features).not.toMatch(/36 m|Ténèbres|Drow/u);
+
+    const red = fill(sheet({ resistances: 'poison' }), of('species.dragonborn', 'red'), FR);
+    expect(red.resistances).toBe('poison, feu');
+    expect(fill(red, of('species.dragonborn', 'blue'), FR).resistances).toBe('poison, foudre');
+  });
+
+  it('keeps a speed written by hand', () => {
+    const quick = sheet({ species: 'Elfe', speed: '12 m' });
+    expect(fill(quick, of('species.elf', 'wood'), FR).speed).toBe('12 m');
+  });
+
+  it('is recognised on a sheet, and brings its spells with the levels', () => {
+    for (const name of ['Elfe des bois', 'wood elf', 'ELFE SYLVESTRE'])
+      expect(recognised(FR, 'species', name)?.lineage?.key).toBe('wood');
+    expect(recognised(FR, 'species', 'Elfe de la lune')).toMatchObject({ id: 'species.elf' });
+    expect(recognised(FR, 'species', 'Elfe de la lune')?.lineage).toBeUndefined();
+    const drow = sheet({ species: 'Drow', level: 2 });
+    expect(nextStep(drow, FR)?.gains.map(({ name }) => name)).toEqual(['Lueurs féeriques']);
+    expect(levelUp({ ...drow, level: 4 }, FR, 5).features).toContain('Ténèbres. Ce sort');
+  });
+
+  it('gives way to a species of the reader with the same name', () => {
+    const drow: OwnChoice = {
+      ...SOLDIER,
+      kind: 'species',
+      content: { ...EMPTY_CHOICE, name: 'Drow' },
+    };
+    expect(recognised(allChoices(FR, [drow]), 'species', 'Drow')?.id).toBe('mine');
   });
 });
 

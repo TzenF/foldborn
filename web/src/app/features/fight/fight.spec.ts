@@ -186,7 +186,8 @@ describe('FightPage', () => {
       expect(read('playing')).toBe('Brann');
       expect(read('hp')).toBe('41');
       expect(read('cells')).toBe('30 ft');
-      expect(read('carries')).toBe('War axe');
+      expect(read('weapons')).toBe('War axe');
+      expect([has('spells'), has('items')]).toEqual([false, false]);
       const page = root.textContent;
       for (const secret of ['Ghost', 'Cursed', 'Spikes', 'traitor', '13'])
         expect(page).not.toContain(secret);

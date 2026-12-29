@@ -51,6 +51,16 @@
         <p data-testid="summary">{{ summary() }}</p>
         <p class="soft">{{ details() }}</p>
         <div class="make">
+          @if (points(); as count) {
+            <a
+              class="button button-main"
+              data-testid="to-points"
+              routerLink="choices/background"
+              queryParamsHandling="preserve"
+            >
+              {{ t().choices.placeOn(count, sheet.background) }}
+            </a>
+          }
           <a
             class="button"
             data-testid="to-choices"
@@ -92,6 +102,17 @@
             type="text"
             [appText]="hero.player"
             (appTextChange)="store.change({ player: $event })"
+          />
+        </label>
+        <label class="field">
+          {{ t().sheet.words.shownName }}
+          <input
+            type="text"
+            data-testid="shown-name"
+            [max]="maxName"
+            [placeholder]="t().foe.sameName"
+            [appText]="sheet.shownName"
+            (appTextChange)="store.write('shownName', $event)"
           />
         </label>
         @for (word of identity; track word) {

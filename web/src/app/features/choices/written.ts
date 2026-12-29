@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { Language } from '../../core/language';
 import { ChoiceStore } from './choice-store';
 
@@ -37,13 +37,17 @@ import { ChoiceStore } from './choice-store';
   host: { role: 'status' },
 })
 export class Written {
+  /** What matters more than the parts just written, if anything does. */
+  readonly instead = input('');
   protected readonly t = inject(Language).texts;
   protected readonly store = inject(ChoiceStore);
   /** Names each part of the sheet once, in plain words. */
   protected readonly sentence = computed(() => {
     const parts = this.store.written();
+    if (this.instead()) return this.instead();
     if (!parts) return '';
-    const { written, and, done, nothingDone } = this.t().choices;
+    const { written, and, done, nothingDone, pointsSettled } = this.t().choices;
+    if (parts.length && parts.every((part) => part === 'pointsLeft')) return pointsSettled;
     const words = new Set(parts.flatMap((part) => written[part] ?? []));
     return words.size ? done(and([...words])) : nothingDone;
   });

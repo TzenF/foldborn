@@ -3,6 +3,7 @@ import {
   ABILITIES,
   type Ability,
   type Attack,
+  BACKGROUND_POINTS,
   type Item,
   MAX_LEVEL,
   type Sheet,
@@ -150,6 +151,36 @@ export const MAX_KIT = 40;
 export const MAX_GAIN = 2_000;
 export const HIT_DICE = [4, 6, 8, 10, 12, 20] as const;
 
+/** One of the lineages of a species of the free rules: the wood elves, the red dragons. */
+export interface Lineage {
+  readonly key: string;
+  /** What its button says. */
+  readonly short: string;
+  readonly about: string;
+  /** What the sheet says: the species, told more closely. */
+  readonly name: string;
+  readonly names: readonly string[];
+  /** Empty when it is the one of the species. */
+  readonly speed: string;
+  /** The damage it resists. */
+  readonly resistance: string;
+  readonly gains: readonly Gain[];
+}
+
+/** What a species asks when it is chosen. */
+export interface Lineages {
+  readonly question: string;
+  /** The names of the features that only ask the question. */
+  readonly asks: readonly string[];
+  /** What the species gives while no lineage is chosen. */
+  readonly gains: readonly Gain[];
+  /** What the sheet says once the ability of its spells is chosen; nothing for a lineage without spells. */
+  readonly castWith: Readonly<Partial<Record<Ability, string>>>;
+  /** The lineages are put together by what is said about them. */
+  readonly grouped: boolean;
+  readonly options: readonly Lineage[];
+}
+
 /** A choice as the lists show it. */
 export interface Choice extends ChoiceContent {
   readonly id: string;
@@ -158,6 +189,9 @@ export interface Choice extends ChoiceContent {
   readonly own: boolean;
   /** Its names in every language, to recognise it on a sheet. */
   readonly names: readonly string[];
+  readonly lineages?: Lineages;
+  /** The lineage already chosen, whose gains are then among the others. */
+  readonly lineage?: Lineage;
 }
 
 /** A spell as the lists show it. */
@@ -253,13 +287,58 @@ export function named(
   );
 }
 
-/** Finds what a sheet says it is. A species is often told more closely: “Elfe des bois” is still an elf. */
+/** Makes a species more precise: what the lineage gives takes the place of the question. */
+export function withLineage(
+  choice: Choice,
+  lineage: Lineage,
+  ability: Ability | null = null,
+): Choice {
+  const words = (ability && choice.lineages?.castWith[ability]) ?? '';
+  const first = lineage.gains.findIndex(({ level }) => level === 1);
+  const gains = lineage.gains.map((gain, at) =>
+    words && at === first ? { ...gain, text: `${gain.text} ${words}` } : gain,
+  );
+  const replaced = [...(choice.lineages?.asks ?? []), ...gains.map(({ name }) => name)];
+  const others = (choice.lineages?.gains ?? []).filter(({ name }) => !replaced.includes(name));
+  return {
+    ...choice,
+    name: lineage.name,
+    speed: lineage.speed || choice.speed,
+    gains: [...gains, ...others].sort((a, b) => a.level - b.level),
+    lineage,
+  };
+}
+
+/** Finds the lineage a name tells: “Drow”, “Elfe des bois”, “Drakéide rouge”. */
+function lineageNamed(choices: readonly Choice[], name: string): Choice | undefined {
+  const wanted = plain(name);
+  if (!wanted) return undefined;
+  for (const choice of choices) {
+    const lineage = choice.lineages?.options.find(({ names }) =>
+      names.some((known) => plain(known) === wanted),
+    );
+    if (lineage) return withLineage(choice, lineage);
+  }
+  return undefined;
+}
+
+/** Finds which ability a sheet gives to the spells of its lineage. */
+export function lineageAbility(sheet: Sheet, { lineages }: Choice): Ability | null {
+  const words = Object.entries(lineages?.castWith ?? {}) as [Ability, string][];
+  return words.find(([, said]) => sheet.features.includes(said))?.[0] ?? null;
+}
+
+/**
+ * Finds what a sheet says it is. A species is often told more closely: “Elfe des bois” is an elf with its lineage, and
+ * “Elfe de la lune” is still an elf.
+ */
 export function recognised(
   choices: readonly Choice[],
   kind: ChoiceKind,
   name: string,
 ): Choice | undefined {
-  const exact = named(choices, kind, name);
+  const exact =
+    named(choices, kind, name) ?? (kind === 'species' ? lineageNamed(choices, name) : undefined);
   if (exact || kind !== 'species') return exact;
   const wanted = plain(name);
   return choices.find(
@@ -513,13 +592,50 @@ export interface Picks {
   readonly scores: readonly (number | null)[];
   /** Writes the starting equipment too. */
   readonly kit: boolean;
+  /** Where the points of a background go. */
+  readonly points: Raise;
 }
 
-const NO_PICKS: Picks = { skills: [], scores: [], kit: false };
+const NO_PICKS: Picks = { skills: [], scores: [], kit: false, points: {} };
 
-/** Writes only the name of a choice on a sheet. */
+/** Writes only the name of a choice on a sheet. Another background brings no point with its name alone. */
 export function writeName(sheet: Sheet, { kind, name }: Pick<Choice, 'kind' | 'name'>): Sheet {
-  return { ...sheet, [kind]: name };
+  const isOther = kind === 'background' && name !== sheet.background;
+  return { ...sheet, [kind]: name, ...(isOther && { pointsLeft: 0 }) };
+}
+
+/** Takes away what the app wrote for the other lineages of a species, letter for letter: the rest is the reader's. */
+function withoutOtherLineages(text: string, choice: Choice): string {
+  const { lineages } = choice;
+  if (!lineages) return text;
+  const abilities = [null, ...(Object.keys(lineages.castWith) as Ability[])];
+  const others = [
+    ...lineages.gains,
+    ...lineages.options.flatMap((option) =>
+      abilities.flatMap((ability) => withLineage(choice, option, ability).gains),
+    ),
+  ];
+  const kept = choice.gains.map(lineOf);
+  const dropped = new Set(others.map(lineOf).filter((line) => !kept.includes(line)));
+  return text
+    .split('\n')
+    .filter((line) => !dropped.has(line.trim()))
+    .join('\n');
+}
+
+/** Writes what a lineage resists, in place of what the one before resisted. */
+function withResistance(
+  text: string,
+  before: Lineage | undefined,
+  now: Lineage | undefined,
+): string {
+  const words = text.split(/,\s*/u).filter((word) => word.trim());
+  const kept = words.filter(
+    (word) => !before?.resistance || plain(word) !== plain(before.resistance),
+  );
+  const isKnown = kept.some((word) => plain(word) === plain(now?.resistance ?? ''));
+  if (kept.length === words.length && (isKnown || !now?.resistance)) return text;
+  return [...kept, ...(now?.resistance && !isKnown ? [now.resistance] : [])].join(', ');
 }
 
 /**
@@ -532,15 +648,23 @@ export function fill(
   choices: readonly Choice[],
   picks: Partial<Picks> = {},
 ): Sheet {
-  const { skills, scores, kit } = { ...NO_PICKS, ...picks };
+  const { skills, scores, kit, points } = { ...NO_PICKS, ...picks };
   const level = before.level ?? 1;
+  const old = recognised(choices, choice.kind, before[choice.kind]);
+  const isSame = old?.id === choice.id;
+  const hadSpeed = isSame && !!choice.speed && before.speed === old.speed;
   const training = choice.training.split('\n').filter(Boolean);
   const gains = gainsAt(choice, level).map(lineOf);
   const renamed = { ...writeName(before, choice), level };
   const base: Sheet = {
     ...renamed,
     size: before.size || choice.size,
-    speed: before.speed || choice.speed,
+    speed: hadSpeed ? choice.speed : before.speed || choice.speed,
+    resistances: withResistance(
+      before.resistances,
+      isSame ? old.lineage : undefined,
+      choice.lineage,
+    ),
     saves: before.saves.length || !choice.saves.length ? before.saves : choice.saves,
     skills: {
       ...Object.fromEntries(skills.map((skill) => [skill, 1])),
@@ -551,9 +675,14 @@ export function fill(
     ) as Sheet['abilities'],
     proficiencies: withLines(before.proficiencies, training),
     feats: choice.feat ? withLines(before.feats, [choice.feat]) : before.feats,
-    features: withLines(before.features, gains),
+    features: withLines(withoutOtherLineages(before.features, choice), gains),
   };
-  const sheet = kit ? withKit(base, choice) : base;
+  // The points of a background come with it, once: filling in the same one again adds none.
+  const isNewBackground = choice.kind === 'background' && !isSame && choice.abilities.length > 0;
+  const raised = isNewBackground
+    ? placed({ ...base, pointsLeft: BACKGROUND_POINTS }, points)
+    : base;
+  const sheet = kit ? withKit(raised, choice) : raised;
   // A new class or species changes numbers already worked out; the boxes still empty receive theirs.
   const followed = withNumbers(follow({ ...before, level }, sheet, choices), choices);
   // What the character wears is only known with the starting equipment.
@@ -611,6 +740,38 @@ function withAbilities(sheet: Sheet, by: Raise): Sheet {
 /** Raises some abilities, up to 20, and what depends on them. */
 export function raise(sheet: Sheet, by: Raise, choices: readonly Choice[]): Sheet {
   return follow(sheet, withAbilities(sheet, by), choices);
+}
+
+/** Raises some abilities with the points of the background, and counts those that are left. */
+function placed(sheet: Sheet, by: Raise): Sheet {
+  const used = ABILITIES.reduce(
+    (sum, ability) => sum + (sheet.abilities[ability] === null ? 0 : (by[ability] ?? 0)),
+    0,
+  );
+  return { ...withAbilities(sheet, by), pointsLeft: Math.max(0, sheet.pointsLeft - used) };
+}
+
+/** Places some of the points the background still has to give, with what depends on the abilities. */
+export function placePoints(sheet: Sheet, by: Raise, choices: readonly Choice[]): Sheet {
+  return follow(sheet, placed(sheet, by), choices);
+}
+
+/** Tells how many points of the background still wait: none for a background the lists do not know. */
+export function pointsToPlace(sheet: Sheet, { background }: Chosen): number {
+  return background?.abilities.length ? sheet.pointsLeft : 0;
+}
+
+/** Tells whether a choice gives all its skills, with nothing to choose. */
+export function givesSkills({ skills, skillCount }: ChoiceContent): boolean {
+  return skills.length > 0 && skills.length <= skillCount;
+}
+
+/** Lists the skills a choice would give to a character who already has them; none once the choice is on the sheet. */
+export function skillsTwice(sheet: Sheet, choice: Choice, choices: readonly Choice[]): Skill[] {
+  const isThere = recognised(choices, choice.kind, sheet[choice.kind])?.id === choice.id;
+  return isThere || !givesSkills(choice)
+    ? []
+    : choice.skills.filter((skill) => sheet.skills[skill]);
 }
 
 /** What reaching the next level brings. */

@@ -11,6 +11,7 @@ import type {
   HeroSave,
   NewCreature,
   NewMap,
+  RestSave,
   TrashItem,
   TrashKind,
 } from '@rules/campaign';
@@ -179,6 +180,14 @@ export class Api {
   ): Promise<Versioned> {
     const body = { version, ground, things, pawns, marks, fight, heroes };
     return this.put(`/api/maps/${id}/state`, body);
+  }
+
+  /** Writes what a rest changes on several sheets, or what undoes it: all of it, or nothing. */
+  rest(
+    campaignId: string,
+    heroes: readonly RestSave[],
+  ): Promise<{ heroes: readonly (Versioned & { id: string })[] }> {
+    return this.put(`/api/campaigns/${campaignId}/rest`, { heroes });
   }
 
   /** Reads what the players may see of a map. */

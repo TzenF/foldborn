@@ -8,7 +8,7 @@ import { BELOW, CRYPT, MILL, MILLER, SKELETON, VILLAGE, WREN } from '../../testi
 import { CampaignPage } from './campaign';
 
 describe('CampaignPage', () => {
-  const api = { campaign: vi.fn() };
+  const api = { campaign: vi.fn(), rest: vi.fn() };
 
   /** Opens the page of the campaign. */
   async function open(part: Partial<Campaign> = {}) {
@@ -69,6 +69,16 @@ describe('CampaignPage', () => {
     expect(byId(root, 'resume').getAttribute('href')).toBe('/campaigns/mill/maps/crypt/fight');
     expect(root.querySelectorAll('.button-main')).toHaveLength(1);
     expect(has(root, 'chapter')).toBe(true);
+  });
+
+  it('offers a rest to the group, but not during a fight', async () => {
+    const root = await open();
+    expect(byId(root, 'short-rest').getAttribute('href')).toBe('/campaigns/mill/rest/short');
+    expect(byId(root, 'long-rest').getAttribute('href')).toBe('/campaigns/mill/rest/long');
+    TestBed.resetTestingModule();
+    const { creatures } = MILL;
+    const { fight } = startFight(sceneOf(CRYPT, creatures), creatures, { p1: 9, p2: 12 });
+    expect(has(await open({ maps: [{ ...CRYPT, fight }] }), 'long-rest')).toBe(false);
   });
 
   it('says where to start when nothing is prepared', async () => {

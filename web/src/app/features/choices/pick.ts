@@ -37,7 +37,11 @@ export class Pick {
   private readonly offered = computed(() => this.store.offered(this.kind()));
   private readonly found = computed(() => {
     const words = plain(this.typed());
-    return this.offered().filter(({ names }) => names.some((name) => plain(name).includes(words)));
+    return this.offered().filter(({ names, lineages }) =>
+      [...names, ...(lineages?.options.flatMap((one) => one.names) ?? [])].some((name) =>
+        plain(name).includes(words),
+      ),
+    );
   });
   protected readonly yours = computed(() => this.found().filter(({ own }) => own));
   /** Those of the free rules; for a subclass, those of the class of the character come first. */
@@ -47,11 +51,13 @@ export class Pick {
   protected readonly hasReady = computed(() => this.offered().some(({ own }) => !own));
   /** The one being read: the last one picked, else the one on the sheet, else the first that suits. */
   protected readonly shown = computed(() => {
-    const picked = this.store.all().find(({ id }) => id === this.picked());
+    const all = this.store.all();
+    const picked = all.find(({ id }) => id === this.picked());
     if (picked?.kind === this.kind()) return picked;
-    const onSheet = recognised(this.store.all(), this.kind(), this.current());
+    // A species told more closely is shown whole, with its question.
+    const onSheet = recognised(all, this.kind(), this.current())?.id;
     return (
-      onSheet ??
+      all.find(({ id }) => id === onSheet) ??
       this.offered().find((choice) => !choice.own && this.fits(choice)) ??
       this.offered()[0]
     );
