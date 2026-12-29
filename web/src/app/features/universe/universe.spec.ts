@@ -127,6 +127,7 @@ describe('UniversePage', () => {
     type(byId(root, 'name'), 'The White Mill');
     fixture.detectChanges();
     expect(byId(root, 'home').textContent).toContain('The White Mill');
+    expect(document.title).toBe('Settings | The White Mill');
     byId(root, 'language').click();
     fixture.detectChanges();
     expect(root.querySelector('h1')!.textContent).toBe('Réglages');
@@ -135,5 +136,6 @@ describe('UniversePage', () => {
   it('has no menu while the campaign is being created', async () => {
     const { root } = await open();
     expect(root.querySelector('app-campaign-bar')).toBeNull();
+    expect(document.title).toBe('New campaign | Foldborn');
   });
 });

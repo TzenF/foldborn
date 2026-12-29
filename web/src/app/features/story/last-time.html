@@ -1,7 +1,7 @@
 @if (campaign.problem(); as problem) {
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (next(); as next) {
-  <app-campaign-bar [campaign]="campaign.value()!" on="story" inside />
+  <app-campaign-bar [campaign]="campaign.value()!" on="story" [tab]="t().pages.tabs.lastTime" />
   <header class="banner">
     <img [src]="pictureOf(campaign.value()!)" alt="" />
     <nav class="trail">
@@ -79,6 +79,7 @@
           <a
             class="link"
             data-testid="add-date"
+            (click)="found.wanted.set('date')"
             [routerLink]="['/campaigns', id(), 'chapters', last.id]"
             >{{ t().last.addDate }}</a
           >

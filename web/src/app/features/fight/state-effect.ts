@@ -1,7 +1,8 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { MAX_EFFECT, conditionOf, plainState } from '@rules/conditions';
 import { Api } from '../../core/api';
 import { Language } from '../../core/language';
+import { cursor } from '../../shared/cursor';
 import { FightStore } from './fight-store';
 
 /** What a state changes: the rules of the game say it, or the game master wrote it for one they invented. */
@@ -16,7 +17,7 @@ import { FightStore } from './fight-store';
       }
     } @else if (own() && !isWriting()) {
       <p>{{ own() }}</p>
-      <button type="button" class="link" data-testid="rewrite" (click)="isWriting.set(true)">
+      <button #opener type="button" class="link" data-testid="rewrite" (click)="rewrite()">
         {{ t().states.rewrite }}
       </button>
     } @else {
@@ -89,6 +90,16 @@ export class StateEffect {
     () => this.store.campaign.value()?.stateTexts[plainState(this.state())] ?? '',
   );
 
+  private readonly opener = viewChild<ElementRef<HTMLElement>>('opener');
+  private readonly field = viewChild<ElementRef<HTMLElement>>('field');
+  private readonly cursorTo = cursor();
+
+  /** Opens the text again, to correct it. */
+  protected rewrite(): void {
+    this.isWriting.set(true);
+    this.cursorTo(this.field);
+  }
+
   /** Keeps what the game master wrote, for the whole campaign; an empty text forgets it. */
   protected async keep(event: Event, text: string): Promise<void> {
     event.preventDefault();
@@ -97,6 +108,7 @@ export class StateEffect {
       const { id } = this.store.campaign.value()!;
       this.store.update(await this.api.writeStateText(id, this.state(), text.trim()));
       this.isWriting.set(false);
+      this.cursorTo(() => this.opener() ?? this.field());
     } catch {
       this.hasFailed.set(true);
     }

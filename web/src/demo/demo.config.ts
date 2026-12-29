@@ -23,7 +23,7 @@ import { DEMO_TEXTS } from './demo-texts';
 import { FirstTurn } from './first-turn';
 
 /** The pages of Foldborn, where the first one makes room for the one of the demo. */
-const pages: Routes = [
+export const demoRoutes: Routes = [
   { path: '', loadComponent: () => import('./demo-home').then((m) => m.DemoHome) },
   ...routes.map((route) => (route.path === '' ? { ...route, path: 'campaigns' } : route)),
 ];
@@ -52,7 +52,7 @@ export const demoConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(
-      pages,
+      demoRoutes,
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
     ),

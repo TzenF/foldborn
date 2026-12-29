@@ -53,7 +53,7 @@
                   <button type="submit" class="button" data-testid="keep">
                     {{ t().loot.keep }}
                   </button>
-                  <button type="button" class="link" (click)="corrected.set(null)">
+                  <button type="button" class="link" data-testid="cancel" (click)="correct(null)">
                     {{ t().loot.cancel }}
                   </button>
                 </div>
@@ -70,11 +70,12 @@
               </div>
               <app-loot-count [loot]="one" (changed)="count(one, $event)" />
               <button
+                #corrector
                 type="button"
                 class="link"
                 data-testid="correct"
                 [attr.aria-label]="t().loot.correctItem(one.name)"
-                (click)="corrected.set(one.id)"
+                (click)="correct(one.id)"
               >
                 {{ t().loot.correct }}
               </button>

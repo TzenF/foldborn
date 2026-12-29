@@ -2,7 +2,7 @@ import type { Creature } from '@rules/campaign';
 import { EMPTY_CHOICE, EMPTY_SPELL, type OwnChoice } from '@rules/choices';
 import { EMPTY_SHEET, type Sheet } from '@rules/sheet';
 import { openHero } from '../../testing/hero';
-import { byId, settle } from '../../testing/page';
+import { byId, cursorIn, settle } from '../../testing/page';
 import { MILL, WREN } from '../../testing/samples';
 import { ChoicesPage } from './choices';
 
@@ -172,7 +172,7 @@ describe('ChoicesPage', () => {
         abilities: { ...abilities, str: 17, con: 15 },
         pointsLeft: 0,
       });
-      expect(texts('points-left')).toEqual([]);
+      expect(texts('left-background')).toEqual([]);
       expect(texts('place')).toEqual([]);
     });
 
@@ -180,18 +180,18 @@ describe('ChoicesPage', () => {
       const { click, more, root, saved, texts } = await soldier();
       click('fill');
       expect((await saved()).sheet).toMatchObject({ abilities, pointsLeft: 3 });
-      expect(byId(root, 'points-left').textContent).toBe('3 points to place');
+      expect(byId(root, 'left-background').textContent).toBe('3 points to place');
       expect(byId(root, 'written').textContent).toContain('3 points are still to be placed');
       expect(byId<HTMLButtonElement>(root, 'place').disabled).toBe(true);
       more('point-str');
       more('point-str');
       click('place');
       expect((await saved()).sheet).toMatchObject({ abilities: { str: 17 }, pointsLeft: 1 });
-      expect(byId(root, 'points-left').textContent).toBe('1 point to place');
+      expect(byId(root, 'left-background').textContent).toBe('1 point to place');
       more('point-con');
       click('place');
       expect((await saved()).sheet.abilities).toEqual({ ...abilities, str: 17, con: 15 });
-      expect(texts('points-left')).toEqual([]);
+      expect(texts('left-background')).toEqual([]);
       expect(root.querySelectorAll('.button-main')).toHaveLength(1);
     });
 
@@ -200,11 +200,11 @@ describe('ChoicesPage', () => {
       click('fill');
       click('settle');
       expect((await saved()).sheet).toMatchObject({ abilities, pointsLeft: 0 });
-      expect(texts('points-left')).toEqual([]);
+      expect(texts('left-background')).toEqual([]);
       click('fill');
       expect((await saved()).sheet).toMatchObject({ abilities, pointsLeft: 0 });
       click('points-again');
-      expect(byId(root, 'points-left').textContent).toBe('3 points to place');
+      expect(byId(root, 'left-background').textContent).toBe('3 points to place');
     });
 
     it('wait for the abilities to be filled in', async () => {
@@ -213,7 +213,7 @@ describe('ChoicesPage', () => {
       click('fill');
       expect((await saved()).sheet.pointsLeft).toBe(3);
       expect(texts('points-empty')).toHaveLength(1);
-      expect(byId(root, 'points-left')).toBeTruthy();
+      expect(byId(root, 'left-background')).toBeTruthy();
     });
   });
 
@@ -358,6 +358,79 @@ describe('ChoicesPage', () => {
     const { root, fixture, texts } = await open('spells', {}, [SPARK], ['spells']);
     await listed(root, fixture);
     expect(texts('spell')).toEqual(['Red spark']);
+  });
+
+  describe('the languages', () => {
+    /** Reads what the sheet has just received. */
+    const spoken = async (saved: () => Promise<Creature>) => (await saved()).sheet.languages;
+
+    it('are picked, then taken off, and the sheet says the same', async () => {
+      const { choose, click, root, texts, saved } = await open('languages', {});
+      expect(texts('language')).toHaveLength(19);
+      expect(byId(root, 'tab-languages').textContent).toContain('0 on the sheet');
+      expect(byId(root, 'left-languages').textContent).toBe('3 to choose');
+      choose('language', 'Common');
+      choose('language', 'Elvish');
+      expect(await spoken(saved)).toBe('Common, Elvish');
+      expect(byId(root, 'tab-languages').textContent).toContain('2 on the sheet');
+      expect(byId(root, 'languages-left').textContent).toBe(
+        '1 language is still to choose. You decide.',
+      );
+      const pressed = root.querySelectorAll('[data-testid="language"][aria-pressed="true"]');
+      expect([...pressed].map((one) => one.textContent!.trim())).toEqual(['Common', 'Elvish']);
+      click('remove');
+      expect(await spoken(saved)).toBe('Elvish');
+      expect(cursorIn()).toBe('remove');
+      choose('language', 'Elvish');
+      expect(await spoken(saved)).toBe('');
+      click('undo');
+      expect(await spoken(saved)).toBe('Elvish');
+    });
+
+    it('can be any other, and what was written by hand stays', async () => {
+      const { choose, click, write, root, texts, saved } = await open('languages', {
+        languages: 'Le commun et le patois du port (à peine)',
+      });
+      expect(texts('held').map((one) => one.replace('Remove', '').trim())).toEqual([
+        'Le commun',
+        'le patois du port (à peine)',
+      ]);
+      expect(byId(root, 'language').getAttribute('aria-pressed')).toBe('true');
+      await write('search-list', 'Old speech');
+      expect(texts('language')).toEqual([]);
+      click('write-own');
+      expect(await spoken(saved)).toBe('Le commun et le patois du port (à peine), Old speech');
+      expect(texts('language')).toHaveLength(19);
+      expect(cursorIn()).toBe('search-list');
+      choose('language', 'Common');
+      expect(await spoken(saved)).toBe('le patois du port (à peine), Old speech');
+    });
+
+    it('are searched, and one of the list is never offered twice', async () => {
+      const { write, root, texts } = await open('languages', {});
+      await write('search-list', 'gn');
+      expect(texts('language')).toEqual(['Common Sign Language', 'Gnomish']);
+      expect(texts('write-own')).toEqual(['Write “gn”']);
+      await write('search-list', 'elvish');
+      expect(root.querySelector('[data-testid="write-own"]')).toBeNull();
+    });
+
+    it('say what a class adds', async () => {
+      const { root } = await open('languages', { role: 'Rogue', level: 1, languages: 'Common' });
+      expect(byId(root, 'allowed').textContent).toContain('Thieves’ Cant, and one more');
+      expect(byId(root, 'left-languages').textContent).toBe('4 to choose');
+    });
+
+    it('of D&D go when the campaign hides them, those of the sheet stay', async () => {
+      const page = await open('languages', { languages: 'Etruscan' }, [], ['languages']);
+      expect(page.texts('language')).toEqual([]);
+      expect(page.root.textContent).toContain('Write those of your world');
+      expect(page.texts('held')[0]).toContain('Etruscan');
+      expect(page.texts('left-languages')).toEqual([]);
+      await page.write('search-list', 'Latin');
+      page.click('write-own');
+      expect(await spoken(page.saved)).toBe('Etruscan, Latin');
+    });
   });
 
   it('goes up a level only when asked, with what the die gave', async () => {

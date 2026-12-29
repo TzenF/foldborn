@@ -1,11 +1,9 @@
 @if (store.campaign.problem(); as problem) {
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (store.campaign.value(); as campaign) {
-  <app-campaign-bar [campaign]="campaign" [on]="hero() ? 'people' : 'settings'" inside />
+  <app-campaign-bar [campaign]="campaign" [on]="hero() ? 'people' : 'settings'" [tab]="title()" />
   <main>
-    <h1>
-      {{ old() ? t().choices.form.correct(old()!.content.name) : t().choices.create[what()] }}
-    </h1>
+    <h1>{{ title() }}</h1>
     <p class="soft">{{ old() ? t().choices.form.sheets : t().choices.form.help }}</p>
     <div class="names">
       <label class="field">

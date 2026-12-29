@@ -5,6 +5,7 @@ import { Api } from '../../core/api';
 import { Language } from '../../core/language';
 import { LastCampaign } from '../../core/last-campaign';
 import { Loaded } from '../../core/loaded';
+import { writeTab } from '../../core/tab-title';
 import { Door } from '../../shared/door';
 import { LanguageSwitch } from '../../shared/language-switch';
 import { Problem } from '../../shared/problem';
@@ -30,6 +31,7 @@ export class Home {
 
   /** Asks for the campaigns as soon as the page exists. */
   constructor() {
+    writeTab(() => this.t().homeTab);
     this.load();
   }
 

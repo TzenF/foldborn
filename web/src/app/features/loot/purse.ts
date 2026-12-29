@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import type { Creature } from '@rules/campaign';
 import {
   type Coins,
@@ -13,6 +13,7 @@ import {
 import { COINS, type Coin, MAX_COINS } from '@rules/sheet';
 import type { Api } from '../../core/api';
 import { Language } from '../../core/language';
+import { cursor } from '../../shared/cursor';
 import { NumberField } from '../../shared/fields';
 
 /** The metals that are always shown, even when there are none. */
@@ -53,10 +54,15 @@ export class PurseView {
     return share && this.write(share.coins);
   });
 
+  private readonly opener = viewChild<ElementRef<HTMLElement>>('opener');
+  private readonly field = viewChild<ElementRef<HTMLElement>>('amountField');
+  private readonly cursorTo = cursor();
+
   /** Opens the form with nothing in it, or closes it. */
   protected toggle(): void {
     this.amount.set(NO_COINS);
     this.isOpen.update((open) => !open);
+    this.cursorTo(() => this.field() ?? this.opener());
   }
 
   /** Writes how many coins of one metal come in or go out. */
@@ -67,7 +73,7 @@ export class PurseView {
   /** Adds the amount to the purse, or spends it. */
   protected async fill(isSpent: boolean): Promise<void> {
     const coins = isSpent ? opposite(this.amount()) : this.amount();
-    if (await this.act()((api) => api.fillPurse(this.campaignId(), coins))) this.isOpen.set(false);
+    if (await this.act()((api) => api.fillPurse(this.campaignId(), coins))) this.toggle();
   }
 
   /** Shares the purse, or undoes the last share. */

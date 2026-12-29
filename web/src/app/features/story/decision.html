@@ -19,6 +19,7 @@
       <legend class="visually-hidden">{{ t().tale.answer($index + 1) }}</legend>
       <div class="line">
         <input
+          #answer
           type="text"
           data-testid="answer-text"
           [attr.aria-label]="t().tale.choice"
@@ -73,6 +74,7 @@
     </fieldset>
   }
   <button
+    #adder
     type="button"
     class="button"
     data-testid="add-answer"

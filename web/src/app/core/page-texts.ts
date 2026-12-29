@@ -35,6 +35,18 @@ export const PAGES_EN = {
   readUniverse: 'Read the universe',
   editUniverse: 'Change it',
   language: 'Language',
+
+  /** The tabs of the browser. The players may read them: they say what a page is, never what is in it. */
+  tabs: {
+    chapter: 'Chapter',
+    lastTime: 'Last time',
+    foe: 'Enemy',
+    other: 'Character',
+    map: 'Map',
+    fight: 'Fight',
+    trash: 'Trash',
+    table: 'Players’ view',
+  },
 };
 export const PAGES_FR: typeof PAGES_EN = {
   campaigns: 'Campagnes',
@@ -73,4 +85,15 @@ export const PAGES_FR: typeof PAGES_EN = {
   readUniverse: 'Lire l’univers',
   editUniverse: 'Le modifier',
   language: 'Langue',
+
+  tabs: {
+    chapter: 'Chapitre',
+    lastTime: 'La dernière fois',
+    foe: 'Ennemi',
+    other: 'Personnage',
+    map: 'Carte',
+    fight: 'Combat',
+    trash: 'Corbeille',
+    table: 'Vue des joueurs',
+  },
 };

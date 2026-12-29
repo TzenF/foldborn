@@ -3,7 +3,7 @@
 } @else if (campaign.value()) {
   <img class="landscape" [src]="pictureOf(campaign.value()!)" alt="" />
   @if (campaign.value()!.ready) {
-    <app-campaign-bar [campaign]="campaign.value()!" on="people" inside />
+    <app-campaign-bar [campaign]="campaign.value()!" on="people" [tab]="t().pages.players" />
   }
   <main>
     <div class="trail">

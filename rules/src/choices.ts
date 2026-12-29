@@ -20,6 +20,9 @@ import {
 /** What can be chosen from a list instead of being written by hand. */
 export const CHOICE_KINDS = ['species', 'role', 'subclass', 'background'] as const;
 export type ChoiceKind = (typeof CHOICE_KINDS)[number];
+/** The tabs of the page where a character is made, in order. */
+export const CHOICE_PARTS = [...CHOICE_KINDS, 'languages', 'spells', 'level'] as const;
+export type ChoicePart = (typeof CHOICE_PARTS)[number];
 
 /** The classes of the free rules that cast spells, each with its own list. */
 export const CASTERS = [
@@ -142,7 +145,7 @@ export type NewChoice =
   | { readonly kind: 'spell'; readonly content: SpellContent };
 
 /** What a campaign can stop offering at once: everything the reader made, or a part of the free rules. */
-export const HIDEABLE = ['own', 'species', 'roles', 'backgrounds', 'spells'] as const;
+export const HIDEABLE = ['own', 'species', 'roles', 'backgrounds', 'languages', 'spells'] as const;
 export type Hideable = (typeof HIDEABLE)[number];
 
 export const MAX_GAINS = 60;

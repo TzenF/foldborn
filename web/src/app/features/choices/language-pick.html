@@ -1,0 +1,72 @@
+@let words = t().choices.languages;
+<div class="list">
+  <label>
+    <span class="visually-hidden">{{ words.search }}</span>
+    <input
+      #field
+      type="search"
+      class="search"
+      data-testid="search-list"
+      autocomplete="off"
+      maxlength="80"
+      [placeholder]="words.search"
+      [value]="typed()"
+      (input)="typed.set($any($event.target).value)"
+    />
+  </label>
+  @if (invented(); as name) {
+    <button type="button" class="button" data-testid="write-own" (click)="write(name)">
+      {{ words.write(name) }}
+    </button>
+  }
+  @for (group of groups(); track group.title) {
+    <h2>{{ group.title }}</h2>
+    <div class="ready">
+      @for (one of group.languages; track one.name) {
+        <button
+          type="button"
+          class="choice"
+          data-testid="language"
+          [attr.aria-pressed]="isHere(one.names)"
+          (click)="toggle(one.names, one.name)"
+        >
+          {{ one.name }}
+        </button>
+      }
+    </div>
+  } @empty {
+    <p class="soft">{{ isHidden() ? words.hidden : words.nothing }}</p>
+  }
+</div>
+<aside>
+  <h2>{{ words.onSheet }}</h2>
+  @if (!isHidden()) {
+    <p class="soft" data-testid="allowed">
+      {{ words.allowed }}
+      @if (role(); as role) {
+        {{ words.fromRole[role] }}
+      }
+    </p>
+  }
+  @if (left(); as left) {
+    <p class="hint" data-testid="languages-left">{{ words.toChoose(left) }}</p>
+  }
+  @for (name of held(); track $index) {
+    <div class="held" data-testid="held">
+      <strong>{{ name }}</strong>
+      <button
+        #minus
+        type="button"
+        class="link"
+        data-testid="remove"
+        [attr.aria-label]="t().sheet.removeLine(name)"
+        (click)="remove($index)"
+      >
+        {{ words.remove }}
+      </button>
+    </div>
+  } @empty {
+    <p class="soft">{{ words.none }}</p>
+  }
+  <app-written />
+</aside>

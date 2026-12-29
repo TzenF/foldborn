@@ -1,19 +1,20 @@
-# Publishes the online demo on GitHub Pages, only when every test passes: same container, same commands as in development.
+# Tests every branch, in the same container and with the same commands as in development. On main, and only when all of it
+# passes, publishes the online demo on GitHub Pages.
 # One-off setting in the repository: Settings > Pages > Source: GitHub Actions.
 name: Demo
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One publication at a time; one in progress is never cancelled.
+# One run at a time for each branch: a new push replaces the last one, except on main, where a publication always ends.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: demo-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
@@ -41,11 +42,13 @@ jobs:
         run: make build-demo
 
       - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
         with:
           path: web/dist/demo/browser
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

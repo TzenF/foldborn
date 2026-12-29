@@ -61,6 +61,7 @@ describe('Guest', () => {
     expect(location.pathname).toBe('/');
     expect(byId(root, 'playing').textContent).toBe('Brann');
     expect(root.textContent).toContain('It is their turn');
+    expect(document.title).toBe('Players’ view | Foldborn');
   });
 
   it('shows a picture or a letter over the map, which waits behind as it was', async () => {

@@ -4,6 +4,7 @@ import type { TrashItem } from '@rules/campaign';
 import { Api } from '../../core/api';
 import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
+import { nameTab } from '../../core/tab-title';
 import { BoardView } from '../../shared/board-view';
 import { CreatureToken } from '../../shared/creature-token';
 import { Door } from '../../shared/door';
@@ -27,6 +28,7 @@ export class TrashPage {
 
   /** Reads the trash as soon as the page exists. */
   constructor() {
+    nameTab(() => this.t().pages.tabs.trash);
     this.load();
   }
 

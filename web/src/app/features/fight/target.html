@@ -87,7 +87,7 @@
   <div class="row">
     <h3>{{ t().fight.states }}</h3>
     @if (!isAdding() && one.states.length < limits.states) {
-      <button type="button" class="link" data-testid="add-state" (click)="isAdding.set(true)">
+      <button #opener type="button" class="link" data-testid="add-state" (click)="open(true)">
         {{ t().fight.addState }}
       </button>
     }
@@ -149,7 +149,9 @@
       </datalist>
       <p id="rounds-help" class="soft">{{ t().fight.roundsHelp }}</p>
       <button type="submit" class="button main" data-testid="give-state">{{ t().add }}</button>
-      <button type="button" class="button" (click)="isAdding.set(false)">{{ t().cancel }}</button>
+      <button type="button" class="button" data-testid="no-state" (click)="open(false)">
+        {{ t().cancel }}
+      </button>
     </form>
   }
   <app-spell-kept [pawn]="one" />

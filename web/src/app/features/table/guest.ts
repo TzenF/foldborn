@@ -11,6 +11,7 @@ import {
 import { type TableView, isCode } from '@rules/invitation';
 import { Api } from '../../core/api';
 import { Language } from '../../core/language';
+import { nameTab } from '../../core/tab-title';
 import { SeenHandoutView } from '../../shared/seen-handout';
 import { pictureOf } from '../../shared/worlds';
 import { Keypad } from './keypad';
@@ -97,6 +98,7 @@ export class Guest {
 
   /** Uses the code of the QR code when the address holds one, then follows the table. */
   constructor() {
+    nameTab(() => this.t().pages.tabs.table);
     const window = inject(DOCUMENT).defaultView!;
     const code = window.location.pathname.slice(1);
     if (isCode(code)) {

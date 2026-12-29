@@ -4,6 +4,7 @@ import { CAMPAIGN_ID, CAVE_ID } from '@demo/addresses';
 import type { Creature } from '@rules/campaign';
 import type { World } from '@rules/worlds';
 import { Language } from '../app/core/language';
+import { writeTab } from '../app/core/tab-title';
 import { CreatureDialog } from '../app/shared/creature-dialog';
 import { Door } from '../app/shared/door';
 import { LanguageSwitch } from '../app/shared/language-switch';
@@ -30,6 +31,11 @@ export class DemoHome {
   private readonly router = inject(Router);
   private readonly dialog = viewChild.required(CreatureDialog);
   private readonly things = viewChild.required<ElementRef<HTMLElement>>('things');
+
+  /** Says in the tab what Foldborn is. */
+  constructor() {
+    writeTab(() => this.language.texts().homeTab);
+  }
 
   /** Asks who the new character is. */
   protected create(): void {

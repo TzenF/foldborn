@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, inject, viewChild, viewChildren } from '@angular/core';
 import { addLine, removeLine } from '@rules/sheet';
 import { Language } from '../../../core/language';
+import { cursor } from '../../../shared/cursor';
 import { TextField } from '../../../shared/fields';
 import { HeroStore } from '../hero-store';
 
@@ -14,6 +15,7 @@ import { HeroStore } from '../hero-store';
     @for (extra of store.sheet().extras; track $index) {
       <div class="line" data-testid="extra">
         <input
+          #name
           class="quiet"
           [placeholder]="t().sheet.extraName"
           [attr.aria-label]="t().sheet.extraName"
@@ -38,7 +40,7 @@ import { HeroStore } from '../hero-store';
         </button>
       </div>
     }
-    <button type="button" class="button" data-testid="add-extra" (click)="add()">
+    <button #adder type="button" class="button" data-testid="add-extra" (click)="add()">
       {{ t().sheet.addExtra }}
     </button>
   `,
@@ -76,13 +78,19 @@ export class Extras {
   protected readonly t = inject(Language).texts;
   protected readonly store = inject(HeroStore);
 
+  private readonly names = viewChildren<ElementRef<HTMLElement>>('name');
+  private readonly adder = viewChild<ElementRef<HTMLElement>>('adder');
+  private readonly cursorTo = cursor();
+
   /** Adds an empty field. */
   protected add(): void {
     this.store.apply((sheet) => addLine(sheet, 'extras'));
+    this.cursorTo(() => this.names().at(-1));
   }
 
   /** Removes a field. */
   protected remove(at: number): void {
     this.store.apply((sheet) => removeLine(sheet, 'extras', at));
+    this.cursorTo(this.adder);
   }
 }

@@ -1,7 +1,7 @@
 @if (store.campaign.problem(); as problem) {
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (store.campaign.value(); as campaign) {
-  <app-campaign-bar [campaign]="campaign" on="settings" inside />
+  <app-campaign-bar [campaign]="campaign" on="settings" [tab]="t().choices.own.title" />
   <main>
     <div class="trail">
       <a class="button" [routerLink]="['/campaigns', id(), 'settings']" data-testid="back">

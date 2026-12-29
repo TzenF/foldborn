@@ -1,23 +1,15 @@
-import {
-  Component,
-  ElementRef,
-  Injector,
-  afterNextRender,
-  inject,
-  input,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { type Clue, type Extras, MAX_CLUE } from '@rules/clues';
 import type { Api } from '../../core/api';
 import { Language } from '../../core/language';
+import { cursor } from '../../shared/cursor';
 
 /** A clue to tick when the players find it. The pencil opens it, to correct it or take it away. */
 @Component({
   selector: 'app-clue-row',
   template: `
     @if (isOpen()) {
-      <form (submit)="keep($event)" (keydown.escape)="isOpen.set(false)">
+      <form (submit)="keep($event)" (keydown.escape)="open(false)">
         <label class="visually-hidden" [for]="clue().id">{{ t().clues.text }}</label>
         <textarea
           #field
@@ -45,12 +37,13 @@ import { Language } from '../../core/language';
         <span>{{ clue().text }}</span>
       </label>
       <button
+        #opener
         type="button"
         class="pencil"
         data-testid="edit-clue"
         [attr.aria-label]="t().clues.edit(clue().text)"
         [title]="t().clues.edit(clue().text)"
-        (click)="open()"
+        (click)="open(true)"
       >
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17L4 12L14 2L18 6L8 16Z" /></svg>
       </button>
@@ -134,12 +127,13 @@ export class ClueRow {
   protected readonly longest = MAX_CLUE;
   protected readonly isOpen = signal(false);
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field');
-  private readonly injector = inject(Injector);
+  private readonly opener = viewChild<ElementRef<HTMLElement>>('opener');
+  private readonly cursorTo = cursor();
 
-  /** Opens the clue, ready to be corrected. */
-  protected open(): void {
-    this.isOpen.set(true);
-    afterNextRender(() => this.field()?.nativeElement.focus(), { injector: this.injector });
+  /** Opens the clue, ready to be corrected, or closes it. */
+  protected open(isOpen: boolean): void {
+    this.isOpen.set(isOpen);
+    this.cursorTo(() => this.field() ?? this.opener());
   }
 
   /** Remembers that the players found it, or not; the box goes back when that was not kept. */
@@ -155,8 +149,7 @@ export class ClueRow {
     event.preventDefault();
     const [{ id, text }, wanted] = [this.clue(), this.field()!.nativeElement.value.trim()];
     if (!wanted) return;
-    if (wanted === text || (await this.act()((api) => api.writeClue(id, wanted))))
-      this.isOpen.set(false);
+    if (wanted === text || (await this.act()((api) => api.writeClue(id, wanted)))) this.open(false);
   }
 
   /** Takes the clue away. */

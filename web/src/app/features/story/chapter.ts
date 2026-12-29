@@ -1,6 +1,7 @@
 import {
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -9,6 +10,7 @@ import {
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { type Campaign, type Creature, MAX_NAME } from '@rules/campaign';
@@ -34,6 +36,7 @@ import { FoundPlace } from '../../core/found-place';
 import { Language, today } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { CreatureToken } from '../../shared/creature-token';
+import { cursor } from '../../shared/cursor';
 import { TextField } from '../../shared/fields';
 import { Place } from '../../shared/place';
 import { Problem } from '../../shared/problem';
@@ -50,6 +53,8 @@ import { ChapterMaps } from './chapter-maps';
 
 /** The value of the choice « a new chapter » in the list of destinations. */
 const NEW = 'new';
+/** No game is older. A browser gives the year 0002 as soon as the 2 of 2026 is typed: that is not a date yet. */
+const FIRST_DAY = '1970-01-01';
 
 /** A chapter, ready for the session: its text, its maps, its enemies, and where it can lead. */
 @Component({
@@ -159,6 +164,13 @@ export class ChapterPage {
   );
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly titles = viewChildren<ElementRef<HTMLElement>>('title');
+  private readonly passageAdder = viewChild<ElementRef<HTMLElement>>('passageAdder');
+  private readonly newDate = viewChild<ElementRef<HTMLElement>>('newDate');
+  private readonly dateAdder = viewChild<ElementRef<HTMLElement>>('dateAdder');
+  private readonly choices = viewChildren<ElementRef<HTMLElement>>('choice');
+  private readonly choiceAdder = viewChild<ElementRef<HTMLElement>>('choiceAdder');
+  private readonly cursorTo = cursor();
 
   /** Opens the chapter named by the address, and stops saving once the page is closed. */
   constructor() {
@@ -232,6 +244,7 @@ export class ChapterPage {
   /** Adds an empty passage at the end. */
   protected addPassage(): void {
     this.change({ passages: [...this.chapter()!.passages, EMPTY_PASSAGE] });
+    this.cursorTo(() => this.titles().at(-1));
   }
 
   /** Puts a passage one place higher or lower. */
@@ -247,20 +260,31 @@ export class ChapterPage {
     const { title, text } = this.chapter()!.passages[at]!;
     if ((title || text) && !window.confirm(this.t().tale.confirmPassage)) return;
     this.change({ passages: this.chapter()!.passages.filter((_, index) => index !== at) });
+    this.cursorTo(this.passageAdder);
   }
 
   /** Changes one of the dates; an emptied one goes away. */
   protected setDate(at: number, event: Event): void {
     const date = (event.target as HTMLInputElement).value;
+    if (date && date < FIRST_DAY) return;
     const dates = [...this.chapter()!.dates];
+    const isSame = !!date && at < dates.length;
     if (date) dates[at] = date;
     else dates.splice(at, 1);
     this.change({ dates });
     this.moreDates.set(false);
+    // The field that was filled or emptied has just gone away.
+    if (!isSame) this.cursorTo(() => this.dateAdder() ?? this.newDate());
   }
 
   /** True while an empty date waits to be filled. */
   protected readonly moreDates = signal(false);
+
+  /** Opens the field of another date. */
+  protected addDate(): void {
+    this.moreDates.set(true);
+    this.cursorTo(this.newDate);
+  }
 
   /** Changes a part of one choice. */
   protected setChoice(at: number, part: Partial<Choice>): void {
@@ -271,11 +295,13 @@ export class ChapterPage {
   protected addChoice(): void {
     const choices = [...this.chapter()!.choices, { text: '', to: null, taken: false }];
     this.change({ choices, ending: false });
+    this.cursorTo(() => this.choices().at(-1));
   }
 
   /** Removes a choice; the chapter it led to stays in the story. */
   protected removeChoice(at: number): void {
     this.change({ choices: this.chapter()!.choices.filter((_, index) => index !== at) });
+    this.cursorTo(this.choiceAdder);
   }
 
   /** Remembers what the players chose. */

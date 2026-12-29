@@ -74,6 +74,7 @@ describe('PlayersPage', () => {
 
   it('finds the players already added, and a place for the next', async () => {
     const { columns } = await open();
+    expect(document.title).toMatch(/ \| The Black Mill$/);
     expect(columns().map(([name, player]) => [name!.value, player!.value])).toEqual([
       [BRANN.name, BRANN.player],
       ['', ''],

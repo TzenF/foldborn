@@ -12,9 +12,10 @@ demo/    The online demo: what replaces the server in a browser, and its small c
 
 The first page is the die alone, as high as the window; the campaigns wait below. Every page of a campaign starts with
 the same menu (`features/campaign/campaign-bar.ts`): session, story, characters, maps, loot, then the search and the
-settings. A page that belongs to one of them (a chapter, a sheet, a new map) shows the menu too, with `inside`. Only a map
-and a fight take the whole screen, with one button to leave. A page adds a button to go back only when the reader comes
-from somewhere the menu does not know: the fight, the map or the chapter named in the address (`map`, `fight`, `chapter`).
+settings. A page that belongs to one of them (a chapter, a sheet, a new map) shows the menu too, with its own name for
+the browser tab in `tab`. Only a map and a fight take the whole screen, with one button to leave. A page adds a button
+to go back only when the reader comes from somewhere the menu does not know: the fight, the map or the chapter named in
+the address (`map`, `fight`, `chapter`).
 
 `/campaigns/:id` is the next session. `/campaigns/:id/universe` creates a campaign and `/campaigns/:id/settings` changes
 it: it is the same page, which shows the menu once the campaign is ready. The campaign opened last is remembered by the
@@ -243,8 +244,8 @@ the 339 spells in `spell-list.ts`: in the code, never in the database. The spell
 list them load `ready-spells.ts`, and only when they open.
 
 The table `choices` holds what the game master invented, with the same fields. It belongs to no campaign: it serves in
-all of them. `campaigns.hidden` says what one campaign does not offer: a group (`own`, `species`, `roles`, `backgrounds`,
-`spells`) or the id of one invented choice.
+all of them. `campaigns.hidden` says what one campaign does not offer: a group (`HIDEABLE`: `own`, `species`, `spells`…)
+or the id of one invented choice.
 
 **A sheet only keeps names and texts**, never the id of a choice. Deleting or correcting a choice therefore changes no
 character, and a class that is in no list is as good as any other. `chosenOn` finds the choice again by its name, in
@@ -262,6 +263,9 @@ hold the points, so “they are already there” only sets it to 0.
 Everything that writes goes through `rules/src/choices.ts`: `fill` only writes in what is empty, and adds the missing
 lines after the long texts; `levelUp` writes one level; the hints say what leaves the rules and never block. The page
 remembers the sheet as it was before the last click (`ChoiceStore`), which is how one button undoes it all.
+
+The languages (`rules/src/languages.ts`) are read from the free text of the sheet and written back into it: `languagesOn`
+finds each one, `removeLanguage` takes only that one off, and the rest stays letter for letter, whatever was typed there.
 
 The French spells are short translations written for this project, not the official ones: the page says so, and keeps the
 full English text beside them.
@@ -318,8 +322,8 @@ The demo is the real interface, built a second time (`demo` project of `angular.
 server. It is a folder of files for GitHub Pages: no server, no account, nothing sent. `make demo` serves it on this
 computer the way GitHub Pages would.
 
-Every push to `main` runs `.github/workflows/pages.yml`: types, tests and builds first, then the demo is published at
-<https://tzenf.github.io/foldborn/>. If anything fails, the demo already online stays as it is.
+Every push, on any branch, runs `.github/workflows/pages.yml`: types, tests and builds. On `main`, the demo is then
+published at <https://tzenf.github.io/foldborn/>. If anything fails, the demo already online stays as it is.
 
 - `web/src/demo/demo-network.ts` takes the place of Angular's HTTP backend and hands every `/api/…` request to
   `demo/src/backend.ts`, which answers like the server with the same functions of `rules/`. The pages do not know. The
@@ -331,7 +335,8 @@ Every push to `main` runs `.github/workflows/pages.yml`: types, tests and builds
   Changing the language or starting over builds it again.
 - The real pages only know the `DEMO` token (`core/demo.ts`), empty in the real build. With it, a fight offers neither
   the players' phones nor a safety copy, says so, and shows the tips of the first turn.
-- `demo/tools/pages.ts` writes one HTML file per page of the campaign, so that a direct address answers without an error.
+- GitHub Pages has no router: `demo/tools/pages.ts` writes one HTML file for each address of `demo/src/pages.ts`, so that
+  none answers 404. `web/src/demo/pages.spec.ts` compares that list with the routes: a new route needs its page there.
 - Pictures are asked for with relative addresses, because the demo lives under `/foldborn/`. Never start one with `/`.
 
 ## Docker

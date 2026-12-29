@@ -1,0 +1,66 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+  align-items: start;
+  gap: $space-8 clamp(#{$space-6}, 4vw, 3.5rem);
+}
+.search {
+  width: 100%;
+  min-height: $control;
+  padding: $space-2 $space-4;
+  border: $line solid $color-soft;
+  border-radius: 0;
+  background: $color-black;
+}
+.list {
+  .button {
+    margin-top: $space-3;
+  }
+  h2 {
+    margin: $space-6 0 $space-3;
+    font-size: $title-sm;
+  }
+  > p {
+    margin-top: $space-4;
+  }
+}
+.ready {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: $space-2;
+}
+aside h2 {
+  margin-bottom: $space-3;
+  font-size: $title-md;
+}
+.hint,
+.hint + .soft {
+  margin-top: $space-2;
+}
+.hint {
+  color: $color-hero;
+}
+.held {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  margin-top: $space-2;
+  padding: $space-2 $space-3 $space-2 $space-4;
+  background: color-mix(in srgb, $color-ground 55%, transparent);
+  overflow-wrap: anywhere;
+  // A list starts with a capital, whatever was typed on the sheet.
+  strong::first-letter {
+    text-transform: uppercase;
+  }
+  .link {
+    flex: none;
+  }
+}
+@media (max-width: $medium) {
+  :host {
+    grid-template-columns: 1fr;
+  }
+}

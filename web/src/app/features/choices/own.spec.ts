@@ -8,7 +8,7 @@ import {
   type OwnChoice,
 } from '@rules/choices';
 import { Api } from '../../core/api';
-import { byId, settle, type } from '../../testing/page';
+import { byId, cursorIn, settle, type } from '../../testing/page';
 import { MILL } from '../../testing/samples';
 import { InventPage } from './invent';
 import { OwnPage } from './own';
@@ -129,6 +129,10 @@ describe('InventPage', () => {
   it('adds what it can do, without the empty lines', async () => {
     const { api, click, write } = await open(InventPage, { kind: 'role', name: 'Soldier' });
     await click('add-gain');
+    await click('remove-gain');
+    expect(cursorIn()).toBe('add-gain');
+    await click('add-gain');
+    expect(cursorIn()).toBe('gain-name');
     await write('gain-name', 'Cover fire');
     await click('add-gain');
     await click('keep');

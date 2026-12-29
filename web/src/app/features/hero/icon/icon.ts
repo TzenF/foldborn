@@ -1,4 +1,13 @@
-import { Component, ElementRef, effect, inject, input, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { COLORS, type Color, FIGURES, type Figure } from '@rules/campaign';
 import { type FileProblem, Files } from '../../../core/files';
@@ -42,6 +51,12 @@ export class IconPage extends HeroPage {
   private readonly router = inject(Router);
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly preview = viewChild<ElementRef<HTMLCanvasElement>>('preview');
+  /** The players may read the tab: it never names an enemy, nor someone the game master plays. */
+  protected readonly tab = computed(() => {
+    const hero = this.store.hero();
+    if (!hero?.name) return '';
+    return hero.side === 'hero' ? this.t().sheet.iconOf(hero.name) : this.t().pages.tabs[hero.side];
+  });
   private grabbed: { x: number; y: number } | null = null;
 
   /** Draws the picture again each time it is moved. */

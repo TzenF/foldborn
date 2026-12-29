@@ -48,6 +48,11 @@ export class InventPage {
     const kind = this.old()?.kind ?? this.kind();
     return kind === 'spell' ? 'spell' : (CHOICE_KINDS.find((one) => one === kind) ?? 'species');
   });
+  protected readonly title = computed(() => {
+    const { form, create } = this.t().choices;
+    const old = this.old();
+    return old ? form.correct(old.content.name) : create[this.what()];
+  });
   protected readonly choice = signal<ChoiceContent>(EMPTY_CHOICE);
   protected readonly spell = signal<SpellContent>(EMPTY_SPELL);
   protected readonly draft = computed(() =>

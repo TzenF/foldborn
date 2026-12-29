@@ -2,7 +2,11 @@
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (!id() || campaign.value()) {
   @if (written(); as written) {
-    <app-campaign-bar [campaign]="written" on="settings" [inside]="choosing()" />
+    <app-campaign-bar
+      [campaign]="written"
+      on="settings"
+      [tab]="choosing() ? t().moods.title : ''"
+    />
   }
   @if (choosing()) {
     <app-moods [start]="content().world" (taken)="take($event)" (closed)="browse(false)" />

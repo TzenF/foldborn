@@ -1,8 +1,17 @@
-import { Component, computed, inject, input, linkedSignal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  viewChild,
+} from '@angular/core';
 import { MAX_WORDS } from '@rules/campaign';
 import { castSpell } from '@rules/fight';
 import type { Pawn } from '@rules/map-state';
 import { Language } from '../../core/language';
+import { cursor } from '../../shared/cursor';
 import { FightStore } from './fight-store';
 
 /** The spell a pawn keeps going by concentrating: written once, replaced by the next one. */
@@ -12,7 +21,7 @@ import { FightStore } from './fight-store';
     <div class="row">
       <h3>{{ t().states.spell }}</h3>
       @if (!isAdding()) {
-        <button type="button" class="link" data-testid="cast" (click)="isAdding.set(true)">
+        <button #opener type="button" class="link" data-testid="cast" (click)="open(true)">
           {{ t().states.castSpell }}
         </button>
       }
@@ -44,7 +53,7 @@ import { FightStore } from './fight-store';
           }
         </datalist>
         <button type="submit" class="button" data-testid="keep-spell">{{ t().add }}</button>
-        <button type="button" class="button" (click)="isAdding.set(false)">
+        <button type="button" class="button" data-testid="no-spell" (click)="open(false)">
           {{ t().cancel }}
         </button>
       </form>
@@ -97,9 +106,19 @@ export class SpellKept {
     (this.store.creatureOf(this.pawn())?.sheet.spells ?? []).flatMap(({ name }) => name || []),
   );
 
+  private readonly opener = viewChild<ElementRef<HTMLElement>>('opener');
+  private readonly field = viewChild<ElementRef<HTMLElement>>('name');
+  private readonly cursorTo = cursor();
+
+  /** Opens the form of a spell, or closes it. */
+  protected open(isAdding: boolean): void {
+    this.isAdding.set(isAdding);
+    this.cursorTo(() => this.field() ?? this.opener());
+  }
+
   /** Notes the spell in place of the one before; no name ends it. */
   protected cast(name: string): void {
     this.store.act((scene) => castSpell(scene, this.pawn().id, name), true);
-    this.isAdding.set(false);
+    this.open(false);
   }
 }

@@ -21,7 +21,7 @@ const EN = {
   watchNow: 'Look',
   about:
     'Foldborn is a personal project, made for a real table. Installed on a computer, it also shows the fight on the players’ phones and keeps copies of the campaigns.',
-  source: 'Rules, enemies and spells: SRD 5.2.1, CC BY 4.0 licence',
+  source: 'Rules, enemies and spells: SRD 5.2.1, CC BY 4.0 license',
 
   demo: 'Demo.',
   stays: 'Try everything: your changes stay in this browser.',

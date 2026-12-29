@@ -13,6 +13,7 @@
       <label class="field">
         {{ t().sheet.coins[coin] }}
         <input
+          #amountField
           type="text"
           [attr.data-testid]="'amount-' + coin"
           [limits]="limits"
@@ -43,7 +44,7 @@
     }
   </form>
 } @else {
-  <button type="button" class="button" data-testid="change-purse" (click)="toggle()">
+  <button #opener type="button" class="button" data-testid="change-purse" (click)="toggle()">
     {{ t().loot.change }}
   </button>
   @if (heroes().length && share(); as share) {

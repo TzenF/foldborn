@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { Language } from '../../core/language';
 import { byId, supportDialogs } from '../../testing/page';
 import { MILL } from '../../testing/samples';
 import { CampaignBar } from './campaign-bar';
 
 describe('CampaignBar', () => {
   /** Shows the menu on one page of the campaign. */
-  function open(on: string, inside = false) {
+  function open(on: string, tab = '') {
     supportDialogs();
     localStorage.clear();
     localStorage.setItem('foldborn-language', 'en');
@@ -14,7 +15,7 @@ describe('CampaignBar', () => {
     const fixture = TestBed.createComponent(CampaignBar);
     fixture.componentRef.setInput('campaign', MILL);
     fixture.componentRef.setInput('on', on);
-    fixture.componentRef.setInput('inside', inside);
+    fixture.componentRef.setInput('tab', tab);
     fixture.detectChanges();
     return { fixture, root: fixture.nativeElement as HTMLElement };
   }
@@ -39,7 +40,23 @@ describe('CampaignBar', () => {
     expect(byId(root, 'to-maps').getAttribute('aria-current')).toBe('page');
     expect(root.querySelectorAll('[aria-current]')).toHaveLength(1);
     TestBed.resetTestingModule();
-    expect(byId(open('story', true).root, 'to-story').getAttribute('aria-current')).toBe('true');
+    expect(byId(open('story', 'Chapter').root, 'to-story').getAttribute('aria-current')).toBe(
+      'true',
+    );
+  });
+
+  it('names the tab after the page, in the language of the reader', () => {
+    const { fixture } = open('maps');
+    TestBed.tick();
+    expect(document.title).toBe('Maps | The Black Mill');
+    TestBed.inject(Language).toggle();
+    TestBed.tick();
+    expect(document.title).toBe('Cartes | The Black Mill');
+    fixture.componentRef.setInput('tab', 'Wren');
+    fixture.detectChanges();
+    expect(document.title).toBe('Wren | The Black Mill');
+    fixture.destroy();
+    expect(document.title).toBe('Foldborn');
   });
 
   it('opens the search over the page', () => {

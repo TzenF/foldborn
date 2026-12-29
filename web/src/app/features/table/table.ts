@@ -11,6 +11,8 @@ import {
 } from '@angular/core';
 import type { TableView } from '@rules/invitation';
 import { Api } from '../../core/api';
+import { Language } from '../../core/language';
+import { nameTab } from '../../core/tab-title';
 import { SeenHandoutView } from '../../shared/seen-handout';
 import { mapBehind } from './behind';
 import { Lost } from './lost';
@@ -66,6 +68,8 @@ export class TablePage {
 
   /** Follows the map named by the address until the window closes. */
   constructor() {
+    const t = inject(Language).texts;
+    nameTab(() => t().pages.tabs.table);
     effect(() => {
       const mapId = this.mapId();
       untracked(() => {

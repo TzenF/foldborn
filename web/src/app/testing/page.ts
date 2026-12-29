@@ -18,6 +18,11 @@ export function byId<T extends Element = HTMLElement>(root: HTMLElement, id: str
   return found;
 }
 
+/** Says which tested element has the cursor; nothing when the cursor is lost. */
+export function cursorIn(): string | undefined {
+  return (document.activeElement as HTMLElement | null)?.dataset['testid'];
+}
+
 /** Chooses a file in a file field. */
 export async function choose(field: HTMLElement, file: File): Promise<void> {
   Object.defineProperty(field, 'files', { value: [file], configurable: true });

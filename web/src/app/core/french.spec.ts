@@ -1,0 +1,70 @@
+import { of, to } from './french';
+import { FR } from './texts';
+
+describe('French', () => {
+  it.each([
+    ['Isolde', 'd’Isolde'],
+    ['Oda', 'd’Oda'],
+    ['Éloi', 'd’Éloi'],
+    ['Œdipe', 'd’Œdipe'],
+    ['Yves', 'd’Yves'],
+    ['Yann', 'de Yann'],
+    ['Hugo', 'de Hugo'],
+    ['Brann', 'de Brann'],
+    ['Lea', 'de Lea'],
+    ['Une', 'd’Une'],
+    ['Le vieil homme', 'du vieil homme'],
+    ['Les jumeaux', 'des jumeaux'],
+    ['La sorcière', 'de la sorcière'],
+    ['L’ogre', 'de l’ogre'],
+    ["L'ogre", 'de l’ogre'],
+    ['Une goule', 'd’une goule'],
+    ['3 gobelins', 'de 3 gobelins'],
+    ['', 'de '],
+  ])('writes « de » before %s', (name, written) => expect(of(name)).toBe(written));
+
+  it.each([
+    ['Isolde', 'à Isolde'],
+    ['Le vieil homme', 'au vieil homme'],
+    ['Les jumeaux', 'aux jumeaux'],
+    ['La sorcière', 'à la sorcière'],
+    ['L’ogre', 'à l’ogre'],
+  ])('writes « à » before %s', (name, written) => expect(to(name)).toBe(written));
+
+  it('says every sentence of the interface that way', () => {
+    const { sheet, fight, choices, loot, tale, states } = FR;
+    const man = 'Le vieil homme';
+    expect([
+      sheet.spellsOf('Isolde'),
+      sheet.essentials('Isolde'),
+      sheet.iconOf('Isolde'),
+      choices.of('Isolde'),
+      choices.placeOn(3, 'Acolyte'),
+      choices.placeOn(1, 'Acolyte'),
+      choices.more('Intelligence'),
+      fight.totalOf('Oda'),
+      fight.skip(man),
+      fight.playedNow(3, man),
+      loot.give('Corde', man, 1),
+      loot.takeBackItem('Corde', man),
+      tale.nextOf('Le quai'),
+      sheet.spellsOf('Hugo'),
+    ]).toEqual([
+      'Les sorts d’Isolde',
+      'L’essentiel d’Isolde',
+      'L’icône d’Isolde',
+      'Les choix d’Isolde',
+      'Placer les 3 points d’Acolyte',
+      'Placer le dernier point d’Acolyte',
+      'Plus d’Intelligence',
+      'Initiative d’Oda',
+      'Retirer le tour du vieil homme',
+      'Round 3, c’est au vieil homme',
+      'Donner « Corde » au vieil homme',
+      'Reprendre « Corde » au vieil homme',
+      'Écrire la suite de « Le quai »',
+      'Les sorts de Hugo',
+    ]);
+    expect(states.effects.charmed('Oda')[0]![1]).toContain('un sort d’Oda');
+  });
+});

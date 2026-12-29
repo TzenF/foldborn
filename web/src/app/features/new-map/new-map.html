@@ -2,7 +2,7 @@
   <app-problem [kind]="problem" (retry)="load()" />
 }
 @if (campaign.value(); as campaign) {
-  <app-campaign-bar [campaign]="campaign" on="maps" inside />
+  <app-campaign-bar [campaign]="campaign" on="maps" [tab]="t().newMap" />
   <header>
     <h1>{{ t().newMap }}</h1>
     @if (chapter()) {

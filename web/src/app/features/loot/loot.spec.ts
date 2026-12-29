@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import type { Campaign } from '@rules/campaign';
 import { type Loot, NO_COINS, type Treasure } from '@rules/loot';
 import { Api } from '../../core/api';
-import { byId, settle, type } from '../../testing/page';
+import { byId, cursorIn, settle, type } from '../../testing/page';
 import { BRANN, MILL, SKELETON, WREN } from '../../testing/samples';
 import { LootPage } from './loot';
 
@@ -114,8 +114,10 @@ describe('LootPage', () => {
     const { root, click } = await open();
     api.writeLoot.mockResolvedValue(FULL);
     await click('correct');
+    expect(cursorIn()).toBe('name');
     byId<HTMLInputElement>(root, 'name').value = 'Ring';
     await click('keep');
+    expect(cursorIn()).toBe('correct');
     expect(api.writeLoot).toHaveBeenCalledWith('ring', {
       name: 'Ring',
       hides: 'It calls the drowned.',
@@ -201,6 +203,7 @@ describe('LootPage', () => {
     const { root, click, fixture } = await open();
     api.fillPurse.mockResolvedValue(FULL);
     await click('change-purse');
+    expect(cursorIn()).toMatch(/^amount-/);
     /** Writes an amount of gold. */
     const amount = (value: string) => {
       type(byId<HTMLInputElement>(root, 'amount-gp'), value);
@@ -212,6 +215,7 @@ describe('LootPage', () => {
     await click('spend-coins');
     expect(api.fillPurse).toHaveBeenCalledWith('mill', { ...NO_COINS, gp: -30 });
     expect(root.querySelector('[data-testid="amount-gp"]')).toBeNull();
+    expect(cursorIn()).toBe('change-purse');
     await click('change-purse');
     amount('5');
     await click('add-coins');

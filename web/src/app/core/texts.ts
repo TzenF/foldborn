@@ -10,6 +10,7 @@ import { CAST_EN, CAST_FR } from './cast-texts';
 import { CHOICES_EN, CHOICES_FR } from './choice-texts';
 import { CLUES_EN, CLUES_FR, HANDOUTS_EN, HANDOUTS_FR, LAST_EN, LAST_FR } from './clue-texts';
 import { FIGHT_EN, FIGHT_FR } from './fight-texts';
+import { of } from './french';
 import { LOOT_EN, LOOT_FR } from './loot-texts';
 import { REST_EN, REST_FR } from './rest-texts';
 import { NAMES_EN, NAMES_FR } from './name-texts';
@@ -35,6 +36,7 @@ export const EN = {
   search: SEARCH_EN,
   table: TABLE_EN,
   tagline: 'Every campaign has its own world',
+  homeTab: 'Foldborn: every campaign has its own world',
   pitch:
     'Draw your maps, place your enemies, show the fight to your players. Everything is still there next session.',
   newCampaign: 'New campaign',
@@ -43,7 +45,7 @@ export const EN = {
     count === 0 ? 'no map yet' : count === 1 ? '1 map' : `${count} maps`,
   campaignName: 'Name of the campaign',
   mood: 'Its mood',
-  moodHelp: 'It changes the colours and the pictures. Every map and every icon stays available.',
+  moodHelp: 'It changes the colors and the pictures. Every map and every icon stays available.',
   ownPicture: 'Your picture',
   worlds: {
     medieval: 'Castle',
@@ -229,15 +231,15 @@ export const EN = {
     overview: 'See everything at once',
     cards: 'Enlarge',
     next: 'Write what comes next',
-    nextOf: (chapter: string) => `Write what comes after ${chapter}`,
+    nextOf: (chapter: string) => `Write what comes after “${chapter}”`,
     loose: 'Linked to nothing yet',
     fresh: 'New chapter',
     aside: 'The path not taken',
     end: 'A possible ending',
     ask: 'What do they do?',
     decide: 'Add a decision',
-    decideAfter: (chapter: string) => `Add a decision after ${chapter}`,
-    moreOf: (chapter: string) => `Add a choice after ${chapter}`,
+    decideAfter: (chapter: string) => `Add a decision after “${chapter}”`,
+    moreOf: (chapter: string) => `Add a choice after “${chapter}”`,
     decision: 'A decision',
     question: 'What do the players have to decide?',
     answers: 'What they can choose',
@@ -323,7 +325,7 @@ export const EN = {
           : `${count} tables: their text is kept, line by line`,
       notes: (count: number) => (count === 1 ? '1 footnote' : `${count} footnotes`),
       comments: (count: number) => (count === 1 ? '1 comment' : `${count} comments`),
-      style: () => 'Bold, italics and colours',
+      style: () => 'Bold, italics and colors',
     } satisfies Record<Lost, (count: number) => string>,
     nothingLost: 'Nothing is left out.',
     importNow: (count: number) =>
@@ -363,7 +365,7 @@ export const EN = {
       ogre: 'Ogre',
       ooze: 'Gray ooze',
       dragon: 'Red dragon wyrmling',
-      armor: 'Animated armour',
+      armor: 'Animated armor',
     } satisfies Record<FoeKey, string>,
     on: (count: number, map: string) => `${count} on the map “${map}”`,
     nowhere: 'On no map yet',
@@ -720,7 +722,7 @@ export const EN = {
       background: 'Background',
       alignment: 'Alignment',
       size: 'Size',
-      armorNote: 'Armour worn',
+      armorNote: 'Armor worn',
       speed: 'Speed',
       hitDice: 'Hit dice',
       resistances: 'Resistances',
@@ -770,7 +772,7 @@ export const EN = {
     loseHp: 'Lose a point',
     gainHp: 'Regain a point',
     tempHp: 'Temporary HP',
-    armor: 'Armour class',
+    armor: 'Armor class',
     initiative: 'Initiative',
     proficiency: 'Proficiency',
     hitDiceLeft: 'left',
@@ -786,7 +788,7 @@ export const EN = {
       features: 'Class and species features',
       feats: 'Feats',
       languages: 'Languages',
-      proficiencies: 'Weapons, armour and tools',
+      proficiencies: 'Weapons, armor and tools',
       appearance: 'Appearance',
       personality: 'Personality',
       ideals: 'Ideals',
@@ -862,7 +864,7 @@ export const EN = {
     iconOf: (name: string) => `The icon of ${name}`,
     iconHelp: 'It shows what they look like on the map. The sheet does not change.',
     silhouette: 'A silhouette',
-    color: 'Their colour',
+    color: 'Their color',
     colors: {
       rust: 'Rust',
       moss: 'Moss',
@@ -898,6 +900,7 @@ export const FR: Texts = {
   search: SEARCH_FR,
   table: TABLE_FR,
   tagline: 'Chaque campagne a son monde',
+  homeTab: 'Foldborn : chaque campagne a son monde',
   pitch:
     'Dessine tes cartes, pose tes ennemis, montre le combat à tes joueurs. Tout est encore là à la séance suivante.',
   newCampaign: 'Nouvelle campagne',
@@ -1091,15 +1094,15 @@ export const FR: Texts = {
     overview: 'Tout voir d’un coup',
     cards: 'Agrandir',
     next: 'Écrire la suite',
-    nextOf: (chapter) => `Écrire la suite de ${chapter}`,
+    nextOf: (chapter) => `Écrire la suite de « ${chapter} »`,
     loose: 'Pas encore reliés',
     fresh: 'Nouveau chapitre',
     aside: 'Le chemin non pris',
     end: 'Une fin possible',
     ask: 'Que font-ils ?',
     decide: 'Ajouter une décision',
-    decideAfter: (chapter) => `Ajouter une décision après ${chapter}`,
-    moreOf: (chapter) => `Ajouter un choix après ${chapter}`,
+    decideAfter: (chapter) => `Ajouter une décision après « ${chapter} »`,
+    moreOf: (chapter) => `Ajouter un choix après « ${chapter} »`,
     decision: 'Une décision',
     question: 'Que doivent décider les joueurs ?',
     answers: 'Leurs choix possibles',
@@ -1699,7 +1702,7 @@ export const FR: Texts = {
       'Mettre ce joueur à la corbeille, avec sa fiche ? Tu peux le récupérer pendant 30 jours.',
     backToSheet: 'Revenir à la fiche',
 
-    essentials: (name) => `L’essentiel de ${name}`,
+    essentials: (name) => `L’essentiel ${of(name)}`,
     essentialsHelp: 'Les bonus se calculent seuls. Tu pourras corriger chacun d’eux sur la fiche.',
     trainedSaves: 'Sauvegardes maîtrisées',
     trainedSkills: 'Compétences maîtrisées',
@@ -1709,7 +1712,7 @@ export const FR: Texts = {
     newTab: 'Ouvrir dans un onglet',
 
     spells: 'Sorts',
-    spellsOf: (name) => `Les sorts de ${name}`,
+    spellsOf: (name) => `Les sorts ${of(name)}`,
     spellsHelp: 'Un losange plein est un emplacement encore libre. Un clic le dépense.',
     spellCount: (count) => (count === 1 ? '1 sort' : `${count} sorts`),
     openSpells: 'Ouvrir les sorts',
@@ -1730,7 +1733,7 @@ export const FR: Texts = {
     addSpell: 'Ajouter un sort',
     showLevels: 'Montrer tous les niveaux',
 
-    iconOf: (name) => `L’icône de ${name}`,
+    iconOf: (name) => `L’icône ${of(name)}`,
     iconHelp: 'Elle montre à quoi le personnage ressemble sur la carte. Sa fiche ne change pas.',
     silhouette: 'Une silhouette',
     color: 'Sa couleur',

@@ -8,7 +8,8 @@ Draw maps, place the characters and the enemies, and find everything again at th
 **[Play a turn in the online demo](https://tzenf.github.io/foldborn/)**: the real pages with a small campaign, in English
 or in French. Nothing to install, nothing leaves your browser.
 
-Personal project. I direct it and an AI assistant writes the code: see [How it was built](#how-it-was-built).
+Personal project. I direct it and an AI assistant writes the code: see [How it was built](#how-it-was-built). Who it is
+for, what was decided and what was left out fit in two minutes: [how the product was thought out](docs/product.md).
 
 | A fight, seen by the game master                                                                          | The story, as a decision tree                                               |
 | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -48,8 +49,8 @@ passes the same tests as the server for the answers they share. [The online demo
 - enemies with a short sheet that fits on one screen, twelve of them ready to use;
 - players created with the campaign, each with a full fifth edition sheet: bonuses work themselves out and can be
   corrected by hand, and free fields hold whatever your universe counts;
-- species, classes, subclasses, backgrounds and 339 spells to choose from: each one says what it allows, fills in only
-  what is empty on the sheet, and is undone in one click; a warning when the rules are left, never a wall;
+- species, classes, subclasses, backgrounds, languages and 339 spells to choose from: each one says what it allows, fills
+  in only what is empty on the sheet, and is undone in one click; a warning when the rules are left, never a wall;
 - nothing forgotten on a new sheet: the lineage of an elf or a dragonborn, the three points of a background, and another
   skill when two choices give the same one;
 - a short or a long rest for the whole group: see what changes for each one, write it in one click, take it back in
@@ -122,9 +123,9 @@ documentation and the texts of the demo's campaign. The commits are co-signed ac
   - _A button that could not be found._ An object of the group could be taken away, but I did not see how when I tried.
     One click now uses up one potion.
 
-## Licences
+## Licenses
 
-The code is under the [MIT licence](LICENSE).
+The code is under the [MIT license](LICENSE).
 
 The fonts are Germania One and Alegreya Sans (SIL Open Font License), served with the project so that it works offline.
 

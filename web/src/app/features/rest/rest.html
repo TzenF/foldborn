@@ -2,7 +2,7 @@
 @if (campaign.problem(); as problem) {
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (campaign.value(); as campaign) {
-  <app-campaign-bar [campaign]="campaign" on="session" inside />
+  <app-campaign-bar [campaign]="campaign" on="session" [tab]="words.names[rest()]" />
   <main>
     <h1>{{ words.names[rest()] }}</h1>
     <p class="about">{{ words.about[rest()] }}</p>

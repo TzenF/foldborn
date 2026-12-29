@@ -42,6 +42,7 @@ describe('TablePage', () => {
   it('follows the fight in less than a second, without a single button', async () => {
     const { root, wait } = await open(waiting);
     expect(byId(root, 'waiting').textContent).toContain('No fight right now');
+    expect(document.title).toBe('Players’ view | Foldborn');
     api.window.mockResolvedValue(playing);
     await wait(900);
     expect(byId(root, 'playing').textContent).toBe('Skeleton 1');

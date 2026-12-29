@@ -1,9 +1,9 @@
-import type { ChoiceKind, Hideable, Hint } from '@rules/choices';
+import type { ChoiceKind, ChoicePart, Hideable, Hint } from '@rules/choices';
+import type { LanguageRole } from '@rules/languages';
+import { of } from './french';
 
 /** What can be chosen, invented or left out. */
 type Kind = ChoiceKind | 'spell';
-/** The tabs of the page where a character is made. */
-type Part = ChoiceKind | 'spells' | 'level';
 
 /** Choosing a species, a class or a spell instead of writing it, in English. */
 export const CHOICES_EN = {
@@ -17,9 +17,10 @@ export const CHOICES_EN = {
     role: 'Class',
     subclass: 'Subclass',
     background: 'Background',
+    languages: 'Languages',
     spells: 'Spells',
     level: 'Level',
-  } satisfies Record<Part, string>,
+  } satisfies Record<ChoicePart, string>,
   toChoose: 'To choose',
   atLevel: (level: number) => `At level ${level}`,
   onSheet: (count: number) => (count === 1 ? '1 on the sheet' : `${count} on the sheet`),
@@ -124,7 +125,7 @@ export const CHOICES_EN = {
     maxHp: 'hit points',
     hitDice: 'hit dice',
     hitDiceLeft: 'hit dice',
-    armor: 'armour class',
+    armor: 'armor class',
     spellAbility: 'spells',
     slots: 'spell slots',
     proficiencies: 'weapons and tools',
@@ -133,6 +134,7 @@ export const CHOICES_EN = {
     attacks: 'attacks',
     items: 'equipment',
     coins: 'coins',
+    languages: 'languages',
     spells: 'spells',
   } as Readonly<Record<string, string>>,
   hint: (hint: Hint) => {
@@ -159,6 +161,27 @@ export const CHOICES_EN = {
   higher: 'With a higher slot or level:',
   source: 'Where these choices come from',
   translated: '',
+
+  languages: {
+    search: 'Search a language, or write yours',
+    common: 'The common languages of D&D',
+    rare: 'The rare languages',
+    write: (name: string) => `Write “${name}”`,
+    nothing: 'No language like this in the list. Write it all the same.',
+    hidden: 'This campaign offers no language of D&D. Write those of your world.',
+    onSheet: 'On the sheet',
+    allowed: 'At the start, Common and two other common languages. You can have more, or none.',
+    fromRole: {
+      'role.druid': 'Druids also know Druidic.',
+      'role.ranger': 'Rangers know two more.',
+      'role.rogue': 'Rogues also know Thieves’ Cant, and one more.',
+    } satisfies Record<LanguageRole, string>,
+    left: (count: number) => (count === 1 ? '1 to choose' : `${count} to choose`),
+    toChoose: (count: number) =>
+      `${count === 1 ? '1 language is' : `${count} languages are`} still to choose. You decide.`,
+    none: 'No language yet.',
+    remove: 'Remove',
+  },
 
   spells: {
     search: (count: number) => `Search the ${count} spells`,
@@ -246,6 +269,7 @@ export const CHOICES_EN = {
       species: 'Species of D&D',
       roles: 'Classes of D&D',
       backgrounds: 'Backgrounds of D&D',
+      languages: 'Languages of D&D',
       spells: 'Spells of D&D',
     } satisfies Record<Hideable, string>,
     examples: {
@@ -253,6 +277,7 @@ export const CHOICES_EN = {
       species: 'orc, elf, dwarf…',
       roles: 'fighter, paladin…',
       backgrounds: 'soldier, criminal…',
+      languages: 'Elvish, Orc…',
       spells: '339 spells',
     } satisfies Record<Hideable, string>,
     count: (count: number) => (count === 1 ? '1 creation' : `${count} creations`),
@@ -274,7 +299,7 @@ export const CHOICES_EN = {
     of: 'For which class?',
     skills: 'Skills offered',
     skillCount: 'How many to choose?',
-    training: 'Weapons, armour, tools: one line each',
+    training: 'Weapons, armor, tools: one line each',
     abilities: 'Abilities it improves',
     feat: 'Its feat',
     items: 'Starting equipment, one thing per line',
@@ -304,12 +329,13 @@ export const CHOICES_FR: typeof CHOICES_EN = {
   openSpells: 'Choisir dans la liste',
   toLevel: (level) => `Passer au niveau ${level}`,
   seeSheet: 'Voir la fiche',
-  of: (name) => `Les choix de ${name}`,
+  of: (name) => `Les choix ${of(name)}`,
   parts: {
     species: 'Espèce',
     role: 'Classe',
     subclass: 'Sous-classe',
     background: 'Historique',
+    languages: 'Langues',
     spells: 'Sorts',
     level: 'Niveau',
   },
@@ -389,9 +415,9 @@ export const CHOICES_FR: typeof CHOICES_EN = {
   pointsSettled: 'Les points de l’historique sont comptés comme placés.',
   pointsAgain: (count) => `Placer ${count} points`,
   oldPoints: (name) =>
-    `Les points de ${name} restent dans les caractéristiques : si tu en changes, enlève-les sur la fiche.`,
+    `Les points ${of(name)} restent dans les caractéristiques : si tu en changes, enlève-les sur la fiche.`,
   placeOn: (count, name) =>
-    count === 1 ? `Placer le dernier point de ${name}` : `Placer les ${count} points de ${name}`,
+    count === 1 ? `Placer le dernier point ${of(name)}` : `Placer les ${count} points ${of(name)}`,
   skillsTwice: (name, skills) => `${name} a déjà ${skills}.`,
   skillsTwiceHelp: 'Tu peux en prendre une autre à la place, ou laisser comme ça.',
   otherSkill: 'Choisir une autre compétence',
@@ -399,8 +425,8 @@ export const CHOICES_FR: typeof CHOICES_EN = {
   castWith: 'Ses sorts se lancent avec',
   openQuestion: (question) =>
     `Il reste à choisir : « ${question} » Tu peux quand même remplir la fiche, et y revenir.`,
-  fewer: (name) => `Moins de ${name}`,
-  more: (name) => `Plus de ${name}`,
+  fewer: (name) => `Moins ${of(name)}`,
+  more: (name) => `Plus ${of(name)}`,
   done: (parts) => `Écrit sur la fiche : ${parts}.`,
   nothingDone: 'La fiche avait déjà tout.',
   undo: 'Annuler',
@@ -428,6 +454,7 @@ export const CHOICES_FR: typeof CHOICES_EN = {
     attacks: 'attaques',
     items: 'équipement',
     coins: 'pièces',
+    languages: 'langues',
     spells: 'sorts',
   },
   hint: (hint) => {
@@ -455,6 +482,27 @@ export const CHOICES_FR: typeof CHOICES_EN = {
   source: 'D’où viennent ces choix',
   translated:
     'Le français est une version courte, traduite pour Foldborn depuis les règles gratuites en anglais : un nom peut différer de tes livres.',
+
+  languages: {
+    search: 'Cherche une langue, ou écris la tienne',
+    common: 'Les langues courantes de D&D',
+    rare: 'Les langues rares',
+    write: (name) => `Écrire « ${name} »`,
+    nothing: 'Aucune langue comme ça dans la liste. Écris-la quand même.',
+    hidden: 'Cette campagne ne propose aucune langue de D&D. Écris celles de ton monde.',
+    onSheet: 'Sur la fiche',
+    allowed: 'Au départ, le commun et deux langues courantes. Tu peux en mettre plus, ou aucune.',
+    fromRole: {
+      'role.druid': 'Un druide connaît aussi le druidique.',
+      'role.ranger': 'Un rôdeur en connaît deux de plus.',
+      'role.rogue': 'Un roublard connaît aussi l’argot des voleurs, et une de plus.',
+    },
+    left: (count) => `${count} à choisir`,
+    toChoose: (count) =>
+      `Il reste ${count > 1 ? `${count} langues` : '1 langue'} à choisir. C’est toi qui décides.`,
+    none: 'Aucune langue pour l’instant.',
+    remove: 'Retirer',
+  },
 
   spells: {
     search: (count) => `Cherche parmi les ${count} sorts`,
@@ -539,6 +587,7 @@ export const CHOICES_FR: typeof CHOICES_EN = {
       species: 'Espèces de D&D',
       roles: 'Classes de D&D',
       backgrounds: 'Historiques de D&D',
+      languages: 'Langues de D&D',
       spells: 'Sorts de D&D',
     },
     examples: {
@@ -546,6 +595,7 @@ export const CHOICES_FR: typeof CHOICES_EN = {
       species: 'orc, elfe, nain…',
       roles: 'guerrier, paladin…',
       backgrounds: 'soldat, criminel…',
+      languages: 'elfique, orc…',
       spells: '339 sorts',
     },
     count: (count) => (count > 1 ? `${count} créations` : `${count} création`),

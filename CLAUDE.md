@@ -46,6 +46,10 @@ After changing a `package.json`, refresh `package-lock.json`, then `make up` reb
   `.ts`, and no syntax that needs compiling (`enum`, parameter properties).
 - Angular: standalone components, `signal` / `computed`, `inject()`, `@if` / `@for`, no `any`. HTTP only through
   `core/api.ts`. Tested elements carry a `data-testid`; every component has a spec.
+- A page names its browser tab with `core/tab-title.ts`: the page, then the campaign, never the name of an enemy, a map or
+  a chapter, which the players could read. What opens a field puts the cursor in it with `shared/cursor.ts`.
+- American spelling in every English text (`core/spelling.spec.ts`); in French, `of` and `to` of `core/french.ts` before a
+  name.
 - Every text is in `core/texts.ts`, those of a fight in `core/fight-texts.ts`, those of the players'
   screens in `core/table-texts.ts`, in both languages. Raw style values live in `styles/_tokens.scss`.
 - Design: dark worlds, strong colours, large contrasts of scale. Gold is for the players and for the main action, one per

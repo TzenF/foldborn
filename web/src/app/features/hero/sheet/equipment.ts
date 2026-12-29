@@ -1,4 +1,12 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 import { MAX_HIDES } from '@rules/loot';
 import {
   COINS,
@@ -10,6 +18,7 @@ import {
   totalWeight,
 } from '@rules/sheet';
 import { Language } from '../../../core/language';
+import { cursor } from '../../../shared/cursor';
 import { NumberField, TextField } from '../../../shared/fields';
 import { HeroStore } from '../hero-store';
 
@@ -29,6 +38,7 @@ import { HeroStore } from '../hero-store';
           (appNumberChange)="store.setLine('items', $index, { quantity: $event })"
         />
         <input
+          #name
           class="quiet"
           [class.magic]="item.magic"
           [placeholder]="t().sheet.item"
@@ -88,7 +98,7 @@ import { HeroStore } from '../hero-store';
         }
       </div>
     }
-    <button type="button" class="button" data-testid="add-item" (click)="add()">
+    <button #adder type="button" class="button" data-testid="add-item" (click)="add()">
       {{ t().sheet.addItem }}
     </button>
     <div class="coins">
@@ -121,14 +131,20 @@ export class Equipment {
   protected readonly written = signal<number | null>(null);
   protected readonly weight = computed(() => totalWeight(this.store.sheet()));
 
+  private readonly names = viewChildren<ElementRef<HTMLElement>>('name');
+  private readonly adder = viewChild<ElementRef<HTMLElement>>('adder');
+  private readonly cursorTo = cursor();
+
   /** Adds an empty line. */
   protected add(): void {
     this.store.apply((sheet) => addLine(sheet, 'items'));
+    this.cursorTo(() => this.names().at(-1));
   }
 
   /** Removes an item. */
   protected remove(at: number): void {
     this.store.apply((sheet) => removeLine(sheet, 'items', at));
+    this.cursorTo(this.adder);
   }
 
   /** Changes how many coins of one metal there are. */

@@ -23,7 +23,7 @@ export const NAMES_EN = {
     castle: 'Castles of England',
     north: 'The North',
     mist: 'Celtic mists',
-    harbour: 'Southern harbours',
+    harbour: 'Southern harbors',
     temple: 'Ancient Greece and Rome',
     steppe: 'Eastern Europe',
     sands: 'Persia and Arabia',

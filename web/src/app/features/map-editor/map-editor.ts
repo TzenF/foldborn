@@ -60,6 +60,7 @@ import { Api } from '../../core/api';
 import { canLeave } from '../../core/autosave';
 import { Language, today } from '../../core/language';
 import { Loaded } from '../../core/loaded';
+import { nameTab } from '../../core/tab-title';
 import { BoardView } from '../../shared/board-view';
 import { CreatureDialog } from '../../shared/creature-dialog';
 import { CreatureToken } from '../../shared/creature-token';
@@ -275,6 +276,7 @@ export class MapEditor {
       untracked(() => void this.load());
     });
     inject(DestroyRef).onDestroy(() => this.store.save.close());
+    nameTab(() => this.t().pages.tabs.map, this.campaign.value);
   }
 
   /** Reads the campaign and opens its map. */

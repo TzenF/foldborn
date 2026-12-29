@@ -8,9 +8,9 @@ export const CAMPAIGN: { readonly name: Both; readonly universe: Both } = {
   universe: [
     `A fishing village, three missing boats.
 
-Greycliff lives off its harbour and the lighthouse that guides the boats home. For a month, the light has gone out on some nights. Three boats have not come back, and nobody in the village wants to talk about it.
+Greycliff lives off its harbor and the lighthouse that guides the boats home. For a month, the light has gone out on some nights. Three boats have not come back, and nobody in the village wants to talk about it.
 
-What the players do not know: Odo, the harbour master, has the lamp put out when a full boat sails home. The boats break on the reef, his wreckers empty them, and an ogre winches the crates up through the cave under the lighthouse.`,
+What the players do not know: Odo, the harbor master, has the lamp put out when a full boat sails home. The boats break on the reef, his wreckers empty them, and an ogre winches the crates up through the cave under the lighthouse.`,
     `Un village de pêcheurs, trois bateaux disparus.
 
 Grisecôte vit de son port et du phare qui ramène les bateaux. Depuis un mois, certaines nuits, la lumière s’éteint. Trois bateaux ne sont pas rentrés, et personne au village ne veut en parler.
@@ -48,6 +48,7 @@ export const HEROES = {
     skills: ['perception', 'survival'],
     spells: [],
     texts: {
+      languages: ['Common, Dwarvish and a few words of Orc', 'Commun, nain et quelques mots d’orc'],
       personality: [
         'Counts the exits before sitting down, and gives short answers.',
         'Compte les sorties avant de s’asseoir, et répond en peu de mots.',
@@ -82,6 +83,10 @@ export const HEROES = {
     skills: ['acrobatics', 'perception', 'investigation', 'insight'],
     spells: [],
     texts: {
+      languages: [
+        'Common, Halfling, Thieves’ Cant, Elvish, Goblin',
+        'Commun, halfelin, argot des voleurs, elfique, gobelin',
+      ],
       personality: [
         'Talks all the time, except when it matters.',
         'Parle tout le temps, sauf quand c’est important.',
@@ -129,8 +134,9 @@ export const HEROES = {
       'Scorching Ray',
     ],
     texts: {
+      languages: ['Common, Elvish', 'Commun, elfique'],
       personality: [
-        'Corrects everyone, and says sorry afterwards.',
+        'Corrects everyone, and says sorry afterward.',
         'Corrige tout le monde, puis demande pardon.',
       ],
       ideals: [
@@ -177,6 +183,7 @@ export const HEROES = {
       'Spiritual Weapon',
     ],
     texts: {
+      languages: ['Common, Dwarvish, Giant', 'Commun, nain, géant'],
       personality: ['Laughs loudly, prays quietly.', 'Rit très fort, et prie tout bas.'],
       ideals: [
         'You help first, you ask questions later.',
@@ -312,7 +319,7 @@ export const ENEMIES = {
     name: ['Odo', 'Odon'],
     texts: {
       appearance: [
-        'A fine blue coat, far too new for a harbour master.',
+        'A fine blue coat, far too new for a harbor master.',
         'Un beau manteau bleu, bien trop neuf pour un maître du port.',
       ],
       personality: [
@@ -458,7 +465,7 @@ Fouiller l’avant de la coque prend dix minutes. L’arrière est fermé par un
       [
         ['What is missing', 'Ce qui manque'],
         [
-          `No bodies, and no cargo. The hold is empty, and it was not the sea: the ropes were cut with a knife, and something very heavy was dragged towards the cliff.
+          `No bodies, and no cargo. The hold is empty, and it was not the sea: the ropes were cut with a knife, and something very heavy was dragged toward the cliff.
 
 The footprints next to the crates are as long as an arm.`,
           `Pas de corps, et pas de cargaison. La cale est vide, et ce n’est pas la mer : les cordes ont été coupées au couteau, et quelque chose de très lourd a été traîné vers la falaise.
@@ -517,7 +524,7 @@ S’ils se séparent, joue d’abord la grotte, et raconte en deux phrases ce qu
       ],
     ],
     summary: [
-      'They heard the cry and chose the cave. The fourth boat is still sailing towards the reef.',
+      'They heard the cry and chose the cave. The fourth boat is still sailing toward the reef.',
       'Ils ont entendu le cri et choisi la grotte. Le quatrième bateau avance toujours vers les récifs.',
     ],
     question: [
@@ -564,7 +571,7 @@ Quand l’ogre tombe ou abandonne, les derniers naufrageurs courent vers l’esc
     ],
     clues: [
       [
-        'The crates bear the mark of the harbour master.',
+        'The crates bear the mark of the harbor master.',
         'Les caisses portent la marque du maître du port.',
       ],
       ['The keeper’s daughter is alive.', 'La fille du gardien est vivante.'],

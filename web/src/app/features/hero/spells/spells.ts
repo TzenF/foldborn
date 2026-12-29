@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, ElementRef, computed, signal, viewChildren } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   ABILITIES,
@@ -10,6 +10,7 @@ import {
   spendSlot,
 } from '@rules/sheet';
 import { CreatureToken } from '../../../shared/creature-token';
+import { cursor } from '../../../shared/cursor';
 import { NumberField, TextField } from '../../../shared/fields';
 import { Problem } from '../../../shared/problem';
 import { SaveStatusLine } from '../../../shared/save-status';
@@ -59,6 +60,10 @@ export class SpellsPage extends HeroPage {
     }));
   });
 
+  private readonly names = viewChildren<ElementRef<HTMLElement>>('name');
+  private readonly adders = viewChildren<ElementRef<HTMLElement>>('adder');
+  private readonly cursorTo = cursor();
+
   /** Chooses the ability the spells depend on. */
   protected setAbility(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
@@ -78,10 +83,14 @@ export class SpellsPage extends HeroPage {
   /** Adds an empty spell to a level. */
   protected add(level: number): void {
     this.store.apply((sheet) => addLine(sheet, 'spells', { level }));
+    // The page shows the spells by level: the new one comes after all those of its level and below.
+    const before = this.store.sheet().spells.filter((spell) => spell.level <= level).length;
+    this.cursorTo(() => this.names()[before - 1]);
   }
 
-  /** Removes a spell. */
-  protected remove(at: number): void {
+  /** Removes a spell of a level. */
+  protected remove(at: number, level: number): void {
     this.store.apply((sheet) => removeLine(sheet, 'spells', at));
+    this.cursorTo(() => this.adders()[level]);
   }
 }

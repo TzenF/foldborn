@@ -4,6 +4,7 @@ import type { Campaign } from '@rules/campaign';
 import { notesOn } from '@rules/cast';
 import { lastTime, learnedIn, leftoversOf } from '@rules/clues';
 import { Api } from '../../core/api';
+import { FoundPlace } from '../../core/found-place';
 import { Language, daysOf, today } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { Problem } from '../../shared/problem';
@@ -25,6 +26,8 @@ export class LastTimePage {
   private readonly language = inject(Language);
   protected readonly t = this.language.texts;
   protected readonly pictureOf = pictureOf;
+  /** Opens the chapter on the field of its date. */
+  protected readonly found = inject(FoundPlace);
   protected readonly campaign = new Loaded<Campaign>();
   private readonly chapters = computed(() => this.campaign.value()?.chapters ?? []);
   protected readonly next = computed(() =>

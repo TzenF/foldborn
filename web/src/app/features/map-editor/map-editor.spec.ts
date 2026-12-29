@@ -69,6 +69,11 @@ describe('MapEditor', () => {
     expect(root.querySelector('app-map-tale')).toBeNull();
   });
 
+  it('says in the tab that this is a map, never which one', async () => {
+    await open();
+    expect(document.title).toBe('Map | The Black Mill');
+  });
+
   it('goes back to the text of the chapter after a portrait', async () => {
     const { root, click } = await open('crypt', 'p1');
     click('who-is');

@@ -34,6 +34,20 @@ describe('SpellsPage', () => {
     expect([read('spellDc'), read('spellAttack')]).toEqual(['13', '+5']);
   });
 
+  it('puts the cursor in the spell just added, in its own level', async () => {
+    const { root, fixture } = await openHero(SpellsPage, [WREN]);
+    /** Adds a spell to a level. */
+    const add = (level: number) => {
+      byId(byId(root, `level-${level}`), 'add-spell').click();
+      fixture.detectChanges();
+      return byId(root, `level-${level}`).querySelector('.spell:last-of-type input');
+    };
+    for (const level of [1, 2, 0, 1]) expect(add(level)).toBe(document.activeElement);
+    byId(byId(root, 'level-2'), 'spell').querySelector<HTMLElement>('.remove')!.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(byId(byId(root, 'level-2'), 'add-spell'));
+  });
+
   it('writes a spell in its level, and shows the next level', async () => {
     const { root, fixture, saved } = await openHero(SpellsPage, [WREN]);
     expect(root.querySelector('[data-testid="level-2"]')).toBeNull();

@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { EMPTY_SHEET } from '@rules/sheet';
 import type { Chapter } from '@rules/story';
 import { Api } from '../../core/api';
+import { FoundPlace } from '../../core/found-place';
 import { byId, settle } from '../../testing/page';
 import { BELOW, BRANN, MILL, MILLER } from '../../testing/samples';
 import { LastTimePage } from './last-time';
@@ -25,7 +26,7 @@ describe('LastTimePage', () => {
     const campaign = { ...MILL, creatures: [brann], chapters: [last, BELOW] };
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: '**', children: [] }]),
         { provide: Api, useValue: { campaign: async () => campaign } },
       ],
     });
@@ -57,6 +58,8 @@ describe('LastTimePage', () => {
     expect(text('fix')).toBe('Write the summary');
     expect(text('no-date')).toContain('its date');
     expect(byId(root, 'add-date').getAttribute('href')).toBe('/campaigns/mill/chapters/miller');
+    byId(root, 'add-date').click();
+    expect(TestBed.inject(FoundPlace).wanted()).toBe('date');
     expect(root.querySelector('[data-testid="note"]')).toBeNull();
   });
 

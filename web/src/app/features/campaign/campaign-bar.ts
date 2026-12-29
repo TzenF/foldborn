@@ -1,8 +1,9 @@
-import { Component, booleanAttribute, effect, inject, input, viewChild } from '@angular/core';
+import { Component, effect, inject, input, viewChild } from '@angular/core';
 import { type Params, RouterLink } from '@angular/router';
 import type { Campaign } from '@rules/campaign';
 import { Language } from '../../core/language';
 import { LastCampaign } from '../../core/last-campaign';
+import { nameTab } from '../../core/tab-title';
 import { CampaignSearch } from '../search/campaign-search';
 
 /** The pages of the menu, in their order, and their addresses. */
@@ -26,23 +27,24 @@ export class CampaignBar {
   readonly campaign = input.required<Campaign>();
   /** The page the reader is on. */
   readonly on = input.required<CampaignPageName>();
-  /** True on a page that belongs to that one: a chapter, a sheet. */
-  readonly inside = input(false, { transform: booleanAttribute });
+  /** What the tab of the browser says on a page that belongs to that one: a chapter, a sheet. The players may read it. */
+  readonly tab = input('');
   /** Where the pages found must lead back: a map, a fight, a chapter. */
   readonly from = input<Params>({});
   protected readonly t = inject(Language).texts;
   protected readonly pages = PAGES;
   protected readonly search = viewChild.required(CampaignSearch);
 
-  /** Remembers that this campaign is the one being prepared. */
+  /** Remembers that this campaign is the one being prepared, and names the tab. */
   constructor() {
     const last = inject(LastCampaign);
     effect(() => last.keep(this.campaign().id));
+    nameTab(() => this.tab() || this.t().pages[this.on()], this.campaign);
   }
 
   /** Tells whether a page of the menu is the one shown, or the one that holds it. */
   protected currentOf(name: CampaignPageName): 'page' | 'true' | null {
     if (name !== this.on()) return null;
-    return this.inside() ? 'true' : 'page';
+    return this.tab() ? 'true' : 'page';
   }
 }

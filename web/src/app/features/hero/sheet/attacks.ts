@@ -1,7 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, inject, viewChild, viewChildren } from '@angular/core';
 import { MAX_WORDS } from '@rules/campaign';
 import { type Attack, addLine, removeLine } from '@rules/sheet';
 import { Language } from '../../../core/language';
+import { cursor } from '../../../shared/cursor';
 import { TextField } from '../../../shared/fields';
 import { HeroStore } from '../hero-store';
 
@@ -13,6 +14,14 @@ import { HeroStore } from '../hero-store';
     <h2>{{ t().sheet.attacks }}</h2>
     @for (attack of store.sheet().attacks; track $index; let at = $index) {
       <div class="line" data-testid="attack">
+        <input
+          #name
+          class="quiet name"
+          [placeholder]="t().sheet.attack.name"
+          [attr.aria-label]="t().sheet.attack.name"
+          [appText]="attack.name"
+          (appTextChange)="write(at, 'name', $event)"
+        />
         @for (part of parts; track part) {
           <input
             [class]="'quiet ' + part"
@@ -53,7 +62,7 @@ import { HeroStore } from '../hero-store';
         </button>
       </div>
     }
-    <button type="button" class="button" data-testid="add-attack" (click)="add()">
+    <button #adder type="button" class="button" data-testid="add-attack" (click)="add()">
       {{ t().sheet.addAttack }}
     </button>
   `,
@@ -101,7 +110,7 @@ import { HeroStore } from '../hero-store';
 export class Attacks {
   protected readonly t = inject(Language).texts;
   protected readonly store = inject(HeroStore);
-  protected readonly parts = ['name', 'bonus', 'damage', 'range'] as const;
+  protected readonly parts = ['bonus', 'damage', 'range'] as const;
   protected readonly maxNote = MAX_WORDS;
 
   /** Writes a part of an attack. */
@@ -109,13 +118,19 @@ export class Attacks {
     this.store.setLine('attacks', at, { [part]: text });
   }
 
+  private readonly names = viewChildren<ElementRef<HTMLElement>>('name');
+  private readonly adder = viewChild<ElementRef<HTMLElement>>('adder');
+  private readonly cursorTo = cursor();
+
   /** Adds an empty attack. */
   protected add(): void {
     this.store.apply((sheet) => addLine(sheet, 'attacks'));
+    this.cursorTo(() => this.names().at(-1));
   }
 
   /** Removes an attack. */
   protected remove(at: number): void {
     this.store.apply((sheet) => removeLine(sheet, 'attacks', at));
+    this.cursorTo(this.adder);
   }
 }

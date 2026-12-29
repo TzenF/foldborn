@@ -97,10 +97,11 @@ describe('StoryPage', () => {
   }
 
   it('makes the only chapter fork in three, without leaving the tree', async () => {
-    const { all, click, fill, navigate, root } = await write([BELOW]);
+    const { all, click, every, fill, navigate, root } = await write([BELOW]);
     await click('decide');
     expect(all('chapter')).toHaveLength(3);
     await click('add-answer');
+    expect(document.activeElement).toBe(every('answer-text')[2]);
     fill('question', 0, 'What about the key?');
     fill('answer-text', 0, 'They keep it');
     fill('answer-text', 1, 'They give it back');

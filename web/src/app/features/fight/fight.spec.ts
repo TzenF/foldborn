@@ -8,7 +8,7 @@ import { Api } from '../../core/api';
 import { DEMO, type Demo } from '../../core/demo';
 import { Invitations } from '../../core/invitations';
 import { OPENED, fakeInvitations } from '../../testing/invitation';
-import { byId, settle, supportDialogs, type } from '../../testing/page';
+import { byId, cursorIn, settle, supportDialogs, type } from '../../testing/page';
 import { BRANN, CRYPT, MILL, MIRA, SKELETON } from '../../testing/samples';
 import { FightPage } from './fight';
 
@@ -351,6 +351,27 @@ describe('FightPage', () => {
       byId<HTMLInputElement>(page.root, 'spell-name').value = name;
       page.click('keep-spell');
     }
+
+    it('never loses the cursor while a state or a spell is written', async () => {
+      const page = await fight();
+      page.pick(1, 1);
+      page.click('add-state');
+      expect(cursorIn()).toBe('state-name');
+      page.click('no-state');
+      expect(cursorIn()).toBe('add-state');
+      give(page, 'Prone');
+      expect(cursorIn()).toBe('add-state');
+      page.click('remove-state');
+      expect(cursorIn()).toBe('add-state');
+      page.click('cast');
+      expect(cursorIn()).toBe('spell-name');
+      page.click('no-spell');
+      expect(cursorIn()).toBe('cast');
+      cast(page, 'Fog Cloud');
+      expect(cursorIn()).toBe('cast');
+      page.click('end-spell');
+      expect(cursorIn()).toBe('cast');
+    });
 
     it('says what a state changes, and nothing until it is asked', async () => {
       const page = await fight();

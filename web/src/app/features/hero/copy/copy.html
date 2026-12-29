@@ -2,7 +2,11 @@
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (store.hero(); as hero) {
   @let sheet = store.sheet();
-  <app-campaign-bar [campaign]="store.campaign.value()!" on="people" inside />
+  <app-campaign-bar
+    [campaign]="store.campaign.value()!"
+    on="people"
+    [tab]="hero.name && t().sheet.essentials(hero.name)"
+  />
   <aside>
     @if (frame(); as url) {
       <div class="file">

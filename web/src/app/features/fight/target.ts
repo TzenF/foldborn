@@ -1,4 +1,13 @@
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MAX_NAME, MAX_WORDS } from '@rules/campaign';
 import {
@@ -16,6 +25,7 @@ import { MAX_ROUNDS, MAX_STATES, type Pawn, changePawn, isOut } from '@rules/map
 import { NUMBERS } from '@rules/sheet';
 import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
+import { cursor } from '../../shared/cursor';
 import { NumberField, TextField } from '../../shared/fields';
 import { DeathSaves } from './death-saves';
 import { FightStore } from './fight-store';
@@ -74,6 +84,16 @@ export class Target {
     this.store.scene().fight?.order.some(({ pawnId }) => pawnId === this.pawnId()),
   );
 
+  private readonly opener = viewChild<ElementRef<HTMLElement>>('opener');
+  private readonly field = viewChild<ElementRef<HTMLElement>>('name');
+  private readonly cursorTo = cursor();
+
+  /** Opens the form of a state, or closes it. */
+  protected open(isAdding: boolean): void {
+    this.isAdding.set(isAdding);
+    this.cursorTo(() => this.field() ?? this.opener());
+  }
+
   /** Takes points from the pawn, or gives some back. */
   protected strike(how: 'hurt' | 'heal'): void {
     const points = this.points();
@@ -94,13 +114,14 @@ export class Target {
     const state = { name: name.trim(), rounds: this.rounds() };
     if (!state.name) return;
     this.store.act((scene) => addState(scene, this.pawnId(), state));
-    this.isAdding.set(false);
+    this.open(false);
     this.rounds.set(null);
   }
 
   /** Ends a state. */
   protected removeState(name: string): void {
     this.store.act((scene) => removeState(scene, this.pawnId(), name));
+    this.cursorTo(() => this.field() ?? this.opener());
   }
 
   /** Changes something of the pawn itself. */

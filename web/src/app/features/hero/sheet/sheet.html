@@ -5,7 +5,7 @@
   <app-campaign-bar
     [campaign]="store.campaign.value()!"
     on="people"
-    inside
+    [tab]="hero.name"
     [from]="{ map: map(), fight: fight(), pawn: pawn(), chapter: chapter(), who: who() }"
   />
   <header class="banner">

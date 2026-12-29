@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { EMPTY_SHEET, NEW_LINES } from '@rules/sheet';
 import { openHero } from '../../../testing/hero';
-import { byId, type } from '../../../testing/page';
+import { EN } from '../../../core/texts';
+import { byId, cursorIn, type } from '../../../testing/page';
 import { WREN } from '../../../testing/samples';
 import { SheetPage } from './sheet';
 
@@ -102,6 +103,22 @@ describe('SheetPage', () => {
       [...Array(5).fill(''), false],
       [...parts, false],
     ]);
+  });
+
+  it('puts the cursor in the line just added, and back on the button once it is removed', async () => {
+    const { root, fixture, click } = await openHero(SheetPage);
+    const { attack, item, extraName } = EN.sheet;
+    const lists = { attack: attack.name, item, extra: extraName };
+    for (const [list, name] of Object.entries(lists)) {
+      for (const _ of [1, 2]) click(`add-${list}`);
+      const lines = root.querySelectorAll(`[data-testid="${list}"]`);
+      const field = lines[1]!.querySelector<HTMLInputElement>(`[placeholder="${name}"]`);
+      expect(document.activeElement).toBe(field);
+      expect(field).not.toBeNull();
+      lines[0]!.querySelector<HTMLElement>('button:last-of-type')!.click();
+      fixture.detectChanges();
+      expect(cursorIn()).toBe(`add-${list}`);
+    }
   });
 
   it('keeps a line secret', async () => {

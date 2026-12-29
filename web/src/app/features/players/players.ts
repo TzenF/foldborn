@@ -6,6 +6,7 @@ import { Api } from '../../core/api';
 import { CampaignSave, CreatureSave, canLeave } from '../../core/autosave';
 import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
+import { nameTab } from '../../core/tab-title';
 import { CreatureToken } from '../../shared/creature-token';
 import { TextField } from '../../shared/fields';
 import { PdfButton } from '../../shared/pdf-button';
@@ -44,6 +45,9 @@ export class PlayersPage {
       if (last?.current().name.trim()) untracked(() => this.addPlace());
     });
     inject(DestroyRef).onDestroy(() => this.close());
+    // While the campaign is being created, this page has no menu to name its tab.
+    const campaign = this.campaign.value;
+    nameTab(() => (campaign()?.ready === false ? this.t().pages.players : null), campaign);
   }
 
   /** Reads the campaign and its players. */

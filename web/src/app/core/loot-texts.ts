@@ -1,3 +1,4 @@
+import { to } from './french';
 import { people } from './numbers';
 
 /** What the group finds, and its purse, in English. */
@@ -74,7 +75,7 @@ export const LOOT_FR: typeof LOOT_EN = {
   giveTo: (count, isAll) =>
     count === 1 ? 'Donner à' : isAll ? `Donner les ${count} à` : 'Donner 1 à',
   give: (item, hero, count) =>
-    count === 1 ? `Donner « ${item} » à ${hero}` : `Donner ${count} « ${item} » à ${hero}`,
+    count === 1 ? `Donner « ${item} » ${to(hero)}` : `Donner ${count} « ${item} » ${to(hero)}`,
   giveAll: 'Tout donner',
   oneByOne: 'Un par un',
   forYou: (secret) => `Pour toi seul : ${secret}`,
@@ -94,7 +95,7 @@ export const LOOT_FR: typeof LOOT_EN = {
   given: 'Déjà donné',
   carries: 'porte',
   takeBack: 'Reprendre',
-  takeBackItem: (item, hero) => `Reprendre « ${item} » à ${hero}`,
+  takeBackItem: (item, hero) => `Reprendre « ${item} » ${to(hero)}`,
   noHero: 'Ajoute d’abord tes joueurs : tu pourras leur donner ce qu’ils trouvent.',
   purse: 'La bourse commune',
   change: 'Ajouter ou dépenser',

@@ -127,7 +127,7 @@ export const FOES = {
         damage: ['1d4 + 2 slashing', '1d4 + 2 tranchants'],
         range: CLOSE,
         note: [
-          'Constitution save, DC 10, or paralysed until the end of its next turn; not undead or elves',
+          'Constitution save, DC 10, or paralyzed until the end of its next turn; not undead or elves',
           'Sauvegarde de Constitution, DD 10, ou paralysé jusqu’à la fin de son prochain tour ; ni mort-vivant ni elfe',
         ],
       },
@@ -314,7 +314,7 @@ export const FOES = {
         bonus: '+3',
         damage: ['2d8 + 1 acid', '2d8 + 1 d’acide'],
         range: CLOSE,
-        note: ['Nonmagical armour loses 1 AC', 'L’armure non magique perd 1 de CA'],
+        note: ['Nonmagical armor loses 1 AC', 'L’armure non magique perd 1 de CA'],
       },
     ],
   },
@@ -351,7 +351,7 @@ export const FOES = {
     corrected: { initiative: 2, 'save.dex': 2, 'save.wis': 2 },
   },
   armor: {
-    name: ['Animated armour', 'Armure animée'],
+    name: ['Animated armor', 'Armure animée'],
     figure: 'robot',
     species: ['Construct', 'Artificiel'],
     size: 'medium',

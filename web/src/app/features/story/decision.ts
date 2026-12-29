@@ -7,9 +7,12 @@ import {
   input,
   model,
   output,
+  viewChild,
+  viewChildren,
 } from '@angular/core';
 import { type Chapter, MAX_CHOICES, decides, followersOf } from '@rules/story';
 import { Language } from '../../core/language';
+import { cursor } from '../../shared/cursor';
 import { TextField } from '../../shared/fields';
 import { type Draft, addChoice, change, isWritten, lead, withDraft } from './draft';
 
@@ -54,6 +57,10 @@ export class DecisionPanel {
   protected readonly canJoin = computed(
     () => followersOf(this.draft().from, this.chapters()).length > 0,
   );
+
+  private readonly answers = viewChildren<ElementRef<HTMLElement>>('answer');
+  private readonly adder = viewChild<ElementRef<HTMLElement>>('adder');
+  private readonly cursorTo = cursor();
 
   /** Starts at the question, each time another decision is opened. */
   constructor() {
@@ -100,6 +107,7 @@ export class DecisionPanel {
   /** Adds a choice. */
   protected add(): void {
     this.draft.update((draft) => ({ ...addChoice(draft, this.named), changed: true }));
+    this.cursorTo(() => this.answers().at(-1));
   }
 
   /** Removes a choice; the chapter it led to stays in the story. */
@@ -109,6 +117,7 @@ export class DecisionPanel {
       changed: true,
       choices: draft.choices.filter((_, now) => now !== at),
     }));
+    this.cursorTo(this.adder);
   }
 
   /** Gives a name to a chapter being created, after those that exist. */

@@ -1,4 +1,5 @@
 import type { ConditionKey } from '@rules/conditions';
+import { of } from './french';
 
 /** A line of what a state changes: what it is about, then what happens. */
 export type Effect = readonly [about: string, change: string];
@@ -132,7 +133,7 @@ export const STATES_FR: typeof STATES_EN = {
     charmed: (name) => [
       [
         'Qui a lancé le charme',
-        `ne peut pas être la cible d’une attaque ou d’un sort de ${name} qui blesse.`,
+        `ne peut pas être la cible d’une attaque ou d’un sort ${of(name)} qui blesse.`,
       ],
       ['Pour lui parler,', 'cette créature a un avantage à ses jets.'],
     ],

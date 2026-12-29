@@ -1,4 +1,5 @@
 import type { Word } from '@rules/fight';
+import { of, to } from './french';
 
 /** The texts of a fight, in English. */
 export const FIGHT_EN = {
@@ -84,7 +85,7 @@ export const FIGHT_EN = {
   unknownSpeed: 'Their sheet gives no speed. How many cells can they cross?',
   cells: 'Cells per turn',
   sheet: 'Their sheet',
-  armor: 'Armour',
+  armor: 'Armor',
   click: 'Click a pawn, a door or a wall.',
   clickHelp: 'What you can do to it shows up here, in place of this text.',
   editMap: 'Change the map or the pawns',
@@ -266,7 +267,7 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   back: 'Revenir à la carte',
   heroesRoll: 'Ils lancent leurs dés. Tape le total que chacun annonce, avec son bonus.',
   rollAll: 'Lancer tous leurs dés',
-  totalOf: (name) => `Initiative de ${name}`,
+  totalOf: (name) => `Initiative ${of(name)}`,
   hidden: 'caché',
   noTurn: 'Sans tour',
   giveTurn: 'Lui donner un tour',
@@ -407,7 +408,7 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   orderHelp: 'Un nouveau total remet le pion à sa place. Le tour en cours continue.',
   earlier: (name) => `${name} joue plus tôt`,
   later: (name) => `${name} joue plus tard`,
-  skip: (name) => `Retirer le tour de ${name}`,
+  skip: (name) => `Retirer le tour ${of(name)}`,
   without: 'Sans tour',
 
   end: 'Fin du combat',
@@ -432,7 +433,7 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   copyAgain: 'Réessayer la copie',
   toMap: 'Ouvrir la carte',
   running: 'Un combat est en cours',
-  playedNow: (round, name) => `Round ${round}, c’est à ${name}`,
+  playedNow: (round, name) => `Round ${round}, c’est ${to(name)}`,
   goBack: 'Reprendre le combat',
   secret: 'Secret',
   secretHelp: 'Une ligne secrète ne s’affiche jamais sur l’écran des joueurs',

@@ -1,5 +1,16 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type Campaign, MAX_WORDS } from '@rules/campaign';
 import { type Loot, MAX_HIDES, type Treasure } from '@rules/loot';
@@ -8,6 +19,7 @@ import { Api } from '../../core/api';
 import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { CreatureToken } from '../../shared/creature-token';
+import { cursor } from '../../shared/cursor';
 import { Place } from '../../shared/place';
 import { Problem } from '../../shared/problem';
 import { WayBack } from '../../shared/way-back';
@@ -68,6 +80,9 @@ export class LootPage {
   /** What was just taken out of the loot, to undo it. */
   protected readonly removed = signal<Loot | null>(null);
   protected readonly hasFailed = signal(false);
+  private readonly field = viewChild<ElementRef<HTMLElement>>('name');
+  private readonly correctors = viewChildren<ElementRef<HTMLElement>>('corrector');
+  private readonly cursorTo = cursor();
   private readonly api = inject(Api);
   /** The change being saved: the next one waits, so that the last answer is always the latest. */
   private last: Promise<unknown> = Promise.resolve();
@@ -136,11 +151,18 @@ export class LootPage {
     if (await this.act((api) => api.countLoot(id, quantity))) this.removed.set(null);
   }
 
-  /** Corrects an item. */
+  /** Opens an item to correct it, or closes the one that is open. */
+  protected correct(id: string | null): void {
+    const at = this.waiting().findIndex((one) => one.id === this.corrected());
+    this.corrected.set(id);
+    this.cursorTo(() => this.field() ?? this.correctors()[at]);
+  }
+
+  /** Keeps an item as it was corrected. */
   protected async keep(event: Event, { id }: Loot, name: string, hides: string): Promise<void> {
     event.preventDefault();
     if (!name.trim()) return;
-    if (await this.act((api) => api.writeLoot(id, { name, hides }))) this.corrected.set(null);
+    if (await this.act((api) => api.writeLoot(id, { name, hides }))) this.correct(null);
   }
 
   /** Names the chapter where an item was found. */

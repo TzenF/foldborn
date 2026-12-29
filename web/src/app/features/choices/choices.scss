@@ -30,10 +30,10 @@ h1 {
 }
 nav {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   padding: 0 $gutter;
   a {
-    padding: $space-3 $space-4;
+    padding: $space-3;
     border-top: 5px solid transparent;
     &:hover {
       background: color-mix(in srgb, $color-ground-deep 45%, transparent);
@@ -82,9 +82,14 @@ app-source {
   display: block;
   max-width: 60rem;
 }
+@media (max-width: 90rem) {
+  nav strong {
+    font-size: $text-lg;
+  }
+}
 @media (max-width: $medium) {
   nav {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 @media (max-width: $phone) {

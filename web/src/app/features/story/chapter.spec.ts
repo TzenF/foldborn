@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import type { Chapter } from '@rules/story';
 import { Api } from '../../core/api';
-import { byId, settle, supportDialogs, type } from '../../testing/page';
+import { byId, cursorIn, settle, supportDialogs, type } from '../../testing/page';
 import { fakeInvitations } from '../../testing/invitation';
 import { BELOW, BRANN, CRYPT, LETTER, MILL, MILLER, MIRA } from '../../testing/samples';
 import { ChapterPage } from './chapter';
@@ -313,8 +313,12 @@ describe('ChapterPage', () => {
       field.dispatchEvent(new Event('change'));
       fixture.detectChanges();
     };
+    // What a browser says while the year is being typed.
+    pick('0002-01-08');
     pick('2027-01-08');
+    expect(cursorIn()).toBe('add-date');
     click('add-date');
+    expect(cursorIn()).toBe('new-date');
     pick('2027-01-22');
     expect((await saved()).dates).toEqual(['2027-01-08', '2027-01-22']);
   });
@@ -342,6 +346,24 @@ describe('ChapterPage', () => {
     const { root, saved } = await open('miller');
     type(byId(root, 'question'), 'Who do they trust?');
     expect((await saved()).question).toBe('Who do they trust?');
+  });
+
+  it('puts the cursor in what was just added, and back on the button once it is removed', async () => {
+    const { all, click } = await open();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    click('add-passage');
+    expect(document.activeElement).toBe(all('title').at(-1));
+    click('remove-passage');
+    expect(cursorIn()).toBe('add-passage');
+    click('add-choice');
+    expect(cursorIn()).toBe('choice-text');
+    click('remove-choice');
+    expect(cursorIn()).toBe('add-choice');
+  });
+
+  it('says in the tab that this is a chapter, never which one', async () => {
+    await open();
+    expect(document.title).toBe('Chapter | The Black Mill');
   });
 
   it('leads a choice to a new chapter', async () => {

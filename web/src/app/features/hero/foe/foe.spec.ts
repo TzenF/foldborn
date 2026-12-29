@@ -20,6 +20,7 @@ describe('FoePage', () => {
     expect(read('mod.dex')).toBe('+3');
     expect(read('save.con')).toBe('+2');
     expect(byId(root, 'places').textContent).toContain('1 on the map “The crypt”');
+    expect(document.title).toBe('Enemy | The Black Mill');
     expect(root.querySelectorAll('[data-testid="attack"]')).toHaveLength(2);
   });
 
@@ -85,6 +86,7 @@ describe('FoePage', () => {
     expect(read('name')).toBe('Mira');
     expect(byId(root, 'copy').textContent).toContain('Copy this character');
     expect(byId(root, 'delete').textContent).toContain('Delete this character');
+    expect(document.title).toBe('Character | The Black Mill');
   });
 
   it('does not open a player as an enemy', async () => {

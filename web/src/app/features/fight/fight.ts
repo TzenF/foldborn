@@ -18,6 +18,7 @@ import { canLeave } from '../../core/autosave';
 import { DEMO } from '../../core/demo';
 import { Language } from '../../core/language';
 import { Notes } from '../../core/notes';
+import { nameTab } from '../../core/tab-title';
 import { BoardView } from '../../shared/board-view';
 import { cellAt } from '../../shared/cell-at';
 import { Problem } from '../../shared/problem';
@@ -158,6 +159,7 @@ export class FightPage {
       untracked(() => void this.load());
     });
     inject(DestroyRef).onDestroy(() => this.store.save.close());
+    nameTab(() => this.t().pages.tabs.fight, this.store.campaign.value);
   }
 
   /** Reads the fight; the game master who comes back from a sheet finds their own view again. */

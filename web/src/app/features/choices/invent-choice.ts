@@ -1,4 +1,13 @@
-import { Component, computed, inject, input, model } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  model,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 import {
   CASTERS,
   type Caster,
@@ -13,6 +22,7 @@ import {
 import { MAX_WORDS } from '@rules/campaign';
 import { ABILITIES, MAX_LEVEL, MAX_QUANTITY, SKILL_NAMES } from '@rules/sheet';
 import { Language } from '../../core/language';
+import { cursor } from '../../shared/cursor';
 import { NumberField, TextField } from '../../shared/fields';
 import { OwnStore } from './own-store';
 
@@ -50,6 +60,10 @@ export class InventChoice {
       .join('\n'),
   );
 
+  private readonly gainNames = viewChildren<ElementRef<HTMLElement>>('gainName');
+  private readonly adder = viewChild<ElementRef<HTMLElement>>('adder');
+  private readonly cursorTo = cursor();
+
   /** Changes a part. */
   protected set(part: Partial<ChoiceContent>): void {
     this.choice.update((choice) => ({ ...choice, ...part }));
@@ -85,6 +99,7 @@ export class InventChoice {
   protected addGain(): void {
     const { gains } = this.choice();
     this.set({ gains: [...gains, { level: gains.at(-1)?.level ?? 1, name: '', text: '' }] });
+    this.cursorTo(() => this.gainNames().at(-1));
   }
 
   /** Changes a part of a feature. */
@@ -98,5 +113,6 @@ export class InventChoice {
   /** Takes a feature out. */
   protected removeGain(at: number): void {
     this.set({ gains: this.choice().gains.filter((_, index) => index !== at) });
+    this.cursorTo(this.adder);
   }
 }

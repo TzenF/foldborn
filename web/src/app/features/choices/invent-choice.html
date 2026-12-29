@@ -178,6 +178,7 @@
         (appNumberChange)="setGain($index, { level: $event ?? 1 })"
       />
       <input
+        #gainName
         type="text"
         data-testid="gain-name"
         [attr.aria-label]="t().choices.form.gainName"
@@ -206,6 +207,7 @@
     </div>
   }
   <button
+    #adder
     type="button"
     class="button"
     data-testid="add-gain"

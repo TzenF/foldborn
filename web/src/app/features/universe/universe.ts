@@ -17,6 +17,7 @@ import { CampaignSave, canLeave } from '../../core/autosave';
 import { type FileProblem, Files } from '../../core/files';
 import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
+import { nameTab } from '../../core/tab-title';
 import { Door } from '../../shared/door';
 import { TextField } from '../../shared/fields';
 import { LanguageSwitch } from '../../shared/language-switch';
@@ -93,6 +94,9 @@ export class UniversePage {
       if (created && !this.id()) location.replaceState(`/campaigns/${created}/universe`);
     });
     inject(DestroyRef).onDestroy(() => this.save.close());
+    // The menu names the tab once there is one, and nothing is known while the campaign is being read.
+    const isKnown = computed(() => !this.id() || !!this.campaign.value());
+    nameTab(() => (isKnown() && !this.written() ? this.t().newCampaign : null));
   }
 
   /** Reads the campaign. */

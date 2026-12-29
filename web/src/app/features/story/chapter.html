@@ -4,7 +4,7 @@
   <app-campaign-bar
     [campaign]="written()!"
     on="story"
-    inside
+    [tab]="t().pages.tabs.chapter"
     [from]="{ map: map(), fight: fight(), pawn: pawn(), chapter: chapterId() }"
   />
   <header class="banner">
@@ -84,6 +84,7 @@
           <div class="head">
             <h2>
               <input
+                #title
                 type="text"
                 class="quiet"
                 data-testid="title"
@@ -139,6 +140,7 @@
         </section>
       }
       <button
+        #passageAdder
         type="button"
         class="button"
         data-testid="add-passage"
@@ -191,9 +193,10 @@
             </div>
           }
           @if (moreDates() || !chapter.dates.length) {
-            <label class="field">
+            <label class="field" appPlace="date">
               {{ t().tale.date }}
               <input
+                #newDate
                 type="date"
                 data-testid="new-date"
                 value=""
@@ -201,7 +204,13 @@
               />
             </label>
           } @else if (chapter.dates.length < limits.dates) {
-            <button type="button" class="link" data-testid="add-date" (click)="moreDates.set(true)">
+            <button
+              #dateAdder
+              type="button"
+              class="link"
+              data-testid="add-date"
+              (click)="addDate()"
+            >
               {{ t().tale.addDate }}
             </button>
           }
@@ -222,6 +231,7 @@
           @for (choice of chapter.choices; track $index) {
             <div class="way" data-testid="choice" [class.taken]="choice.taken">
               <input
+                #choice
                 type="text"
                 class="quiet"
                 data-testid="choice-text"
@@ -263,6 +273,7 @@
             </div>
           }
           <button
+            #choiceAdder
             type="button"
             class="button"
             data-testid="add-choice"
