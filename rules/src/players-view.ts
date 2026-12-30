@@ -49,6 +49,8 @@ export interface PlayersView extends Board {
   readonly frame: Frame;
   /** Where the active player can go. */
   readonly zone: readonly Cell[];
+  /** The cells of the spell or the explosion that the game master laid on the map: neither its name nor who it touches. */
+  readonly area: readonly Cell[];
   readonly fight: {
     readonly round: number;
     /** The pawns that play, in their order. */
@@ -127,6 +129,7 @@ export function playersView(
     }),
     frame: frameOf(seen, zone, fight?.whole ?? true),
     zone,
+    area: fight?.area ?? [],
     fight: fight && {
       round: fight.round,
       order: fight.order

@@ -41,6 +41,7 @@
       </div>
     </header>
     <main
+      #map
       class="board"
       tabindex="0"
       role="application"
@@ -48,6 +49,7 @@
       [attr.aria-label]="t().board"
       aria-describedby="fight-help"
       [class.dragging]="grabbed()"
+      [class.aiming]="isAiming()"
       (pointerdown)="press($event)"
       (pointermove)="follow($event)"
       (pointerup)="drop($event)"
@@ -61,10 +63,12 @@
         [signs]="shown.signs"
         [frame]="shown.frame"
         [zone]="shown.zone"
+        [area]="shown.area"
+        [aim]="shown.aim"
         [active]="shown.active"
         [selected]="view() === 'master' ? selected() : []"
         [picked]="view() === 'master' ? store.cell() : null"
-        [target]="target()"
+        [target]="isAiming() ? null : target()"
         [tip]="tip()"
       />
     </main>

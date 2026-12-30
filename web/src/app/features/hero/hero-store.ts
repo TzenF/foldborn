@@ -12,6 +12,14 @@ import { Api } from '../../core/api';
 import { CreatureSave } from '../../core/autosave';
 import { Loaded } from '../../core/loaded';
 
+/** Finds the address of the sheet of someone. */
+export function sheetPath(
+  campaignId: string,
+  { id, side }: Pick<Creature, 'id' | 'side'>,
+): string[] {
+  return ['/campaigns', campaignId, side === 'hero' ? 'heroes' : 'foes', id];
+}
+
 /** Holds the player or the enemy whose sheet is open, for every part of the pages that show it. */
 @Injectable()
 export class HeroStore {
@@ -20,6 +28,12 @@ export class HeroStore {
   readonly save = signal<CreatureSave | null>(null);
   readonly hero = computed(() => this.save()?.current() ?? null);
   readonly sheet = computed(() => this.hero()?.sheet ?? EMPTY_SHEET);
+  /** The address of the sheet, whoever it is about. */
+  readonly path = computed(() => {
+    const hero = this.hero();
+    const campaign = this.campaign.value();
+    return hero && campaign ? sheetPath(campaign.id, hero) : [];
+  });
   /** Every player of the campaign, as they were when the page opened. */
   readonly heroes = computed(
     () => this.campaign.value()?.creatures.filter(({ side }) => side === 'hero') ?? [],

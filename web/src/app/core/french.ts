@@ -37,3 +37,8 @@ export function to(name: string): string {
   const parts = cut(name.trim());
   return parts ? parts.forms[1] + parts.rest : `à ${name.trim()}`;
 }
+
+/** Keeps a colon or a question mark on the line of the word before it, in a text typed with plain spaces. */
+export function glued(text: string): string {
+  return text.replace(/ (?=[:;?!»])/gu, '\u00a0').replace(/« /gu, '«\u00a0');
+}

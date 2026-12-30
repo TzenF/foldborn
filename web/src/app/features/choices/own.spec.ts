@@ -152,6 +152,11 @@ describe('InventPage', () => {
     });
   });
 
+  it('leads back to the enemy a spell is written for', async () => {
+    const { root } = await open(InventPage, { kind: 'spell', hero: 'skeleton' });
+    expect(byId(root, 'cancel').getAttribute('href')).toContain('/foes/skeleton/choices/spells');
+  });
+
   it('corrects what exists', async () => {
     const { root, api, click, write } = await open(InventPage, { choiceId: 'soldier' });
     expect(byId<HTMLInputElement>(root, 'name').value).toBe('Trooper');

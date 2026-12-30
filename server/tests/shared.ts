@@ -907,6 +907,26 @@ export function testApi(api: TestedApi): void {
       expect((await call('PUT', `/maps/${map.id}/state`, body)).status).toBe(400);
     });
 
+    it('keeps the cells of an area on the map, and shows them to the players', async () => {
+      const { id, map, ready } = await fight();
+      const save = `/maps/${map.id}/state`;
+      const area = [
+        { x: 1, y: 1 },
+        { x: 2, y: 1 },
+      ];
+      const laid = { ...ready, heroes: [], fight: { ...ready.fight!, area } };
+      expect((await call('PUT', save, { ...laid, version: 2 })).status).toBe(200);
+      const { json } = await call('GET', `/campaigns/${id}`);
+      expect(json.maps[0].fight.area).toEqual(area);
+      expect((await call('GET', `/maps/${map.id}/players`)).json.area).toEqual(area);
+      const outside = { ...ready.fight!, area: [{ x: 99, y: 0 }] };
+      const refused = { ...laid, version: 3, fight: outside };
+      expect((await call('PUT', save, refused)).status).toBe(400);
+      const over = { ...laid, version: 3, fight: ready.fight };
+      expect((await call('PUT', save, over)).status).toBe(200);
+      expect((await call('GET', `/maps/${map.id}/players`)).json.area).toEqual([]);
+    });
+
     it('goes on without a creature put in the trash', async () => {
       const { id, wren } = await fight();
       await call('DELETE', `/creatures/${wren.id}`);

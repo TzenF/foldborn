@@ -10,6 +10,12 @@
   margin: 0 (-$space-2);
   padding: 0 $space-2;
   overflow-y: auto;
+  scroll-padding-top: 4rem;
+  // A shadow at the bottom, that the end of the content hides: there is more to scroll to.
+  background:
+    linear-gradient($color-panel, $color-panel) bottom / 100% $space-6 no-repeat local,
+    linear-gradient(transparent, $color-ground-deep) bottom / 100% $space-6 no-repeat;
+  background-clip: content-box;
 }
 .notices {
   display: grid;
@@ -20,7 +26,11 @@
   background: $color-black;
   line-height: 1.3;
 }
+// Stays in sight, with its cross, above a long list.
 .now {
+  position: sticky;
+  z-index: 1;
+  top: 0;
   display: flex;
   align-items: center;
   gap: $space-3;
@@ -86,9 +96,7 @@ dl {
   }
 }
 .help {
-  padding: $space-3 0;
-  border: solid $color-ground;
-  border-width: $line 0;
+  padding: $space-1 0;
   line-height: 1.3;
 }
 // The states of the one who plays: each explains itself, and the ground can be left.
@@ -150,6 +158,28 @@ dl {
   strong + strong {
     text-align: right;
   }
+}
+.powers {
+  margin-bottom: $space-2;
+}
+h3 {
+  margin-bottom: $space-1;
+  font-size: $title-sm;
+}
+// What the one who plays can do besides their attacks: one button, or two side by side.
+.can {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: $space-2;
+  margin-bottom: $space-3;
+  .link {
+    padding: 0 $space-2;
+  }
+}
+.attacks .link {
+  width: 100%;
+  margin-top: $space-2;
 }
 .doings {
   display: grid;

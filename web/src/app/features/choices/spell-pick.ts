@@ -13,6 +13,7 @@ import {
 } from '@rules/choices';
 import { SPELL_LEVELS, removeLine } from '@rules/sheet';
 import { Language } from '../../core/language';
+import { HeroStore } from '../hero/hero-store';
 import { ChoiceStore } from './choice-store';
 import { Written } from './written';
 
@@ -31,6 +32,7 @@ export class SpellPick {
   private readonly language = inject(Language);
   protected readonly t = this.language.texts;
   protected readonly store = inject(ChoiceStore);
+  protected readonly hero = inject(HeroStore);
   protected readonly levels = Array.from({ length: SPELL_LEVELS + 1 }, (_, level) => level);
   protected readonly typed = signal('');
   private readonly ready = signal<typeof import('@rules/ready-spells') | null>(null);

@@ -3,7 +3,7 @@ import { EMPTY_CHOICE, EMPTY_SPELL, type OwnChoice } from '@rules/choices';
 import { EMPTY_SHEET, type Sheet } from '@rules/sheet';
 import { openHero } from '../../testing/hero';
 import { byId, cursorIn, settle } from '../../testing/page';
-import { MILL, WREN } from '../../testing/samples';
+import { MILL, SKELETON, WREN } from '../../testing/samples';
 import { ChoicesPage } from './choices';
 
 const SOLDIER: OwnChoice = {
@@ -352,6 +352,18 @@ describe('ChoicesPage', () => {
     expect(texts('spell')).toEqual(['Fireball']);
     select('role', 'role.cleric');
     expect(texts('spell')).toEqual([]);
+  });
+
+  it('gives a spell of the list to an enemy, and shows nothing else to choose', async () => {
+    const inputs = { heroId: 'skeleton', side: 'foe', part: 'spells' };
+    const { root, fixture, click, saved } = await openHero(ChoicesPage, [SKELETON], {}, inputs);
+    await listed(root, fixture);
+    expect(root.querySelector('nav [data-testid^="tab-"]')).toBeNull();
+    expect(byId(root, 'to-sheet').getAttribute('href')).toBe('/campaigns/mill/foes/skeleton');
+    expect(byId(root, 'all-spells').getAttribute('href')).toContain('/foes/skeleton/spells');
+    expect(document.title).toBe('Enemy | The Black Mill');
+    click('add');
+    expect((await saved()).sheet.spells).toHaveLength(1);
   });
 
   it('offers a spell of the reader, even when those of D&D are hidden', async () => {

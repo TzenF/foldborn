@@ -1,12 +1,14 @@
 import {
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 
 import { type Cell, isInside, thingAt } from '@rules/board';
@@ -20,7 +22,7 @@ import { Language } from '../../core/language';
 import { Notes } from '../../core/notes';
 import { nameTab } from '../../core/tab-title';
 import { BoardView } from '../../shared/board-view';
-import { cellAt } from '../../shared/cell-at';
+import { cellAt, pointAt } from '../../shared/cell-at';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
 import { tokensOf } from '../../shared/tokens';
@@ -96,6 +98,8 @@ export class FightPage {
         tokens: seenTokens(seen, this.t()),
         signs: seenSigns(seen),
         zone: seen.zone,
+        area: seen.area,
+        aim: null,
         frame: seen.frame,
         active: seen.fight?.active ?? null,
         places: seenPlaces(seen),
@@ -109,20 +113,29 @@ export class FightPage {
       const token = tokens.find(({ id, out }) => id === pawnId && !out);
       return token ? [token] : [];
     });
+    const isAiming = !!this.store.aim();
     return {
       tokens,
       signs: scene.marks,
-      zone,
+      // One thing at a time: the cells in gold leave the map to the area.
+      zone: isAiming || this.store.hasArea() ? [] : zone,
+      area: isAiming ? this.store.aimed() : (scene.fight?.area ?? []),
+      aim: this.store.laid(),
       frame: frameOf(scene, zone, scene.fight?.whole ?? true),
       active: scene.fight?.active ?? null,
       places,
     };
   });
+  /** The game master is aiming an area: the pointer and the keys move it, and nothing else. */
+  protected readonly isAiming = computed(() => this.view() === 'master' && !!this.store.aim());
+  private readonly map = viewChild<ElementRef<HTMLElement>>('map');
   protected readonly selected = computed(() => this.store.chosen().map(({ id }) => id));
   /** The cell aimed at with the pointer or the arrow keys. */
   protected readonly target = signal<Cell | null>(null);
   private readonly grabbed = signal<{ pawnId: string; by: Cell } | null>(null);
   private pressed: Cell | null = null;
+  /** The pointer went down while aiming: the area is placed where it comes up. */
+  private isThrowing = false;
   /** How far the cell aimed at is, from the pawn being moved or the one whose turn it is. */
   protected readonly tip = computed(() => {
     const cell = this.target();
@@ -134,6 +147,12 @@ export class FightPage {
   });
   /** Says aloud what the arrow keys reach. */
   protected readonly spoken = computed(() => {
+    const aim = this.store.aim();
+    if (aim && this.isAiming()) {
+      const { inside, nobodyInside } = this.t().fight;
+      const names = this.store.touched().map((pawn) => this.store.nameOf(pawn));
+      return [inside[aim.shape], ...(names.length ? names : [nobodyInside])].join(', ');
+    }
     const cell = this.target();
     if (!cell) return '';
     const names = this.t().scenery.elements;
@@ -157,6 +176,11 @@ export class FightPage {
       this.id();
       this.mapId();
       untracked(() => void this.load());
+    });
+    // Whoever starts to aim goes on at once with the arrow keys.
+    effect(() => {
+      if (this.isAiming())
+        untracked(() => this.map()?.nativeElement.focus({ preventScroll: true }));
     });
     inject(DestroyRef).onDestroy(() => this.store.save.close());
     nameTab(() => this.t().pages.tabs.fight, this.store.campaign.value);
@@ -199,6 +223,11 @@ export class FightPage {
   /** Grabs what is under the pointer. */
   protected press(event: PointerEvent): void {
     if (event.button !== 0) return;
+    if (this.isAiming()) {
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+      this.isThrowing = true;
+      return this.store.aimAt(this.pointOf(event));
+    }
     const cell = this.cellOf(event);
     if (!isInside(this.store.scene(), cell)) return this.store.clear();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
@@ -212,14 +241,22 @@ export class FightPage {
 
   /** Follows the pointer. */
   protected follow(event: PointerEvent): void {
+    if (this.isAiming()) {
+      this.target.set(null);
+      return this.store.aimAt(this.pointOf(event));
+    }
     const cell = this.cellOf(event);
     const before = this.target();
     if (cell.x === before?.x && cell.y === before.y) return;
     this.target.set(isInside(this.store.scene(), cell) ? cell : null);
   }
 
-  /** Drops the pawn where the pointer is, or takes this for a click when it did not move. */
+  /** Drops the pawn or the area where the pointer is, or takes this for a click when it did not move. */
   protected drop(event: PointerEvent): void {
+    if (this.isThrowing) {
+      this.release();
+      return this.store.place();
+    }
     const cell = this.cellOf(event);
     const from = this.pressed;
     const grabbed = this.grabbed();
@@ -234,11 +271,18 @@ export class FightPage {
   protected release(): void {
     this.grabbed.set(null);
     this.pressed = null;
+    this.isThrowing = false;
   }
 
   /** Lets the arrow keys and Enter do what the pointer does. */
   protected type(event: KeyboardEvent): void {
     const step = ARROWS[event.key];
+    if (this.isAiming()) {
+      if (step) this.store.moveAim(step);
+      else if (event.key === 'Enter' || event.key === ' ') this.store.place();
+      else return;
+      return event.preventDefault();
+    }
     const { frame } = this.board();
     const cell = this.target() ?? { x: frame.x, y: frame.y };
     if (step) {
@@ -277,6 +321,12 @@ export class FightPage {
     if (isOther && pawn.hp === null) return '';
     const { hp } = healthOf(this.store.scene(), this.store.creatures(), pawn);
     return hp === null ? '' : this.t().fight.hp(hp);
+  }
+
+  /** Finds the very point under the pointer. */
+  private pointOf(event: PointerEvent): Cell {
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    return pointAt(box, this.board().frame, event);
   }
 
   /** Finds the cell under the pointer. */

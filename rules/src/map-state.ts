@@ -74,6 +74,8 @@ export interface Fight {
   readonly whole: boolean;
   /** The map as it was before the fight, to put it back. */
   readonly before: Setting;
+  /** The cells of the spell, the breath or the explosion that everyone looks at; none most of the time. */
+  readonly area?: readonly Cell[];
 }
 
 /** What changes on a map while it is drawn or played. */
@@ -197,6 +199,17 @@ export function placeGroup(
   return placed;
 }
 
+/** Puts different creatures around a cell, each on its own; those already on the map, or without room, do not move. */
+export function placeParty(state: MapState, party: readonly NewPawn[], cell: Cell): MapState {
+  const spots = around(state, cell);
+  return party.reduce((placed, one) => {
+    if (placed.pawns.some(({ creatureId }) => creatureId === one.creatureId)) return placed;
+    const { size = 1 } = one;
+    const spot = spots.find(({ x, y }) => canStand(placed, { x, y, size }));
+    return spot ? placePawn(placed, one, spot) : placed;
+  }, state);
+}
+
 /** Lists the cells one can walk to from a cell, the closest first. */
 export function around(board: Board, start: Cell): Cell[] {
   if (effectAt(board, start) === 'block') return [];
@@ -255,6 +268,13 @@ export function tidyFight<S extends MapState>(state: S): S {
   return { ...state, fight: { ...fight, order, active, round, moved: 0 } };
 }
 
+/** Shows an area to everyone; no cell takes it away. */
+export function setArea<S extends MapState>(state: S, cells: readonly Cell[]): S {
+  if (!state.fight || (!cells.length && !state.fight.area)) return state;
+  const { area: _, ...fight } = state.fight;
+  return { ...state, fight: cells.length ? { ...fight, area: cells } : fight };
+}
+
 /** Finds the mark of a cell. */
 export function markAt(state: Setting, { x, y }: Cell): Mark | undefined {
   return state.marks.find((mark) => mark.x === x && mark.y === y);
@@ -291,7 +311,7 @@ export function resizeMap(
   const board = resize(state, width, height, ground);
   if (board === state) return state;
   return tidyFight({
-    ...state,
+    ...setArea(state, []),
     ...board,
     pawns: state.pawns.filter((pawn) => cellsUnder(pawn).every((cell) => isInside(board, cell))),
     marks: state.marks.filter((mark) => isInside(board, mark)),
@@ -324,6 +344,7 @@ export function isMapState(state: MapState): boolean {
     playing.size === fight.order.length &&
     playing.has(fight.active) &&
     [...playing].every((pawnId) => pawns.some(({ id }) => id === pawnId)) &&
+    (fight.area ?? []).every((cell) => isInside(state, cell)) &&
     isSetting(fight.before)
   );
 }

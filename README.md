@@ -65,6 +65,9 @@ passes the same tests as the server for the answers they share. [The online demo
   one says whether you can walk on it;
 - a whole fight: groups of enemies placed in one click, some of them hidden, traps and notes, the order of the turns, how
   far each one can go, hit points, states that end by themselves, doors that open and walls that break, with an undo;
+- the spells and the abilities of the one who plays, enemies included, read without leaving the fight; an area of effect
+  aimed on the map, stopped by the walls, that lists those it touches;
+- all the players placed around a cell in one click;
 - the fifteen conditions of the 2024 rules explained in a few lines, and the roll that keeps a spell never forgotten;
 - a view for the players, on the same screen or in a second window, that never receives a secret, not even the real name
   of someone you call “the man in the coat”;

@@ -45,6 +45,7 @@ import {
   paintMap,
   pawnAt,
   placeGroup,
+  placeParty,
   placePawn,
   putMark,
   removeMark,
@@ -82,6 +83,7 @@ type Tool =
   | { readonly kind: 'move' }
   | { readonly kind: 'draw'; readonly brush: Brush }
   | { readonly kind: 'place'; readonly creatureId: string }
+  | { readonly kind: 'party' }
   | { readonly kind: 'mark' };
 
 /** What the panel shows. */
@@ -188,6 +190,10 @@ export class MapEditor {
     max: MAX_SIDE,
     group: MAX_GROUP,
   };
+  /** The players who are not on this map yet. */
+  protected readonly absent = computed(() =>
+    this.heroes().filter(({ id }) => !this.shown().pawns.some((pawn) => pawn.creatureId === id)),
+  );
   /** How many enemies the next click places, and whether the players see them. */
   protected readonly count = signal(1);
   protected readonly hiding = signal(false);
@@ -234,6 +240,7 @@ export class MapEditor {
     if (creature && creature.side !== 'hero' && this.count() > 1)
       return this.t().fight.hintGroup(creature.name, this.count());
     if (creature) return this.t().hintPlace(creature.name);
+    if (this.tool().kind === 'party') return this.t().fight.hintParty(this.absent().length);
     if (this.tool().kind === 'mark') return this.t().fight.hintMark;
     if (this.isErasing()) return this.t().hintDraw;
     const element = this.element();
@@ -558,10 +565,39 @@ export class MapEditor {
       if (!mark) this.setMark({ id, kind: 'trap', text: '', shown: false, ...cell });
       this.useMove();
       this.markId.set(mark?.id ?? id);
-    } else this.place(tool.creatureId, cell);
+    } else if (tool.kind === 'party') this.placeAbsent(cell);
+    else this.place(tool.creatureId, cell);
   }
 
-  /** Places a player, or as many of the others as asked. Those who arrive during a fight roll their dice. */
+  /** Places every player still missing around a cell, in one action, and names those who had no room. */
+  private placeAbsent(cell: Cell): void {
+    const state = this.store.state();
+    const party = this.absent().map(({ id }) => ({
+      id: crypto.randomUUID(),
+      creatureId: id,
+      unique: true,
+      size: this.sizeOf(id),
+    }));
+    const placed = placeParty(state, party, cell);
+    if (placed === state) return;
+    this.store.commit(
+      party
+        .filter(({ id }) => placed.pawns.some((pawn) => pawn.id === id))
+        .reduce((joined, { id, creatureId }) => this.join(joined, id, creatureId), placed),
+    );
+    this.useMove();
+    const left = this.absent().map(({ name }) => name);
+    this.notice.set(left.length ? this.t().fight.leftParty(left.join(', ')) : '');
+  }
+
+  /** Lets someone who arrives during a fight roll their dice. */
+  private join(state: MapState, pawnId: string, creatureId: string): MapState {
+    const creature = creatureOf(this.creatures(), creatureId);
+    if (!creature || creature.side === 'other') return state;
+    return joinFight(state, this.creatures(), pawnId, rollInitiative(creature, Math.random));
+  }
+
+  /** Places a player, or as many of the others as asked. */
   private place(creatureId: string, cell: Cell): void {
     const state = this.store.state();
     const creature = creatureOf(this.creatures(), creatureId);
@@ -574,15 +610,7 @@ export class MapEditor {
         ? placeGroup(state, wanted, ids, cell)
         : placePawn(state, { ...wanted, id: ids[0]!, unique }, cell);
     const arrived = ids.filter((id) => placed.pawns.some((pawn) => pawn.id === id));
-    this.store.commit(
-      creature.side === 'other'
-        ? placed
-        : arrived.reduce(
-            (joined, id) =>
-              joinFight(joined, this.creatures(), id, rollInitiative(creature, Math.random)),
-            placed,
-          ),
-    );
+    this.store.commit(arrived.reduce((joined, id) => this.join(joined, id, creatureId), placed));
     const left = ids.length - arrived.length;
     this.notice.set(!unique && left ? this.t().fight.leftGroup(left) : '');
     if (unique && placed !== state) this.useMove();

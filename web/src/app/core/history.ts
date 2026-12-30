@@ -24,11 +24,11 @@ export class History<T> {
     this.save.commit(next);
   }
 
-  /** Goes back to what was there before the last action. */
-  undo(): void {
+  /** Goes back to what was there before the last action; what must not come back can be tidied up. */
+  undo(tidy: (previous: T) => T = (previous) => previous): void {
     const previous = this.past().at(-1);
     if (previous === undefined) return;
     this.past.update((past) => past.slice(0, -1));
-    this.save.commit(previous);
+    this.save.commit(tidy(previous));
   }
 }

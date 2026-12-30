@@ -5,13 +5,16 @@
   <app-campaign-bar
     [campaign]="store.campaign.value()!"
     on="people"
-    [tab]="hero.name && t().sheet.spellsOf(hero.name)"
+    [tab]="
+      hero.side === 'hero' ? hero.name && t().sheet.spellsOf(hero.name) : t().pages.tabs[hero.side]
+    "
   />
   <header>
     <nav class="trail">
       <a
         class="button"
-        [routerLink]="['/campaigns', id(), 'heroes', heroId()]"
+        data-testid="to-sheet"
+        [routerLink]="store.path()"
         queryParamsHandling="preserve"
       >
         {{ t().sheet.backToSheet }}
@@ -26,7 +29,7 @@
         <a
           class="button button-main"
           data-testid="to-list"
-          [routerLink]="['/campaigns', id(), 'heroes', heroId(), 'choices', 'spells']"
+          [routerLink]="[...store.path(), 'choices', 'spells']"
           queryParamsHandling="preserve"
         >
           {{ t().choices.openSpells }}
@@ -80,12 +83,14 @@
           }
         </div>
         @if (group.slots; as slots) {
-          <app-pips
-            [count]="slots.max"
-            [full]="slots.max - slots.used"
-            [label]="t().sheet.slots"
-            (changed)="spend(group.level, $event)"
-          />
+          @if (slots.max) {
+            <app-pips
+              [count]="slots.max"
+              [full]="slots.max - slots.used"
+              [label]="t().sheet.slots"
+              (changed)="spend(group.level, $event)"
+            />
+          }
         }
         @for (line of group.spells; track line.at) {
           <div class="spell" data-testid="spell">
@@ -134,16 +139,18 @@
               [appText]="line.spell.description"
               (appTextChange)="store.setLine('spells', line.at, { description: $event })"
             ></textarea>
-            <button
-              type="button"
-              class="link secret"
-              data-testid="secret"
-              [title]="t().fight.secretHelp"
-              [attr.aria-pressed]="line.spell.secret"
-              (click)="store.setLine('spells', line.at, { secret: !line.spell.secret })"
-            >
-              {{ t().fight.secret }}
-            </button>
+            @if (hero.side === 'hero') {
+              <button
+                type="button"
+                class="link secret"
+                data-testid="secret"
+                [title]="t().fight.secretHelp"
+                [attr.aria-pressed]="line.spell.secret"
+                (click)="store.setLine('spells', line.at, { secret: !line.spell.secret })"
+              >
+                {{ t().fight.secret }}
+              </button>
+            }
           </div>
         }
         <button

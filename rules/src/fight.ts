@@ -17,6 +17,7 @@ import {
   isOut,
   movePawn,
   paintMap,
+  setArea,
   tidyFight,
 } from './map-state.ts';
 import { reach, speedOf } from './moves.ts';
@@ -175,7 +176,7 @@ export function nextTurn<S extends MapState>(
   const at = (id: string) => fight.order.findIndex(({ pawnId }) => pawnId === id);
   const round = at(active) > at(fight.active) ? fight.round : fight.round + 1;
   const played = changePawn(
-    { ...state, fight: { ...fight, active, round, moved: 0 } },
+    setArea({ ...state, fight: { ...fight, active, round, moved: 0 } }, []),
     fight.active,
     { states: shorter.filter(({ rounds }) => rounds !== 0) },
   );

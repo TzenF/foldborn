@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  powersIn,
   readRecharge,
   sentences,
   BONUSES,
@@ -159,6 +160,24 @@ describe('the note of an attack', () => {
     ['Recharge 6 heures', 'Recharge 6 heures', null],
   ])('says when a power comes back: %s', (written, note, recharge) => {
     expect(readRecharge(written)).toEqual({ note, recharge });
+  });
+
+  it('lists the abilities, with a name only when the line has one', () => {
+    const written = [
+      'Amphibious. It breathes air and water.',
+      '',
+      '  It casts a spell and claws once per turn. Then it dives.',
+      'Darkvision.',
+      'Rage (2/long rest). Half damage from weapons.',
+    ].join('\n');
+    expect(powersIn(written, '', 'Alert. +2 to initiative.')).toEqual([
+      { name: 'Amphibious.', text: 'It breathes air and water.' },
+      { name: '', text: 'It casts a spell and claws once per turn. Then it dives.' },
+      { name: '', text: 'Darkvision.' },
+      { name: 'Rage (2/long rest).', text: 'Half damage from weapons.' },
+      { name: 'Alert.', text: '+2 to initiative.' },
+    ]);
+    expect(powersIn('', ' ')).toEqual([]);
   });
 
   it('becomes sentences, and nothing when it is empty', () => {

@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { MAX_NAME } from '@rules/campaign';
+import { MAX_NAME, creatureOf } from '@rules/campaign';
 import {
   CHOICE_KINDS,
   type Choice,
@@ -15,6 +15,7 @@ import { Language } from '../../core/language';
 import { TextField } from '../../shared/fields';
 import { Problem } from '../../shared/problem';
 import { CampaignBar } from '../campaign/campaign-bar';
+import { sheetPath } from '../hero/hero-store';
 import { InventChoice } from './invent-choice';
 import { InventSpell } from './invent-spell';
 import { Offers } from './offers';
@@ -65,10 +66,12 @@ export class InventPage {
   );
   /** Where the reader goes back. */
   protected readonly back = computed(() => {
-    const hero = this.hero();
-    if (!hero) return ['/campaigns', this.id(), 'choices'];
+    const id = this.hero();
+    if (!id) return ['/campaigns', this.id(), 'choices'];
+    // An enemy can be given a spell too.
+    const { side = 'hero' } = creatureOf(this.store.campaign.value()?.creatures ?? [], id) ?? {};
     const part = this.what() === 'spell' ? 'spells' : this.what();
-    return ['/campaigns', this.id(), 'heroes', hero, 'choices', part];
+    return [...sheetPath(this.id(), { id, side }), 'choices', part];
   });
   private readonly router = inject(Router);
   /** The form as it was when it opened or was kept: anything else would be lost by leaving. */

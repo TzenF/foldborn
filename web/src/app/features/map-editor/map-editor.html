@@ -211,6 +211,21 @@
                     </button>
                   }
                 </div>
+                @if (group.side === 'hero' && absent().length > 1) {
+                  <button
+                    type="button"
+                    class="button party"
+                    data-testid="place-party"
+                    [attr.aria-pressed]="tool().kind === 'party'"
+                    (click)="use({ kind: 'party' })"
+                  >
+                    {{
+                      absent().length === heroes().length
+                        ? t().fight.placeAll(absent().length)
+                        : t().fight.placeOthers(absent().length)
+                    }}
+                  </button>
+                }
                 <button
                   type="button"
                   class="link add"
@@ -318,6 +333,9 @@
         } @else if (placed(); as creature) {
           <app-creature-token [look]="creature" />
           <strong>{{ creature.name }}</strong>
+        } @else if (tool().kind === 'party') {
+          <strong>{{ t().fight.party(absent().length) }}</strong>
+          <span>{{ t().fight.partyHelp }}</span>
         } @else if (tool().kind === 'mark') {
           <strong>{{ t().fight.addMark }}</strong>
           <span>{{ t().fight.hintMark }}</span>

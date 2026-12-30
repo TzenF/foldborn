@@ -48,6 +48,7 @@ import { type Size, closeUp, pinched } from './close-up';
         [signs]="signs()"
         [frame]="shown()"
         [zone]="seen.zone"
+        [area]="seen.area"
         [active]="seen.fight?.active ?? null"
       />
       @if (free() && (chosen() || isClose())) {

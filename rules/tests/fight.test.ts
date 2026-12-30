@@ -38,6 +38,8 @@ import {
   isMapState,
   movePawn,
   removePawn,
+  resizeMap,
+  setArea,
 } from '../src/map-state.ts';
 import { playersView } from '../src/players-view.ts';
 import { EMPTY_SHEET, NEW_LINES, type Sheet } from '../src/sheet.ts';
@@ -436,6 +438,34 @@ describe('a spell that goes on', () => {
     const hit = hurt(casting(), CAST, 'o', 3);
     const view = JSON.stringify(playersView(hit, CAST, 'medieval'));
     expect(view).not.toMatch(/Fog Cloud|spell|blows/);
+  });
+});
+
+describe('an area', () => {
+  const cells = [{ x: 4, y: 2 }];
+
+  it('goes away with the turn, by hand, or when the map changes size', () => {
+    const laid = setArea(started(), cells);
+    expect(laid.fight!.area).toEqual(cells);
+    expect(isMapState(laid)).toBe(true);
+    expect(nextTurn(laid).state.fight).not.toHaveProperty('area');
+    expect(setArea(laid, [])).toEqual(started());
+    expect(resizeMap(laid, 30, 12, 'grass').fight).not.toHaveProperty('area');
+  });
+
+  it('changes nothing without a fight, or without anything to take away', () => {
+    expect(setArea(BOARD, cells)).toBe(BOARD);
+    const scene = started();
+    expect(setArea(scene, [])).toBe(scene);
+  });
+
+  it('is shown to the players, without who it touches', () => {
+    const scene = setArea(until(started(), 'b'), [{ x: 4, y: 2 }]);
+    const { area, ...rest } = playersView(scene, CAST, 'medieval');
+    const { area: none, ...same } = playersView(until(started(), 'b'), CAST, 'medieval');
+    expect(area).toEqual(cells);
+    expect(none).toEqual([]);
+    expect(rest).toEqual(same);
   });
 });
 

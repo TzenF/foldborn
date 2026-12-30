@@ -30,7 +30,7 @@ export function pagesOf({ maps, chapters, creatures }: Data): string[] {
             ...['copy', 'spells', 'icon'].map((page) => `heroes/${id}/${page}`),
             ...CHOICE_PARTS.map((part) => `heroes/${id}/choices/${part}`),
           ]
-        : [`foes/${id}`, `foes/${id}/icon`],
+        : ['', '/spells', '/choices/spells', '/icon'].map((page) => `foes/${id}${page}`),
     ),
     ...maps.flatMap(({ id }) => [`maps/${id}`, `maps/${id}/fight`]),
   ];

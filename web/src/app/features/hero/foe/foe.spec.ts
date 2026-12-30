@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { readyFoe } from '@rules/foes';
+import { NEW_LINES } from '@rules/sheet';
 import { openHero } from '../../../testing/hero';
 import { byId } from '../../../testing/page';
 import { BRANN, MIRA, SKELETON } from '../../../testing/samples';
@@ -36,6 +37,17 @@ describe('FoePage', () => {
     expect(byId<HTMLInputElement>(root, 'shown-name').placeholder).toBe('The real name, if empty');
     await write('shown-name', 'A stranger');
     expect(await saved()).toMatchObject({ name: 'Skeleton', sheet: { shownName: 'A stranger' } });
+  });
+
+  it('has spells of its own, and leads to their page', async () => {
+    const { root, fixture } = await open();
+    const link = () => byId<HTMLAnchorElement>(root, 'spells');
+    expect(link().textContent).toContain('Add a spell');
+    const spell = { ...NEW_LINES.spells, name: 'Frost', effect: '1d8 cold' };
+    fixture.componentInstance['store'].set({ spells: [spell] });
+    fixture.detectChanges();
+    expect(byId(root, 'spell').textContent).toMatch(/Frost.*1d8 cold/su);
+    expect(link().textContent).toContain('Open the spells');
   });
 
   it('works with a name only', async () => {

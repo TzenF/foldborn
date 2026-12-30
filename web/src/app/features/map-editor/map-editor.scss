@@ -213,6 +213,10 @@ aside > .button-main {
 .add {
   margin: $space-3 $space-2 0 0;
 }
+.party {
+  width: 100%;
+  margin-top: $space-3;
+}
 @media (max-width: $medium) {
   :host,
   :host:has(.reading) {

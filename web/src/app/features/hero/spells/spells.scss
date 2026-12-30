@@ -40,6 +40,7 @@ h1 {
   }
   app-bonus {
     --bonus-align: left;
+    --bonus-empty: #{$color-soft};
     font: 400 3.5rem/1.1 $font-title;
   }
   select {

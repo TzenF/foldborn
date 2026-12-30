@@ -11,10 +11,13 @@ export interface Step extends Cell {
   readonly cost: number;
 }
 
+/** A length written by hand, for a regular expression: its number, then its unit. */
+export const LENGTH =
+  "(\\d+(?:[.,]\\d+)?)[- ]?(m(?![a-z])|m[eè]tres?|met(?:er|re)s?|ft\\.?|feet|foot|pieds?|')";
+
 /** Reads a speed written by hand, as a number of cells: "9 m", "30 ft.". Null when the unit is missing. */
 export function speedOf(text: string): number | null {
-  const found =
-    /(\d+(?:[.,]\d+)?)\s*(m(?![a-z])|m[eè]tres?|met(?:er|re)s?|ft|feet|foot|pieds?|')/iu.exec(text);
+  const found = new RegExp(LENGTH, 'iu').exec(text);
   if (!found) return null;
   const length = Number(found[1]!.replace(',', '.'));
   const cell = /^m/iu.test(found[2]!) ? METRES : FEET;

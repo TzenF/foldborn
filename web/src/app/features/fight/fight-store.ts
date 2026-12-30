@@ -1,8 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { type Cell, thingAt } from '@rules/board';
+import { type Cell, heightOf, thingAt, widthOf } from '@rules/board';
 import { type Campaign, type CombatMap, type Creature, creatureOf, nameOf } from '@rules/campaign';
 import { type Noted, withNote, withPerson } from '@rules/cast';
 import { type Extras, withExtras } from '@rules/clues';
+import { type Area, areaIn, cellsIn, layArea, pawnsOn } from '@rules/effect-area';
 import {
   type Scene,
   type Vitals,
@@ -15,7 +16,7 @@ import {
   vitalsOf,
   walk,
 } from '@rules/fight';
-import { type Pawn, cellsUnder, covers, markAt, pawnAt, putMark } from '@rules/map-state';
+import { type Pawn, cellsUnder, covers, markAt, pawnAt, putMark, setArea } from '@rules/map-state';
 import { Api, type Versioned } from '../../core/api';
 import { Autosave } from '../../core/autosave';
 import { History } from '../../core/history';
@@ -97,6 +98,16 @@ function isSame(one: Vitals, two: Vitals): boolean {
   return (Object.keys(one) as (keyof Vitals)[]).every((key) => one[key] === two[key]);
 }
 
+/** An area to aim at the map, with the name of the spell or the attack it comes from, if any. */
+export interface Aim extends Area {
+  readonly name: string;
+}
+/** How far from its caster an area shows up at first, in cells: it must stay on screen. */
+const FIRST_AIM = 4;
+
+/** What can be open in place of the turn: how to come in, who came, who a character is, what they can do. */
+export type FightPanel = 'order' | 'tale' | 'invite' | 'linked' | 'who' | 'spells' | 'powers';
+
 /** Holds the fight being played, what the game master chose on the map, and what to undo. */
 @Injectable()
 export class FightStore {
@@ -106,7 +117,6 @@ export class FightStore {
   readonly save = new FightSave(this.api);
   readonly scene = this.save.current;
   private readonly history = new History<Scene>(this.save);
-  readonly canUndo = this.history.canUndo;
   readonly creatures = computed(() => this.campaign.value()?.creatures ?? []);
   readonly mapId = signal('');
   readonly map = computed(() => this.campaign.value()?.maps.find(({ id }) => id === this.mapId()));
@@ -117,8 +127,29 @@ export class FightStore {
   readonly cell = signal<Cell | null>(null);
   /** The next clicks add pawns instead of replacing the one chosen. */
   readonly several = signal(false);
-  /** Another panel, that stays open until it is closed. `invite` shows how to come in, `linked` who came, `who` who a character is. */
-  readonly panel = signal<'order' | 'tale' | 'invite' | 'linked' | 'who' | null>(null);
+  /** Another panel, that stays open until it is closed. */
+  readonly panel = signal<FightPanel | null>(null);
+  /** The area being aimed. */
+  readonly aim = signal<Aim | null>(null);
+  /** The point aimed at, in cells and parts of cells. */
+  private readonly point = signal<Cell>({ x: 0, y: 0 });
+  /** The area as it lies on the map while it is aimed. */
+  readonly laid = computed(() => {
+    const [aim, from] = [this.aim(), this.active()];
+    return aim && from ? layArea(aim, from, this.point()) : null;
+  });
+  /** The cells it touches there, and who stands on them. */
+  readonly aimed = computed(() => {
+    const [laid, from] = [this.laid(), this.active()];
+    return laid && from ? cellsIn(this.scene(), laid, from) : [];
+  });
+  readonly touched = computed(() => pawnsOn(this.scene(), this.aimed()));
+  /** The area just placed, as long as it can be aimed again. */
+  readonly placed = signal<Aim | null>(null);
+  /** An area is on the map, in front of everyone. */
+  readonly hasArea = computed(() => !!this.scene().fight?.area);
+  readonly canUndo = computed(() => this.history.canUndo() || !!this.aim() || this.hasArea());
+
   /** What is read in the panel of the chapter; it stays the same until the end of the fight. */
   readonly part = signal<TalePart>('text');
   readonly chosen = computed(() => this.ids().flatMap((id) => pawnOf(this.scene(), id) ?? []));
@@ -142,7 +173,10 @@ export class FightStore {
       this.save.read(map, this.creatures());
       this.history.forget();
       this.notices.set([]);
-      this.clear();
+      this.letGo();
+      // An area was on the map when the page closed: who it touched is chosen again.
+      const { area } = map.fight ?? {};
+      if (area) this.chooseOn(area);
     } else if (!this.campaign.problem()) this.campaign.problem.set('notFound');
   }
 
@@ -160,9 +194,10 @@ export class FightStore {
       this.warn(this.t().states.lost(this.nameOf(pawn), pawn.spell));
   }
 
-  /** Goes back one action. */
+  /** Goes back one action; an area that is aimed or placed is only taken away, and never comes back. */
   undo(): void {
-    this.history.undo();
+    if (this.aim() || this.hasArea()) return this.clear();
+    this.history.undo((scene) => setArea(scene, []));
     this.notices.set([]);
   }
 
@@ -182,12 +217,78 @@ export class FightStore {
     return creatureOf(this.creatures(), pawn.creatureId);
   }
 
-  /** Lets go of everything that was chosen. */
+  /** Lets go of everything that was chosen, and takes the area away. */
   clear(): void {
+    this.letGo();
+    this.dropArea();
+  }
+
+  /** Forgets what was chosen, without a change to the map. */
+  private letGo(): void {
     this.ids.set([]);
     this.cell.set(null);
     this.several.set(false);
     this.panel.set(null);
+    this.aim.set(null);
+    this.placed.set(null);
+  }
+
+  /** Takes the area off the map: it is only shown, so there is nothing to undo. */
+  private dropArea(): void {
+    this.placed.set(null);
+    this.save.commit(setArea(this.scene(), []));
+  }
+
+  /** Starts to aim an area, beside the pawn whose turn it is. */
+  startAim(aim: Aim): void {
+    const from = this.active();
+    if (!from) return;
+    this.clear();
+    const middle = { x: from.x + from.size / 2, y: from.y + from.size / 2 };
+    const away = from.size / 2 + Math.min(aim.size, FIRST_AIM);
+    const way = middle.x > widthOf(this.scene()) / 2 ? -1 : 1;
+    this.aim.set(aim);
+    this.aimAt({ x: middle.x + way * away, y: middle.y });
+  }
+
+  /** Aims at a point of the map. */
+  aimAt({ x, y }: Cell): void {
+    const scene = this.scene();
+    this.point.set({
+      x: Math.min(Math.max(x, 0), widthOf(scene)),
+      y: Math.min(Math.max(y, 0), heightOf(scene)),
+    });
+  }
+
+  /** Aims a little further, with the arrow keys. */
+  moveAim(step: Cell): void {
+    const { x, y } = this.point();
+    this.aimAt({ x: x + step.x, y: y + step.y });
+  }
+
+  /** Places the area in front of everyone, and chooses who it touches. */
+  place(): void {
+    const [aim, cells] = [this.aim(), this.aimed()];
+    if (!aim || !cells.length) return;
+    this.letGo();
+    this.placed.set(aim);
+    this.save.commit(setArea(this.scene(), cells));
+    this.chooseOn(cells);
+  }
+
+  /** Takes the area that was placed back in hand. */
+  aimAgain(): void {
+    const [aim, point] = [this.placed(), this.point()];
+    if (!aim) return;
+    this.clear();
+    this.aim.set(aim);
+    this.point.set(point);
+  }
+
+  /** Chooses everyone who stands on some cells. */
+  private chooseOn(cells: readonly Cell[]): void {
+    this.several.set(true);
+    this.ids.set(pawnsOn(this.scene(), cells).map(({ id }) => id));
   }
 
   /** Chooses a pawn, alone or with the others. */
@@ -195,7 +296,10 @@ export class FightStore {
     const before = this.ids();
     this.panel.set(null);
     this.cell.set(null);
-    if (!together) return this.ids.set([pawnId]);
+    if (!together) {
+      this.dropArea();
+      return this.ids.set([pawnId]);
+    }
     this.several.set(true);
     this.ids.set(
       before.includes(pawnId) ? before.filter((id) => id !== pawnId) : [...before, pawnId],
@@ -206,6 +310,8 @@ export class FightStore {
   pick(cell: Cell, together = this.several()): void {
     const pawn = pawnAt(this.scene(), cell);
     if (pawn) return this.choose(pawn.id, together);
+    // A click beside a pawn does not lose the area nor who it touches.
+    if (this.hasArea()) return;
     this.clear();
     if (markAt(this.scene(), cell) || thingAt(this.scene(), cell)) this.cell.set(cell);
   }
@@ -284,6 +390,12 @@ export class FightStore {
   private warn(message: string): void {
     this.notices.update((notices) => [...notices, message]);
   }
+}
+
+/** Finds the area of a spell or an attack in what its texts say, ready to be aimed. */
+export function aimOf(name: string, ...texts: readonly string[]): Aim | null {
+  const area = areaIn(texts.join('\n'));
+  return area && { ...area, name };
 }
 
 /** Adds notes during a fight, without crossing the hit points being saved on the same sheet. */

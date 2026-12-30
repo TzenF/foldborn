@@ -66,6 +66,9 @@ header {
   &.dragging {
     cursor: grabbing;
   }
+  &.aiming {
+    cursor: crosshair;
+  }
 }
 aside {
   display: flex;

@@ -70,6 +70,14 @@ states belong to the campaign (`state_texts`).
 A pawn keeps the name of the **spell** its creature concentrates on, and the blows that still ask for a roll (`blows`): one
 roll for each blow. Both live on the pawn, so undoing a wound also undoes the reminder. The players' view receives neither.
 
+**Areas** (`rules/src/effect-area.ts`) are a circle, a cone, a line or a square. A cell is touched when its centre is inside
+and nothing blocks the straight line from the origin of the area: full walls and closed doors do, furniture does not. The
+game master has the last word, by clicking a pawn. `areaIn` reads the shape and the size in the text of a spell or of an
+attack, in English and in French; when it finds nothing, the area is still there to be placed by hand. While it is aimed,
+an area exists only in the page. Once placed, its cells are in `fight.area` until the turn ends, outside the undo history:
+undoing a wound never brings an old area back. The players receive the cells, without the name of the spell or the list of
+those it touches.
+
 ### What the players see
 
 `playersView` (`rules/src/players-view.ts`) builds what the players may know **from nothing**, field by field. The page
@@ -233,7 +241,9 @@ stored. Bonuses are computed each time they are shown (`computed`); a correction
 (`completeSheet`): adding a field needs no migration.
 
 An enemy has the same sheet as a player and a shorter page (`features/hero/foe`). The enemies ready to use are in
-`rules/src/foes.ts`; starting from one copies it, so the model never changes.
+`rules/src/foes.ts`; starting from one copies it, so the model never changes. Its spells use the pages of the players, under
+`foes/:heroId/spells` and `foes/:heroId/choices/spells`. An enemy has no level, so nothing can work out the difficulty of
+its spells: the game master writes it, with the bonus to attack.
 
 The icon (`figure`, `color`, `image_id`) lives beside the sheet, never in it: changing a class never changes a face.
 

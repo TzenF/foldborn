@@ -418,3 +418,28 @@ export function signed(value: number | null): string {
   if (value === null) return '';
   return value < 0 ? `−${-value}` : `+${value}`;
 }
+
+/** What a class, a species or a stat block lets someone do. */
+export interface Power {
+  /** Empty for a line that is only a sentence. */
+  readonly name: string;
+  readonly text: string;
+}
+
+/** The longest name of an ability, in words: past it, the line starts with a sentence. */
+const NAME_WORDS = 6;
+
+/** Splits a text of abilities, one per line: “Amphibious. It breathes air and water.” */
+export function powersIn(...texts: readonly string[]): Power[] {
+  return texts
+    .flatMap((text) => text.split('\n'))
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const end = line.indexOf('. ');
+      const name = end < 0 ? '' : line.slice(0, end + 1);
+      return name && name.split(/\s+/u).length <= NAME_WORDS
+        ? { name, text: line.slice(end + 2).trim() }
+        : { name: '', text: line };
+    });
+}

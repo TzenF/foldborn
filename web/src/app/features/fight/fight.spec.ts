@@ -24,10 +24,40 @@ const HERO: Creature = {
     attacks: [
       { ...LINE, name: 'War axe', bonus: '+7', damage: '1d12 + 4' },
       { ...LINE, name: 'Cursed dagger', secret: true },
+      { ...LINE, name: 'Fire breath', range: '15 ft. cone', damage: '2d6', secret: true },
     ],
   },
 };
-const FOE: Creature = { ...SKELETON, sheet: { ...EMPTY_SHEET, maxHp: 13, speed: '30 ft' } };
+const SPELL = {
+  name: '',
+  level: 1,
+  effect: '',
+  range: '',
+  duration: '',
+  description: '',
+  secret: false,
+};
+const FOE: Creature = {
+  ...SKELETON,
+  sheet: {
+    ...EMPTY_SHEET,
+    maxHp: 13,
+    speed: '30 ft',
+    features: 'Hard bones. Cannot be poisoned.\nIt never sleeps.',
+    corrected: { spellDc: 13, spellAttack: 5 },
+    spells: [
+      {
+        ...SPELL,
+        name: 'Black fan',
+        range: '60 ft',
+        effect: '15 ft. cone',
+        duration: 'Instantaneous',
+        description: 'Action.\nA spark.',
+      },
+      { ...SPELL, name: 'Chill', level: 0 },
+    ],
+  },
+};
 const GHOST: Creature = { ...FOE, id: 'ghost', name: 'Ghost', figure: 'archer' };
 const HALL: Campaign = {
   ...MILL,
@@ -125,7 +155,7 @@ describe('FightPage', () => {
     const read = (id: string) => byId(root, id).textContent!.replace(/\s+/g, ' ').trim();
     /** Tells whether something is on the page. */
     const has = (id: string) => !!root.querySelector(`[data-testid="${id}"]`);
-    return { fixture, root, click, write, pick, drag, press, saved, read, has };
+    return { fixture, root, click, write, point, pick, drag, press, saved, read, has };
   }
 
   /** Opens the page and begins the fight: Brann, then the skeletons, then the ghost. */
@@ -322,6 +352,177 @@ describe('FightPage', () => {
       expect((await saved()).state.pawns.slice(1, 3).map(({ hp }) => hp)).toEqual([4, 9]);
       click('undo');
       expect((await saved()).state.pawns.slice(1, 3).map(({ hp }) => hp)).toEqual([null, null]);
+    });
+
+    it('says what an enemy can do, in full, and keeps its spells behind a button', async () => {
+      const { click, press, read, root, has } = await fight();
+      expect(has('spells')).toBe(false);
+      expect(has('powers')).toBe(false);
+      click('next');
+      expect(read('active')).toBe('Skeleton 1');
+      const powers = [...root.querySelectorAll('[data-testid="power"]')];
+      expect(powers.map((one) => one.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
+        'Hard bones. Cannot be poisoned.',
+        'It never sleeps.',
+      ]);
+      expect(read('spells')).toBe('Their 2 spells');
+      click('spells');
+      expect(read('spell-numbers')).toBe('Save: DC 13. Attack: +5.');
+      expect(byId<HTMLButtonElement>(root, 'read-spell').disabled).toBe(true);
+      click('read-spell', 1);
+      const text = [...byId(root, 'spell-text').children].map((one) => one.textContent!.trim());
+      expect(text).toEqual([
+        'Range: 60 ft. Duration: instantaneous.',
+        'Action.',
+        'A spark.',
+        'Place the cone on the map',
+      ]);
+      click('read-spell', 1);
+      expect(has('spell-text')).toBe(false);
+      press('Escape');
+      expect(has('spell-numbers')).toBe(false);
+    });
+
+    it('reads what was just opened from its top, not a pawn added to a group', async () => {
+      const { root, click, pick } = await fight();
+      const content = root.querySelector('app-fight-master .content')!;
+      content.scrollTop = 80;
+      click('place-area');
+      expect(content.scrollTop).toBe(0);
+      pick(3, 1, true);
+      pick(4, 1, true);
+      content.scrollTop = 80;
+      pick(1, 2, true);
+      expect(content.scrollTop).toBe(80);
+    });
+
+    describe('an area', () => {
+      /** Aims the breath of Brann, three cells long. */
+      async function aim() {
+        const page = await fight('master');
+        page.click('lay-attack');
+        return page;
+      }
+      /** Lists who is written in the panel. */
+      const names = (root: HTMLElement, id: string) =>
+        [...root.querySelectorAll(`[data-testid="${id}"] strong`)].map((one) => one.textContent);
+
+      it('follows the pointer, lands where it is clicked and hits everyone it touches', async () => {
+        const { root, click, point, pick, read, has, saved, write } = await aim();
+        expect(read('aimed')).toBe('Fire breath');
+        expect(read('count')).toBe('15 ft');
+        expect(has('zone')).toBe(false);
+        expect(cursorIn()).toBe('board');
+        point('pointermove', 5, 1);
+        expect(names(root, 'inside')).toEqual(['Skeleton 1', 'Skeleton 2', 'Ghost 1']);
+        expect(read('spoken')).toBe('In the cone, Skeleton 1, Skeleton 2, Ghost 1');
+        expect(has('aim')).toBe(true);
+        point('pointermove', 1, 3);
+        expect(names(root, 'inside')).toEqual(['Mira']);
+        pick(5, 1);
+        expect(has('aim')).toBe(false);
+        expect(root.querySelectorAll('[data-testid="area"]')).toHaveLength(4);
+        expect(read('chosen')).toBe('3 pawns hit');
+        expect(cursorIn()).toBe('total');
+        expect((await saved()).state.fight!.area).toHaveLength(4);
+        pick(4, 1);
+        expect(read('chosen')).toBe('2 pawns hit');
+        write('total', '9');
+        click('half', 1);
+        click('hurt-all');
+        const after = (await saved()).state;
+        expect(after.pawns.map(({ hp }) => hp)).toEqual([null, 4, null, 9, null]);
+        expect(after.fight).not.toHaveProperty('area');
+        expect(has('area')).toBe(false);
+        click('undo');
+        const back = (await saved()).state;
+        expect(back.pawns.map(({ hp }) => hp)).toEqual([null, null, null, null, null]);
+        expect(back.fight).not.toHaveProperty('area');
+      });
+
+      it('changes its shape and its size, and is aimed with the keys alone', async () => {
+        const { root, fixture, click, read, has, saved } = await fight();
+        /** Presses a key on the map. */
+        const key = (name: string) => {
+          const press = new KeyboardEvent('keydown', { key: name, bubbles: true });
+          byId(root, 'board').dispatchEvent(press);
+          fixture.detectChanges();
+        };
+        click('place-area');
+        expect(read('aimed')).toBe('Area of effect');
+        click('shape-square');
+        click('fewer');
+        click('fewer');
+        expect(read('count')).toBe('5 ft');
+        for (let left = 0; left < 4; left += 1) key('ArrowLeft');
+        expect(names(root, 'inside')).toEqual(['Brann']);
+        key('ArrowRight');
+        expect(has('nobody')).toBe(true);
+        key('ArrowRight');
+        key('Enter');
+        expect(read('chosen')).toBe('1 pawn hit');
+        expect((await saved()).state.fight!.area).toEqual([{ x: 3, y: 1 }]);
+      });
+
+      it('is seen by the players once it is placed, never before, and without who it touches', async () => {
+        const { point, pick, press, has, root, read } = await aim();
+        point('pointermove', 5, 1);
+        press('v');
+        expect(has('area')).toBe(false);
+        expect(has('zone')).toBe(true);
+        press('v');
+        pick(5, 1);
+        press('v');
+        expect(has('area')).toBe(true);
+        expect(has('zone')).toBe(true);
+        expect(root.querySelector('aside')!.textContent).not.toMatch(/breath|Ghost|cone/iu);
+        press('v');
+        expect(read('chosen')).toBe('3 pawns hit');
+      });
+
+      it('goes away with the cross, with an undo and with the turn, and can be aimed again', async () => {
+        const { click, pick, press, read, has, saved } = await aim();
+        press('z', { ctrlKey: true });
+        expect(has('aimed')).toBe(false);
+        for (const leave of ['close', 'undo', 'next']) {
+          click('lay-attack');
+          pick(5, 1);
+          click('aim-again');
+          expect(read('aimed')).toBe('Fire breath');
+          expect(has('aim')).toBe(true);
+          expect((await saved()).state.fight).not.toHaveProperty('area');
+          pick(5, 1);
+          expect((await saved()).state.fight).toHaveProperty('area');
+          click(leave);
+          expect((await saved()).state.fight).not.toHaveProperty('area');
+          expect(read('active')).toBe(leave === 'next' ? 'Skeleton 1' : 'Brann');
+        }
+      });
+
+      it('is not lost by a click beside a pawn, and lets one be pushed', async () => {
+        const { pick, drag, read, saved } = await aim();
+        pick(5, 1);
+        pick(2, 2);
+        expect(read('chosen')).toBe('3 pawns hit');
+        drag([3, 1], [3, 2]);
+        const { state } = await saved();
+        expect(state.pawns[1]).toMatchObject({ x: 3, y: 2 });
+        expect(state.fight).toHaveProperty('area');
+      });
+
+      it('is found again with who it touches when the page is opened again', async () => {
+        const { pick, saved } = await aim();
+        pick(5, 1);
+        const { state } = await saved();
+        TestBed.resetTestingModule();
+        const maps = [{ ...HALL.maps[0]!, ...state, version: 9 }];
+        const { press, read, has, click } = await open({ ...HALL, maps });
+        press('v');
+        expect(read('chosen')).toBe('3 pawns hit');
+        expect(has('aim-again')).toBe(false);
+        click('close');
+        expect(has('area')).toBe(false);
+      });
     });
 
     it('gives a state for some rounds, and says when it is over', async () => {

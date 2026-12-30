@@ -8,6 +8,7 @@ import {
   paintMap,
   pawnAt,
   placeGroup,
+  placeParty,
   placePawn,
   putMark,
   removePawn,
@@ -141,6 +142,48 @@ describe('a large creature', () => {
   it('leaves the map when a part of it falls outside', () => {
     const state = placePawn(EMPTY, ogre, { x: 3, y: 0 });
     expect(resizeMap(state, 4, 4, 'grass').pawns).toEqual([]);
+  });
+});
+
+describe('a whole party', () => {
+  /** Prepares some players to place. */
+  const party = (...names: string[]) =>
+    names.map((name) => ({ id: name, creatureId: `hero ${name}`, unique: true }));
+
+  it('arrives around the cell, each on its own, on the same side of the wall', () => {
+    const walled = paintMap(
+      EMPTY,
+      [0, 1, 2, 3].map((y) => ({ x: 2, y })),
+      'stoneWall',
+    );
+    const { pawns } = placeParty(walled, party('a', 'b', 'c', 'd'), { x: 1, y: 1 });
+    expect(pawns[0]).toMatchObject({ id: 'a', x: 1, y: 1 });
+    expect(new Set(pawns.map(({ x, y }) => `${x},${y}`)).size).toBe(4);
+    expect(pawns.every(({ x }) => x < 2)).toBe(true);
+  });
+
+  it('leaves alone who was already there, and out who has no room', () => {
+    const before = placePawn(EMPTY, party('b')[0]!, { x: 5, y: 3 });
+    const room = paintMap(
+      before,
+      [
+        { x: 1, y: 0 },
+        { x: 1, y: 1 },
+        { x: 0, y: 2 },
+      ],
+      'stoneWall',
+    );
+    const { pawns } = placeParty(room, party('a', 'b', 'c', 'd'), { x: 0, y: 0 });
+    expect(pawns.map(({ id, x, y }) => [id, x, y])).toEqual([
+      ['b', 5, 3],
+      ['a', 0, 0],
+      ['c', 0, 1],
+    ]);
+  });
+
+  it('does not come into a wall', () => {
+    const wall = paintMap(EMPTY, [{ x: 0, y: 0 }], 'stoneWall');
+    expect(placeParty(wall, party('a'), { x: 0, y: 0 })).toBe(wall);
   });
 });
 

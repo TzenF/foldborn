@@ -4,7 +4,9 @@
   <app-campaign-bar
     [campaign]="store.campaign.value()!"
     on="people"
-    [tab]="hero.name && t().choices.of(hero.name)"
+    [tab]="
+      hero.side === 'hero' ? hero.name && t().choices.of(hero.name) : t().pages.tabs[hero.side]
+    "
   />
   <header>
     <app-creature-token [look]="hero" />
@@ -16,30 +18,32 @@
     <a
       class="button"
       data-testid="to-sheet"
-      [routerLink]="['/campaigns', id(), 'heroes', heroId()]"
+      [routerLink]="store.path()"
       [queryParams]="{ fresh: null }"
       queryParamsHandling="merge"
     >
       {{ t().choices.seeSheet }}
     </a>
   </header>
-  <nav [attr.aria-label]="t().choices.of(hero.name)">
-    @for (tab of tabs(); track tab.part) {
-      <a
-        [attr.data-testid]="'tab-' + tab.part"
-        [routerLink]="['/campaigns', id(), 'heroes', heroId(), 'choices', tab.part]"
-        [queryParams]="{ fresh: null }"
-        queryParamsHandling="merge"
-        [attr.aria-current]="tab.part === on() ? 'page' : null"
-      >
-        <span>{{ t().choices.parts[tab.part] }}</span>
-        <strong>{{ tab.value }}</strong>
-        @if (waiting()[tab.part]; as words) {
-          <em [attr.data-testid]="'left-' + tab.part">{{ words }}</em>
-        }
-      </a>
-    }
-  </nav>
+  @if (hero.side === 'hero') {
+    <nav [attr.aria-label]="t().choices.of(hero.name)">
+      @for (tab of tabs(); track tab.part) {
+        <a
+          [attr.data-testid]="'tab-' + tab.part"
+          [routerLink]="[...store.path(), 'choices', tab.part]"
+          [queryParams]="{ fresh: null }"
+          queryParamsHandling="merge"
+          [attr.aria-current]="tab.part === on() ? 'page' : null"
+        >
+          <span>{{ t().choices.parts[tab.part] }}</span>
+          <strong>{{ tab.value }}</strong>
+          @if (waiting()[tab.part]; as words) {
+            <em [attr.data-testid]="'left-' + tab.part">{{ words }}</em>
+          }
+        </a>
+      }
+    </nav>
+  }
   <main>
     @if (kind(); as kind) {
       <app-pick [kind]="kind" [campaignId]="id()" [heroId]="heroId()" [fresh]="fresh()" />

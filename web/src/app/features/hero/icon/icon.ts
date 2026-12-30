@@ -77,9 +77,7 @@ export class IconPage extends HeroPage {
 
   /** Leads back to where the reader comes from. */
   protected backTo(): string[] {
-    return this.from() === 'players'
-      ? ['/campaigns', this.id(), 'players']
-      : ['/campaigns', this.id(), this.side() === 'foe' ? 'foes' : 'heroes', this.heroId()];
+    return this.from() === 'players' ? ['/campaigns', this.id(), 'players'] : this.store.path();
   }
 
   /** Wears a silhouette. */

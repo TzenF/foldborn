@@ -38,4 +38,16 @@ describe('Stepper', () => {
     byId(root, 'more').click();
     expect(changed.mock.calls).toEqual([[2]]);
   });
+
+  it('writes a length in words, with buttons that say what they do', () => {
+    const fixture = TestBed.createComponent(Stepper);
+    fixture.componentRef.setInput('value', 3);
+    fixture.componentRef.setInput('max', 9);
+    fixture.componentRef.setInput('words', '15 ft');
+    fixture.componentRef.setInput('labels', ['Smaller', 'Larger']);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(byId(root, 'count').textContent!.trim()).toBe('15 ft');
+    expect(byId(root, 'more').getAttribute('aria-label')).toBe('Larger');
+  });
 });

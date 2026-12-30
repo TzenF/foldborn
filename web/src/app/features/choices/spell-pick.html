@@ -164,7 +164,7 @@
   <a
     class="button"
     data-testid="all-spells"
-    [routerLink]="['/campaigns', campaignId(), 'heroes', heroId(), 'spells']"
+    [routerLink]="[...hero.path(), 'spells']"
     queryParamsHandling="preserve"
   >
     {{ words.all }}

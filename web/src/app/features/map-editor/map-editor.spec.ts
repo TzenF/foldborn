@@ -4,7 +4,7 @@ import type { MapState } from '@rules/map-state';
 import { Api } from '../../core/api';
 import { OPENED, fakeInvitations } from '../../testing/invitation';
 import { byId, settle, supportDialogs, type } from '../../testing/page';
-import { CRYPT, MILL, MIRA } from '../../testing/samples';
+import { BRANN, CRYPT, MILL, MIRA } from '../../testing/samples';
 import { MapEditor } from './map-editor';
 
 describe('MapEditor', () => {
@@ -192,6 +192,69 @@ describe('MapEditor', () => {
     point('pointerdown', 4, 1);
     point('pointerup', 4, 1);
     expect(byId(root, 'hint').textContent).toContain('no room for 2');
+  });
+
+  describe('the whole party', () => {
+    const party = ['Brann', 'Oda', 'Wren', 'Isolde'].map((name) => ({ ...BRANN, id: name, name }));
+    const foes = MILL.creatures.filter(({ side }) => side === 'foe');
+    /** Opens a map on which some players already stand. */
+    const openWith = (map: Partial<typeof CRYPT> = {}) =>
+      open('crypt', undefined, undefined, {
+        ...MILL,
+        creatures: [...party, ...foes],
+        maps: [{ ...CRYPT, pawns: [], ...map }],
+      });
+
+    it('is placed with one click, and one undo takes it off', async () => {
+      const { root, click, point, saved } = await openWith();
+      click('tab-pawns');
+      expect(byId(root, 'place-party').textContent).toContain('Place all 4 together');
+      click('place-party');
+      expect(byId(root, 'hint').textContent).toContain('place the 4 players');
+      point('pointerdown', 3, 1);
+      point('pointerup', 3, 1);
+      const { pawns } = (await saved())!;
+      expect(pawns.map(({ creatureId }) => creatureId)).toEqual(['Brann', 'Oda', 'Wren', 'Isolde']);
+      expect(pawns[0]).toMatchObject({ x: 3, y: 1 });
+      expect(new Set(pawns.map(({ x, y }) => `${x},${y}`)).size).toBe(4);
+      expect(root.querySelector('[data-testid="place-party"]')).toBeNull();
+      expect(byId(root, 'tool-move').getAttribute('aria-pressed')).toBe('true');
+      click('undo');
+      expect((await saved())?.pawns).toEqual([]);
+    });
+
+    it('leaves alone who is already there', async () => {
+      const [first] = CRYPT.pawns;
+      const pawns = [{ ...first!, creatureId: 'Oda', x: 1, y: 2 }];
+      const { root, click, point, saved } = await openWith({ pawns });
+      click('tab-pawns');
+      expect(byId(root, 'place-party').textContent).toContain('Place the other 3');
+      click('place-party');
+      point('pointerdown', 4, 1);
+      point('pointerup', 4, 1);
+      const state = await saved();
+      expect(state!.pawns).toHaveLength(4);
+      expect(state!.pawns[0]).toMatchObject({ creatureId: 'Oda', x: 1, y: 2 });
+    });
+
+    it('names those who had no room, and joins the fight that is under way', async () => {
+      const [one] = CRYPT.pawns;
+      const foe = { ...one!, id: 'f', creatureId: 'skeleton', x: 5, y: 3 };
+      const things = ['######', '#...##', '######', '#####.'];
+      const { ground, marks } = CRYPT;
+      const before = { ground, things, pawns: [foe], marks };
+      const order = [{ pawnId: 'f', initiative: 12, cells: null, freed: null }];
+      const fight = { round: 1, active: 'f', order, moved: 0, whole: false, before };
+      const { root, click, point, saved } = await openWith({ things, pawns: [foe], fight });
+      click('tab-pawns');
+      click('place-party');
+      point('pointerdown', 2, 1);
+      point('pointerup', 2, 1);
+      const state = await saved();
+      expect(state!.pawns).toHaveLength(4);
+      expect(state!.fight!.order).toHaveLength(4);
+      expect(byId(root, 'hint').textContent).toContain('There was no room for Isolde.');
+    });
   });
 
   it('hides a pawn and reveals it', async () => {

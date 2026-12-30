@@ -1,8 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { heal, healthOf, hurt } from '@rules/fight';
 import { NUMBERS } from '@rules/sheet';
 import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
+import { cursor } from '../../shared/cursor';
 import { NumberField } from '../../shared/fields';
 import { FightStore } from './fight-store';
 
@@ -11,12 +12,15 @@ import { FightStore } from './fight-store';
   selector: 'app-fight-group',
   imports: [CreatureToken, NumberField],
   template: `
-    <h2 data-testid="chosen">{{ t().fight.chosen(rows().length) }}</h2>
-    <p class="soft">{{ t().fight.chosenHelp }}</p>
+    <h2 data-testid="chosen">
+      {{ store.hasArea() ? t().fight.touched(rows().length) : t().fight.chosen(rows().length) }}
+    </h2>
+    <p class="soft">{{ store.hasArea() ? t().fight.touchedHelp : t().fight.chosenHelp }}</p>
     <form (submit)="$event.preventDefault(); strike('hurt')">
       <label class="field">
         {{ t().fight.total }}
         <input
+          #sum
           data-testid="total"
           [limits]="limits"
           [appNumber]="total()"
@@ -67,6 +71,11 @@ import { FightStore } from './fight-store';
       >
         {{ t().fight.healAll }}
       </button>
+      @if (store.placed()) {
+        <button type="button" class="button" data-testid="aim-again" (click)="store.aimAgain()">
+          {{ t().fight.aimAgain }}
+        </button>
+      }
     </form>
   `,
   styles: `
@@ -159,6 +168,14 @@ export class Group {
       };
     }),
   );
+
+  private readonly sum = viewChild<ElementRef<HTMLElement>>('sum');
+
+  /** Once an area is placed, the total of its dice is the next thing to write. */
+  constructor() {
+    const cursorTo = cursor();
+    if (this.store.placed()) cursorTo(() => this.sum());
+  }
 
   /** Gives a pawn the whole blow, or half of it. */
   protected share(pawnId: string, isHalf: boolean): void {

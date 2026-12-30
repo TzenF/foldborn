@@ -1,3 +1,4 @@
+import type { Shape } from '@rules/effect-area';
 import type { Word } from '@rules/fight';
 import { of, to } from './french';
 
@@ -21,6 +22,12 @@ export const FIGHT_EN = {
     `Click where the group arrives: ${count} × ${name}, on free cells only.`,
   leftGroup: (count: number) =>
     count === 1 ? 'There was no room for 1 of them.' : `There was no room for ${count} of them.`,
+  placeAll: (count: number) => `Place all ${count} together`,
+  placeOthers: (count: number) => `Place the other ${count}`,
+  party: (count: number) => `${count} players`,
+  partyHelp: 'Click the map: the group arrives around that cell.',
+  hintParty: (count: number) => `Click a cell to place the ${count} players.`,
+  leftParty: (names: string) => `There was no room for ${names}.`,
   hide: 'Hide',
   reveal: 'Reveal',
   start: 'Start the fight',
@@ -149,6 +156,15 @@ export const FIGHT_EN = {
   recharge: (from: number) => `Recharge ${from === 6 ? 6 : `${from}-6`}:`,
   rechargeHelp: (from: number) =>
     `once used, roll a six-sided die at the start of its turn. It is ready again on ${from === 6 ? 'a 6' : from === 5 ? 'a 5 or a 6' : `${from} or more`}.`,
+  powers: 'Their abilities',
+  openPowers: (count: number) => (count === 1 ? 'Their ability' : `Their ${count} abilities`),
+  spellTitle: 'Their spells',
+  openSpells: (count: number) => (count === 1 ? 'Their spell' : `Their ${count} spells`),
+  /** Sums up what the others roll against, and what the caster adds to an attack. */
+  spellNumbers: (dc: number | null, attack: string) =>
+    [dc === null ? '' : `Save: DC ${dc}.`, attack && `Attack: ${attack}.`]
+      .filter(Boolean)
+      .join(' '),
   removeState: 'Remove',
   usualStates: [
     'Blinded',
@@ -181,8 +197,52 @@ export const FIGHT_EN = {
   half: 'Half',
   leaves: (before: number, after: string) => `${before}, ${after}`,
   remains: (hp: number) => `${hp} left`,
-  hurtAll: (count: number) => `Hurt all ${count}`,
+  hurtAll: (count: number) => (count > 1 ? `Hurt all ${count}` : 'Hurt'),
   healAll: 'Heal',
+
+  /** What comes between a word and what it introduces. */
+  colon: ': ',
+
+  // A spell, a breath or an explosion on the map
+  area: 'Area of effect',
+  placeArea: 'Place an area of effect',
+  layShape: {
+    circle: 'Place the circle on the map',
+    cone: 'Place the cone on the map',
+    line: 'Place the line on the map',
+    square: 'Place the square on the map',
+  } satisfies Record<Shape, string>,
+  shape: 'Shape',
+  shapes: {
+    circle: 'Circle',
+    cone: 'Cone',
+    line: 'Line',
+    square: 'Square',
+  } satisfies Record<Shape, string>,
+  sizes: {
+    circle: 'Radius',
+    cone: 'Length',
+    line: 'Length',
+    square: 'Side',
+  } satisfies Record<Shape, string>,
+  sizeSteps: ['Smaller', 'Larger'] as readonly [string, string],
+  aimHelp: {
+    circle: 'Move the circle with the mouse, then click to place it.',
+    cone: 'Turn the cone with the mouse, then click to place it.',
+    line: 'Turn the line with the mouse, then click to place it.',
+    square: 'Move the square with the mouse, then click to place it.',
+  } satisfies Record<Shape, string>,
+  areaHelp: 'Choose its shape and its size, then click the map.',
+  inside: {
+    circle: 'In the circle',
+    cone: 'In the cone',
+    line: 'In the line',
+    square: 'In the square',
+  } satisfies Record<Shape, string>,
+  nobodyInside: 'Nobody for now',
+  touched: (count: number) => (count === 1 ? '1 pawn hit' : `${count || 'No'} pawns hit`),
+  touchedHelp: 'Click a pawn to add it or leave it out.',
+  aimAgain: 'Aim again',
 
   // The scenery
   open: 'Open it',
@@ -247,6 +307,12 @@ export const FIGHT_FR: typeof FIGHT_EN = {
     count === 1
       ? 'Il manquait de la place pour 1 pion.'
       : `Il manquait de la place pour ${count} pions.`,
+  placeAll: (count) => `Poser les ${count} ensemble`,
+  placeOthers: (count) => `Poser les ${count} autres`,
+  party: (count) => `Les ${count} joueurs`,
+  partyHelp: 'Clique sur la carte : le groupe arrive autour de cette case.',
+  hintParty: (count) => `Clique sur une case pour poser les ${count} joueurs.`,
+  leftParty: (names) => `Il manquait de la place pour ${names}.`,
   hide: 'Cacher',
   reveal: 'Révéler',
   start: 'Lancer le combat',
@@ -365,6 +431,14 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   recharge: (from) => `Recharge ${from === 6 ? 6 : `${from}-6`} :`,
   rechargeHelp: (from) =>
     `après usage, lance un dé à six faces au début de son tour. C’est de nouveau prêt sur ${from === 6 ? 'un 6' : from === 5 ? 'un 5 ou un 6' : `${from} ou plus`}.`,
+  powers: 'Ses capacités',
+  openPowers: (count) => (count === 1 ? 'Sa capacité' : `Ses ${count} capacités`),
+  spellTitle: 'Ses sorts',
+  openSpells: (count) => (count === 1 ? 'Son sort' : `Ses ${count} sorts`),
+  spellNumbers: (dc, attack) =>
+    [dc === null ? '' : `Sauvegarde : DD ${dc}.`, attack && `Attaque : ${attack}.`]
+      .filter(Boolean)
+      .join(' '),
   removeState: 'Retirer',
   usualStates: [
     'Agrippé',
@@ -396,8 +470,41 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   half: 'Moitié',
   leaves: (before, after) => `${before}, ${after}`,
   remains: (hp) => `reste ${hp}`,
-  hurtAll: (count) => `Blesser les ${count}`,
+  hurtAll: (count) => (count > 1 ? `Blesser les ${count}` : 'Blesser'),
   healAll: 'Soigner',
+
+  colon: ' : ',
+
+  area: 'Zone d’effet',
+  placeArea: 'Poser une zone d’effet',
+  layShape: {
+    circle: 'Poser le cercle sur la carte',
+    cone: 'Poser le cône sur la carte',
+    line: 'Poser la ligne sur la carte',
+    square: 'Poser le carré sur la carte',
+  },
+  shape: 'Forme',
+  shapes: { circle: 'Cercle', cone: 'Cône', line: 'Ligne', square: 'Carré' },
+  sizes: { circle: 'Rayon', cone: 'Longueur', line: 'Longueur', square: 'Côté' },
+  sizeSteps: ['Plus petit', 'Plus grand'],
+  aimHelp: {
+    circle: 'Déplace le cercle avec la souris, puis clique pour le poser.',
+    cone: 'Tourne le cône avec la souris, puis clique pour le poser.',
+    line: 'Tourne la ligne avec la souris, puis clique pour la poser.',
+    square: 'Déplace le carré avec la souris, puis clique pour le poser.',
+  },
+  areaHelp: 'Choisis sa forme et sa taille, puis clique sur la carte.',
+  inside: {
+    circle: 'Dans le cercle',
+    cone: 'Dans le cône',
+    line: 'Dans la ligne',
+    square: 'Dans le carré',
+  },
+  nobodyInside: 'Personne pour l’instant',
+  touched: (count) =>
+    count > 1 ? `${count} pions touchés` : count ? '1 pion touché' : 'Aucun pion touché',
+  touchedHelp: 'Clique sur un pion pour l’ajouter ou le retirer.',
+  aimAgain: 'Viser à nouveau',
 
   open: 'L’ouvrir',
   shut: 'Refermer',

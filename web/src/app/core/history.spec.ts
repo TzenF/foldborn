@@ -36,6 +36,13 @@ describe('History', () => {
     expect(save.sent.at(-1)).toBe('one');
   });
 
+  it('tidies up what must not come back', () => {
+    const { save, history } = open();
+    history.commit('two');
+    history.undo((word) => word.toUpperCase());
+    expect(save.current()).toBe('ONE');
+  });
+
   it('leaves no trace of an action that changed nothing', () => {
     const { history } = open();
     history.commit('one');

@@ -1,4 +1,4 @@
-import { of, to } from './french';
+import { glued, of, to } from './french';
 import { FR } from './texts';
 
 describe('French', () => {
@@ -66,5 +66,11 @@ describe('French', () => {
       'Les sorts de Hugo',
     ]);
     expect(states.effects.charmed('Oda')[0]![1]).toContain('un sort d’Oda');
+  });
+
+  it('never lets a colon begin a line', () => {
+    expect(glued('Sauvegarde : 3d6 !')).toBe('Sauvegarde\u00a0: 3d6\u00a0!');
+    expect(glued('Il dit « non ».')).toBe('Il dit «\u00a0non\u00a0».');
+    expect(glued('Save: 3d6')).toBe('Save: 3d6');
   });
 });

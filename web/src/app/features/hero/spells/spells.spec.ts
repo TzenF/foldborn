@@ -1,7 +1,9 @@
 import { openHero } from '../../../testing/hero';
 import { byId } from '../../../testing/page';
-import { WREN } from '../../../testing/samples';
+import { SKELETON, WREN } from '../../../testing/samples';
 import { SpellsPage } from './spells';
+
+const FOE = { heroId: 'skeleton', side: 'foe' };
 
 describe('SpellsPage', () => {
   it('gives slots to a level, spends them and takes them back', async () => {
@@ -22,6 +24,25 @@ describe('SpellsPage', () => {
     expect((await saved()).sheet.slots[0]).toEqual({ max: 3, used: 1 });
     pips()[2]!.click();
     expect((await saved()).sheet.slots[0]).toEqual({ max: 3, used: 0 });
+  });
+
+  it('is the same page for an enemy, that the tab never names', async () => {
+    const { root, click } = await openHero(SpellsPage, [SKELETON], {}, FOE);
+    expect(byId(root, 'to-sheet').getAttribute('href')).toBe('/campaigns/mill/foes/skeleton');
+    expect(byId(root, 'to-list').getAttribute('href')).toBe(
+      '/campaigns/mill/foes/skeleton/choices/spells',
+    );
+    expect(document.title).toBe('Enemy | The Black Mill');
+    click('add-spell');
+    expect(root.querySelector('[data-testid="secret"]')).toBeNull();
+  });
+
+  it('lets the numbers of an enemy be written, with nothing to go back to', async () => {
+    const { root, write, read, saved } = await openHero(SpellsPage, [SKELETON], {}, FOE);
+    expect([read('spellDc'), read('spellAttack')]).toEqual(['', '']);
+    await write('spellDc', '15');
+    expect((await saved()).sheet.corrected).toEqual({ spellDc: 15 });
+    expect(root.querySelector('[data-testid="back-spellDc"]')).toBeNull();
   });
 
   it('works out the difficulty of the spells from the ability chosen', async () => {

@@ -94,6 +94,28 @@ h2 {
   margin-bottom: $space-2;
   font-size: $title-md;
 }
+.does {
+  display: grid;
+  gap: $space-6;
+}
+.spell {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $space-4;
+  padding: $space-2 0;
+  border-bottom: $line dashed color-mix(in srgb, $color-soft 40%, transparent);
+  line-height: 1.2;
+  strong {
+    white-space: normal;
+  }
+  span {
+    text-align: right;
+  }
+  ~ .button {
+    margin-top: $space-3;
+  }
+}
 .play {
   display: grid;
   gap: $space-3;

@@ -1,12 +1,14 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { type Board, type Cell, heightOf, widthOf } from '@rules/board';
 import type { Creature } from '@rules/campaign';
+import type { PlacedArea } from '@rules/effect-area';
 import type { Frame } from '@rules/fight';
 import type { Pawn } from '@rules/map-state';
 import { Language } from '../core/language';
 
 import { CELL, areasOf } from './areas';
 import { Drawing } from './drawing';
+import { edgeOf, outlineOf } from './edge';
 import { PawnToken, RINGS } from './pawn';
 import { type Token, tokensOf } from './tokens';
 
@@ -49,6 +51,10 @@ export class BoardView {
   readonly frame = input<Frame>();
   /** The cells where the active pawn can go. */
   readonly zone = input<readonly Cell[]>([]);
+  /** The cells of a spell, a breath or an explosion. */
+  readonly area = input<readonly Cell[]>([]);
+  /** Its true shape, while the game master aims it. */
+  readonly aim = input<PlacedArea | null>(null);
   readonly active = input<string | null>(null);
   readonly selected = input<readonly string[]>([]);
   /** A cell chosen for what stands on it. */
@@ -88,25 +94,12 @@ export class BoardView {
   /** The edge of the zone, drawn in one line. */
   protected readonly edge = computed(() => {
     const zone = this.zone();
-    if (!zone.length) return '';
-    const inside = new Set(
-      [...zone, ...this.drawn().filter(({ isActive }) => isActive)].map(({ x, y }) => `${x},${y}`),
-    );
-    return [...inside]
-      .map((key) => key.split(',').map(Number) as [number, number])
-      .map(([x, y]) => {
-        /** Draws a side of a cell when the zone stops there. */
-        const side = (dx: number, dy: number, path: string) =>
-          inside.has(`${x + dx},${y + dy}`) ? '' : path;
-        const [left, top] = [x * CELL, y * CELL];
-        return (
-          side(0, -1, `M${left} ${top}h${CELL}`) +
-          side(0, 1, `M${left} ${top + CELL}h${CELL}`) +
-          side(-1, 0, `M${left} ${top}v${CELL}`) +
-          side(1, 0, `M${left + CELL} ${top}v${CELL}`)
-        );
-      })
-      .join('');
+    return zone.length ? edgeOf([...zone, ...this.drawn().filter(({ isActive }) => isActive)]) : '';
+  });
+  protected readonly areaEdge = computed(() => edgeOf(this.area()));
+  protected readonly outline = computed(() => {
+    const aim = this.aim();
+    return aim && outlineOf(aim);
   });
 
   /** Guesses how wide a few words are, for the strip behind them. */

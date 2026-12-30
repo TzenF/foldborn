@@ -73,10 +73,15 @@ function maybe(maximum: number, minimum = 0): object {
   return { type: ['integer', 'null'], minimum, maximum };
 }
 
-/** Describes an object in which every property is required and no other is allowed. */
-function object(properties: Shape): object {
+/** Describes an object in which every property is required, except the optional ones, and no other is allowed. */
+function object(properties: Shape, optional: Shape = {}): object {
   const required = Object.keys(properties);
-  return { type: 'object', properties, required, additionalProperties: false };
+  return {
+    type: 'object',
+    properties: { ...properties, ...optional },
+    required,
+    additionalProperties: false,
+  };
 }
 
 /** Describes an object that may hold some of these names, and no other. */
@@ -91,8 +96,7 @@ function each(names: readonly string[], value: object): Shape {
 
 /** Describes a list of lines; some of their properties may be missing. */
 function lines(properties: Shape, maxItems = MAX_LINES, optional: Shape = {}): object {
-  const line = { ...object(properties), properties: { ...properties, ...optional } };
-  return { type: 'array', maxItems, items: line };
+  return { type: 'array', maxItems, items: object(properties, optional) };
 }
 
 const SLOTS = {
@@ -222,22 +226,25 @@ const VITALS: Shape = {
   deathSuccesses: whole(0, DEATH_SAVES),
   deathFailures: whole(0, DEATH_SAVES),
 };
-const FIGHT = object({
-  round: whole(1, 99_999),
-  active: UUID,
-  order: lines(
-    {
-      pawnId: UUID,
-      initiative: whole(-MAX_BONUS, 999),
-      cells: maybe(MAX_SIDE),
-      freed: maybe(MAX_SIDE),
-    },
-    MAX_SIDE * MAX_SIDE,
-  ),
-  moved: whole(0, 999),
-  whole: YES_NO,
-  before: object(SETTING),
-});
+const FIGHT = object(
+  {
+    round: whole(1, 99_999),
+    active: UUID,
+    order: lines(
+      {
+        pawnId: UUID,
+        initiative: whole(-MAX_BONUS, 999),
+        cells: maybe(MAX_SIDE),
+        freed: maybe(MAX_SIDE),
+      },
+      MAX_SIDE * MAX_SIDE,
+    ),
+    moved: whole(0, 999),
+    whole: YES_NO,
+    before: object(SETTING),
+  },
+  { area: lines(CELL, MAX_SIDE * MAX_SIDE) },
+);
 
 export const BY_ID = object({ id: UUID });
 export const BY_KIND = object({

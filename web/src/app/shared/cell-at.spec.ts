@@ -1,4 +1,12 @@
-import { cellAt } from './cell-at';
+import { cellAt, pointAt } from './cell-at';
+
+describe('pointAt', () => {
+  it('finds where the pointer is inside a cell', () => {
+    const frame = { left: 100, top: 50, width: 400, height: 400 };
+    const shown = { x: 2, y: 1, width: 4, height: 4 };
+    expect(pointAt(frame, shown, { clientX: 150, clientY: 125 })).toEqual({ x: 2.5, y: 1.75 });
+  });
+});
 
 describe('cellAt', () => {
   const size = { width: 10, height: 5 };

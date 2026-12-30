@@ -15,6 +15,7 @@ const PLAIN: readonly Bonus[] = ['passive', 'spellDc'];
     class="quiet"
     late
     [class.corrected]="corrected()"
+    [class.empty]="value() === null"
     [attr.data-testid]="bonus()"
     [attr.aria-label]="label()"
     [limits]="limits"
@@ -39,6 +40,9 @@ const PLAIN: readonly Bonus[] = ['passive', 'spellDc'];
     .corrected {
       color: $color-hero;
     }
+    .empty:not(:hover, :focus) {
+      border-bottom-color: var(--bonus-empty, transparent);
+    }
   `,
 })
 export class BonusField {
@@ -56,10 +60,10 @@ export class BonusField {
   }
 }
 
-/** Says that a number was corrected by hand, and gives the calculation back. */
+/** Says that a number was corrected by hand, and gives the calculation back when there is one. */
 @Component({
   selector: 'app-corrected',
-  template: `@if (bonus() in store.sheet().corrected) {
+  template: `@if (bonus() in store.sheet().corrected && before()) {
     <button
       type="button"
       class="link"

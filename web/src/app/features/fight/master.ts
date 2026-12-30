@@ -1,13 +1,24 @@
 import { NgComponentOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, inject, linkedSignal, output } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  output,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MAX_SIDE } from '@rules/board';
 import { conditionOf, isHeld } from '@rules/conditions';
 import { allowance, cellsLeft, changeFight, healthOf, rise, riseOf, setCells } from '@rules/fight';
 import { removeMark } from '@rules/map-state';
-import { DEATH_SAVES, readRecharge, sentences } from '@rules/sheet';
+import { DEATH_SAVES, powersIn, readRecharge, sentences } from '@rules/sheet';
 import { chapterOn, chaptersOn } from '@rules/story';
 import { DEMO } from '../../core/demo';
+import { glued } from '../../core/french';
 import { Invitations } from '../../core/invitations';
 import { Language, today } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
@@ -21,14 +32,20 @@ import { ShownNow } from '../handouts/shown-now';
 import { MapTale } from '../map-editor/map-tale';
 import { CampaignSearch } from '../search/campaign-search';
 import { Stranger } from '../names/stranger';
+import { AimPanel } from './aim-panel';
 import { DeathSaves } from './death-saves';
-import { FightStore } from './fight-store';
+import { type FightPanel, FightStore, aimOf } from './fight-store';
 import { Group } from './group';
 import { Order } from './order';
+import { Powers } from './powers';
+import { SpellList } from './spell-list';
 import { SpellRoll } from './spell-roll';
 import { StateEffect } from './state-effect';
 import { Target } from './target';
 import { ThingPanel } from './thing';
+
+/** The radius of an area that comes from no spell, before the game master changes it, in cells. */
+const FREE_SIZE = 3;
 
 /** The panel of the game master: whose turn it is, or what can be done to what they just clicked. */
 @Component({
@@ -36,6 +53,7 @@ import { ThingPanel } from './thing';
   imports: [
     NgComponentOutlet,
     RouterLink,
+    AimPanel,
     CampaignSearch,
     CreatureToken,
     DeathSaves,
@@ -46,8 +64,10 @@ import { ThingPanel } from './thing';
     MarkForm,
     Order,
     Portrait,
+    Powers,
     SaveStatusLine,
     ShownNow,
+    SpellList,
     SpellRoll,
     StateEffect,
     Stepper,
@@ -113,13 +133,22 @@ export class Master {
     (this.creature()?.sheet.attacks ?? []).map(({ name, bonus, damage, range, note: written }) => {
       const { note, recharge } = readRecharge(written);
       const dice = [bonus, damage].filter(Boolean).join(', ');
-      return { name, dice, about: sentences(this.t().fight.within(range), note), recharge };
+      const about = sentences(this.t().fight.within(range), note);
+      return { name, dice, about, recharge, aim: aimOf(name, range, note) };
     }),
   );
+  /** What the one who plays can do besides: written in full for an enemy, behind a button for a player. */
+  protected readonly powers = computed(() => {
+    const { features = '', feats = '' } = this.creature()?.sheet ?? {};
+    return powersIn(glued(features), glued(feats));
+  });
+  protected readonly spells = computed(() => this.creature()?.sheet.spells ?? []);
+  protected readonly isHero = computed(() => this.creature()?.side === 'hero');
   /** Something was chosen: the one who plays is only reminded above it. */
   protected readonly isBusy = computed(
     () =>
       !!this.store.panel() ||
+      !!this.store.aim() ||
       this.store.several() ||
       this.store.chosen().length > 0 ||
       !!this.store.mark() ||
@@ -142,9 +171,27 @@ export class Master {
     () => this.store.panel() === 'tale' && this.store.part() === 'handouts',
   );
 
-  /** Follows the screens of the players for as long as this panel is open. */
+  private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
+  /** What the panel is about: it changes with the turn, and with what was clicked. */
+  private readonly subject = computed(() => {
+    const { store } = this;
+    const clicked = store.chosen()[0]?.id ?? store.mark()?.id ?? !!store.thing();
+    const about = store.several() ? 'group' : clicked;
+    return [store.active()?.id, store.panel(), !!store.aim(), about].join();
+  });
+
+  /** Follows the screens of the players while this panel is open, and reads each subject from its top. */
   constructor() {
     this.invitations.follow(inject(DestroyRef));
+    effect(() => {
+      this.subject();
+      this.content().nativeElement.scrollTop = 0;
+    });
+  }
+
+  /** Aims an area that comes from no spell: a barrel that explodes, rocks that fall. */
+  protected aimFree(): void {
+    this.store.startAim({ name: '', shape: 'circle', size: FREE_SIZE });
   }
 
   /** Tells whether a state is lying on the ground. */
@@ -181,7 +228,7 @@ export class Master {
   }
 
   /** Opens a panel, or closes it. */
-  protected open(panel: 'order' | 'tale' | 'invite' | 'linked' | 'who'): void {
+  protected open(panel: FightPanel): void {
     const wanted = this.store.panel() === panel ? null : panel;
     this.store.clear();
     this.store.panel.set(wanted);
