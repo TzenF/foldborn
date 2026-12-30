@@ -15,12 +15,13 @@ import { SPELL_LEVELS, removeLine } from '@rules/sheet';
 import { Language } from '../../core/language';
 import { HeroStore } from '../hero/hero-store';
 import { ChoiceStore } from './choice-store';
+import { NextStep } from './next-step';
 import { Written } from './written';
 
 /** Every spell, those the character can take first, and those already on the sheet. */
 @Component({
   selector: 'app-spell-pick',
-  imports: [RouterLink, Written],
+  imports: [NextStep, RouterLink, Written],
   templateUrl: './spell-pick.html',
   styleUrl: './spell-pick.scss',
 })

@@ -8,6 +8,7 @@ import {
   magicAt,
   offered,
 } from '@rules/choices';
+import { type CreationStep, stepAfter, waitsOf } from '@rules/creation';
 import { readyChoices } from '@rules/ready';
 import type { Sheet } from '@rules/sheet';
 import { Language } from '../../core/language';
@@ -28,6 +29,8 @@ export class ChoiceStore {
   readonly magic = computed(() =>
     magicAt(this.chosen().role?.casting ?? null, this.sheet().level ?? 1),
   );
+  /** What each step of the creation still waits for. */
+  readonly waits = computed(() => waitsOf(this.sheet(), this.all(), this.hidden()));
   /** The sheet as it was before the last change. */
   private readonly before = signal<Sheet | null>(null);
   /** The parts of the sheet that the last change wrote; null when there is nothing to undo. */
@@ -39,6 +42,16 @@ export class ChoiceStore {
   /** Lists what the campaign offers of one kind. */
   offered(kind: ChoiceKind): Choice[] {
     return offered(this.all(), kind, this.hidden());
+  }
+
+  /** Tells whether a step of a player's character waits for nothing. An enemy has no steps. */
+  isDone(step: CreationStep): boolean {
+    return this.hero.hero()?.side === 'hero' && !this.waits()[step];
+  }
+
+  /** Finds the step that comes after another; none once everything is chosen. */
+  after(step: CreationStep): CreationStep | null {
+    return stepAfter(this.waits(), step);
   }
 
   /** Changes the sheet, and remembers how it was. */

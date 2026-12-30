@@ -29,6 +29,7 @@
     <nav [attr.aria-label]="t().choices.of(hero.name)">
       @for (tab of tabs(); track tab.part) {
         <a
+          #link
           [attr.data-testid]="'tab-' + tab.part"
           [routerLink]="[...store.path(), 'choices', tab.part]"
           [queryParams]="{ fresh: null }"

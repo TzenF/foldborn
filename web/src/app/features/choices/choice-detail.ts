@@ -1,9 +1,11 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { Component, ElementRef, computed, inject, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   type Choice,
   type Raise,
+  addSkills,
+  changedParts,
   fill,
   gainsAt,
   givesSkills,
@@ -18,10 +20,12 @@ import {
 } from '@rules/choices';
 import { ABILITIES, type Ability, NUMBERS, type Skill } from '@rules/sheet';
 import { Language } from '../../core/language';
+import { cursor } from '../../shared/cursor';
 import { NumberField } from '../../shared/fields';
 import { BackgroundPoints } from './background-points';
 import { ChoiceStore } from './choice-store';
 import { LineagePick } from './lineage-pick';
+import { NextStep } from './next-step';
 import { type Instead, SkillsTwice } from './skills-twice';
 import { Written } from './written';
 
@@ -31,6 +35,7 @@ import { Written } from './written';
   imports: [
     BackgroundPoints,
     LineagePick,
+    NextStep,
     NgTemplateOutlet,
     NumberField,
     RouterLink,
@@ -44,6 +49,8 @@ export class ChoiceDetail {
   readonly choice = input.required<Choice>();
   readonly campaignId = input.required<string>();
   readonly heroId = input.required<string>();
+  /** The character already has a name that no list knows: filling in this choice is not what comes next. */
+  readonly isSettled = input(false);
   protected readonly t = inject(Language).texts;
   protected readonly store = inject(ChoiceStore);
   protected readonly limits = [1, 30] as const;
@@ -114,6 +121,22 @@ export class ChoiceDetail {
     computation: () => ({}),
   });
   protected readonly hasPoints = computed(() => Object.values(this.points()).some(Boolean));
+  /** This very choice is on the sheet, with the same lineage. */
+  protected readonly isThere = computed(() => {
+    const there = this.store.chosen()[this.choice().kind];
+    return there?.id === this.id() && (there.lineage?.key ?? '') === this.lineage();
+  });
+  /** How many skills it still leaves to choose. */
+  protected readonly missing = computed(() => {
+    const wait = this.store.waits()[this.choice().kind];
+    return this.isThere() && wait?.kind === 'skills' ? wait.count : 0;
+  });
+  /** Something else than its skills could still be filled in, after its name was written by hand. */
+  protected readonly hasMore = computed(() => {
+    const sheet = this.store.sheet();
+    const picks = { scores: this.scores(), kit: this.kit() };
+    return changedParts(sheet, fill(sheet, this.whole(), this.store.all(), picks)).length > 0;
+  });
   /** How many points still wait once this background is on the sheet. */
   protected readonly waiting = computed(() =>
     this.store.chosen().background?.id === this.id()
@@ -205,6 +228,29 @@ export class ChoiceDetail {
     this.store.apply((sheet, choices) => fill(sheet, this.whole(), choices, picks));
     if (!this.isGiven()) this.skills.set([]);
     this.points.set({});
+    this.goOn();
+  }
+
+  /** Adds the skills that the choice still left to take. */
+  protected addSkills(): void {
+    this.store.apply((sheet) => addSkills(sheet, this.skills()));
+    this.skills.set([]);
+    this.goOn();
+  }
+
+  private readonly page = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly moveTo = cursor();
+
+  /** Puts the cursor on what comes next when the button just pressed went away. */
+  private goOn(): void {
+    this.moveTo(() => {
+      if (this.page.activeElement !== this.page.body) return undefined;
+      const places = ['app-next-step a', '.waiting button:enabled', '.skills button:enabled'];
+      const found = places.map((place) => this.host.querySelector<HTMLElement>(place));
+      const next = found.find((one) => one);
+      return next ? new ElementRef(next) : undefined;
+    });
   }
 
   /** Writes the name and nothing else. */
@@ -216,12 +262,14 @@ export class ChoiceDetail {
   protected place(): void {
     this.store.apply((sheet, choices) => placePoints(sheet, this.points(), choices));
     this.points.set({});
+    this.goOn();
   }
 
   /** Stops asking for the points: the abilities already have them. */
   protected settle(): void {
     this.store.apply((sheet) => ({ ...sheet, pointsLeft: 0 }));
     this.points.set({});
+    this.goOn();
   }
 }
 

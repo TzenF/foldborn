@@ -857,13 +857,15 @@ export function testApi(api: TestedApi): void {
         word: 'furious',
         spell: 'Fog Cloud',
         blows: [22, 5],
+        spent: [1, 0, 2],
       });
       const { heroes, ...ready } = poisoned;
       const { maxHp: _, ...vitals } = heroes[wren.id]!;
+      const slots = vitals.slots.map((none, at) => (at ? none : { max: 4, used: 1 }));
       const saved = await call('PUT', `/maps/${map.id}/state`, {
         version: 2,
         ...ready,
-        heroes: [{ id: wren.id, version: 2, ...vitals }],
+        heroes: [{ id: wren.id, version: 2, ...vitals, slots }],
       });
       expect(saved.json).toEqual({ version: 3 });
       const { json } = await call('GET', `/campaigns/${id}`);
@@ -878,14 +880,22 @@ export function testApi(api: TestedApi): void {
       expect(pawns).toEqual(expect.arrayContaining([...ready.pawns]));
       expect(json.creatures[1]).toMatchObject({
         version: 3,
-        sheet: { hp: 15, notes: 'SECRET past' },
+        sheet: { hp: 15, slots, notes: 'SECRET past' },
       });
     });
 
     it('never overwrites a sheet changed in another window, and then saves nothing at all', async () => {
       const { id, map, ready, wren } = await fight();
       const heroes = [
-        { id: wren.id, version: 1, hp: 1, tempHp: 0, deathSuccesses: 0, deathFailures: 0 },
+        {
+          id: wren.id,
+          version: 1,
+          hp: 1,
+          tempHp: 0,
+          deathSuccesses: 0,
+          deathFailures: 0,
+          slots: EMPTY_SHEET.slots,
+        },
       ];
       const things = ['..#...', ...ready.things.slice(1)];
       const late = await call('PUT', `/maps/${map.id}/state`, {

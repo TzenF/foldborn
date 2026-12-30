@@ -5,17 +5,21 @@ import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
 import { cursor } from '../../shared/cursor';
 import { NumberField } from '../../shared/fields';
+import { CastSlot } from './cast-slot';
 import { FightStore } from './fight-store';
 
 /** Several pawns hit at once: each takes everything, or half. One undo gives everything back. */
 @Component({
   selector: 'app-fight-group',
-  imports: [CreatureToken, NumberField],
+  imports: [CastSlot, CreatureToken, NumberField],
   template: `
     <h2 data-testid="chosen">
       {{ store.hasArea() ? t().fight.touched(rows().length) : t().fight.chosen(rows().length) }}
     </h2>
     <p class="soft">{{ store.hasArea() ? t().fight.touchedHelp : t().fight.chosenHelp }}</p>
+    @if (store.placed()?.cast; as cast) {
+      <app-cast-slot class="reminder" [cast]="cast" [isReminder]="true" />
+    }
     <form (submit)="$event.preventDefault(); strike('hurt')">
       <label class="field">
         {{ t().fight.total }}
@@ -62,20 +66,22 @@ import { FightStore } from './fight-store';
       >
         {{ t().fight.hurtAll(rows().length) }}
       </button>
-      <button
-        type="button"
-        class="button"
-        data-testid="heal-all"
-        [disabled]="!total() || !rows().length"
-        (click)="strike('heal')"
-      >
-        {{ t().fight.healAll }}
-      </button>
-      @if (store.placed()) {
-        <button type="button" class="button" data-testid="aim-again" (click)="store.aimAgain()">
-          {{ t().fight.aimAgain }}
+      <div class="last">
+        <button
+          type="button"
+          class="button"
+          data-testid="heal-all"
+          [disabled]="!total() || !rows().length"
+          (click)="strike('heal')"
+        >
+          {{ t().fight.healAll }}
         </button>
-      }
+        @if (store.placed()) {
+          <button type="button" class="button" data-testid="aim-again" (click)="store.aimAgain()">
+            {{ t().fight.aimAgain }}
+          </button>
+        }
+      </div>
     </form>
   `,
   styles: `
@@ -88,6 +94,20 @@ import { FightStore } from './fight-store';
     p {
       margin-bottom: $space-3;
       line-height: 1.25;
+    }
+    .reminder {
+      margin-bottom: $space-3;
+      padding: $space-3 $space-4;
+      border-left: 4px solid $color-hero;
+      background: $color-black;
+    }
+    .last {
+      display: flex;
+      gap: $space-2;
+      .button {
+        flex: 1;
+        padding: 0 $space-2;
+      }
     }
     form {
       display: grid;

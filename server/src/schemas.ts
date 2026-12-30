@@ -209,6 +209,7 @@ const SETTING: Shape = {
       word: SHORT,
       spell: SHORT,
       blows: { type: 'array', maxItems: MAX_BLOWS, items: whole(1, NUMBERS.hp[1]) },
+      spent: { type: 'array', maxItems: SPELL_LEVELS, items: whole(0, 9) },
     },
     MAX_SIDE * MAX_SIDE,
   ),
@@ -225,6 +226,7 @@ const VITALS: Shape = {
   tempHp: maybe(NUMBERS.tempHp[1]),
   deathSuccesses: whole(0, DEATH_SAVES),
   deathFailures: whole(0, DEATH_SAVES),
+  slots: SLOTS,
 };
 const FIGHT = object(
   {
@@ -376,6 +378,6 @@ export const CHANGED = {
     heroes: lines(VITALS),
   }),
   rest: object({
-    heroes: lines({ ...VITALS, hitDiceLeft: maybe(NUMBERS.hitDiceLeft[1]), slots: SLOTS }),
+    heroes: lines({ ...VITALS, hitDiceLeft: maybe(NUMBERS.hitDiceLeft[1]) }),
   }),
 };

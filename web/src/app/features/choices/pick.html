@@ -16,6 +16,9 @@
       {{ t().choices.writeOnly(name) }}
     </button>
   }
+  @if (isOwnName()) {
+    <app-next-step [step]="kind()" />
+  }
   @if (shown()) {
     <div class="title">
       <h2>{{ t().choices.yours }}</h2>
@@ -85,7 +88,12 @@
 </div>
 <div class="shown">
   @if (shown(); as choice) {
-    <app-choice-detail [choice]="choice" [campaignId]="campaignId()" [heroId]="heroId()" />
+    <app-choice-detail
+      [choice]="choice"
+      [campaignId]="campaignId()"
+      [heroId]="heroId()"
+      [isSettled]="isOwnName()"
+    />
   } @else {
     <h2>{{ t().choices.nothingYet }}</h2>
     <p class="soft">{{ t().choices.allHidden }} {{ t().choices.noneYours[kind()] }}</p>

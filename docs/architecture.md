@@ -78,6 +78,11 @@ an area exists only in the page. Once placed, its cells are in `fight.area` unti
 undoing a wound never brings an old area back. The players receive the cells, without the name of the spell or the list of
 those it touches.
 
+**Spell slots** are spent from the fight without ever being asked for: placing an area spends nothing, and a separate click
+does (`castWith`). A player's slots stay on their sheet, like their hit points. An enemy's are on its pawn (`pawns.spent`):
+two skeletons made from one sheet each have their own, and the sheet never changes. `slotsOf` reads either one. A slot is a
+step of the undo history like any other. The players' view receives nothing about them.
+
 ### What the players see
 
 `playersView` (`rules/src/players-view.ts`) builds what the players may know **from nothing**, field by field. The page
@@ -247,6 +252,10 @@ its spells: the game master writes it, with the bonus to attack.
 
 The icon (`figure`, `color`, `image_id`) lives beside the sheet, never in it: changing a class never changes a face.
 
+On a phone the page folds everything below the hit points into rows, each with a summary (`features/hero/sheet/folded.ts`).
+What is opened stays so until the page is left. `core/narrow.ts` says when the screen is a phone's. The parts are the same
+templates placed in two layouts: what can be changed on a computer can be changed on a phone.
+
 ### What a character can choose
 
 The species, classes, subclasses and backgrounds of the free rules are in `rules/src/ready.ts` and `ready-roles.ts`, and
@@ -273,6 +282,12 @@ hold the points, so “they are already there” only sets it to 0.
 Everything that writes goes through `rules/src/choices.ts`: `fill` only writes in what is empty, and adds the missing
 lines after the long texts; `levelUp` writes one level; the hints say what leaves the rules and never block. The page
 remembers the sheet as it was before the last click (`ChoiceStore`), which is how one button undoes it all.
+
+`rules/src/creation.ts` works out what each step still waits for (`waitsOf`) from the sheet alone: nothing is stored, so
+nothing can disagree with it. `stepAfter` gives the next one, for the only golden button of the page. A list that the
+campaign hides waits for nothing. A sheet copied by hand is never asked to go on: `stepToResume` answers only when the lists
+already filled in a part of it. `skillsLeft` shares the skills of the sheet among the choices that offer them, so a skill
+given twice leaves one to choose.
 
 The languages (`rules/src/languages.ts`) are read from the free text of the sheet and written back into it: `languagesOn`
 finds each one, `removeLanguage` takes only that one off, and the rest stays letter for letter, whatever was typed there.

@@ -269,6 +269,10 @@ textarea {
   gap: $space-2 $space-4;
   min-height: $control;
 }
+// A part of a page opened under its title: it does not say it twice.
+.unfolded h2 {
+  display: none;
+}
 // A round button that adds someone.
 .plus {
   display: grid;

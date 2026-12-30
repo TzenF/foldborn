@@ -105,6 +105,28 @@ import { HeroStore } from '../hero-store';
       padding: 0;
       font-size: $text-lg;
     }
+    // On a phone, the damage and the range have a line of their own: nothing is cut.
+    @media (max-width: $phone) {
+      .line {
+        grid-template-columns: minmax(0, 1fr) 3.5rem 2rem;
+        gap: $space-1 $space-3;
+        margin-bottom: $space-6;
+      }
+      .range {
+        grid-column: 2 / -1;
+      }
+      .note {
+        grid-column: 1;
+      }
+      .secret {
+        grid-area: 3 / 2 / 4 / -1;
+        place-self: start end;
+        margin-top: 0;
+      }
+      .remove {
+        grid-area: 1 / 3;
+      }
+    }
   `,
 })
 export class Attacks {

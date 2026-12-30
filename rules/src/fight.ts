@@ -21,10 +21,13 @@ import {
   tidyFight,
 } from './map-state.ts';
 import { reach, speedOf } from './moves.ts';
-import { type Sheet, valueOf } from './sheet.ts';
+import { type Sheet, type Slots, spendSlot, valueOf } from './sheet.ts';
 
 /** The part of a player's sheet that a fight changes. */
-export type Vitals = Pick<Sheet, 'hp' | 'maxHp' | 'tempHp' | 'deathSuccesses' | 'deathFailures'>;
+export type Vitals = Pick<
+  Sheet,
+  'hp' | 'maxHp' | 'tempHp' | 'deathSuccesses' | 'deathFailures' | 'slots'
+>;
 
 /** A map being played: its state, and how each player of the campaign is doing. */
 export interface Scene extends MapState {
@@ -48,8 +51,8 @@ const NO_SPELL = { spell: '', blows: [] } as const;
 
 /** Reads the part of a sheet that a fight changes. */
 export function vitalsOf(sheet: Sheet): Vitals {
-  const { hp, maxHp, tempHp, deathSuccesses, deathFailures } = sheet;
-  return { hp, maxHp, tempHp, deathSuccesses, deathFailures };
+  const { hp, maxHp, tempHp, deathSuccesses, deathFailures, slots } = sheet;
+  return { hp, maxHp, tempHp, deathSuccesses, deathFailures, slots };
 }
 
 /** Puts a map and its players together. */
@@ -453,6 +456,34 @@ export function addState<S extends MapState>(scene: S, pawnId: string, state: Co
 export function removeState<S extends MapState>(scene: S, pawnId: string, name: string): S {
   const states = pawnOf(scene, pawnId)?.states.filter((state) => state.name !== name);
   return states ? tidyTurn(changePawn(scene, pawnId, { states }), pawnId) : scene;
+}
+
+// The slots of the spells
+
+/** Reads the spell slots of a pawn, from level 1 up: those of a player are on the sheet, an enemy counts its own. */
+export function slotsOf(scene: Scene, creatures: Cast, pawn: Pawn): readonly Slots[] {
+  const hero = scene.heroes[pawn.creatureId];
+  if (hero) return hero.slots;
+  const slots = creatureOf(creatures, pawn.creatureId)?.sheet.slots ?? [];
+  return slots.map(({ max }, at) => ({ max, used: Math.min(pawn.spent[at] ?? 0, max) }));
+}
+
+/** Spends a spell slot of a pawn, or gives one back. The sheet of an enemy never changes: its twins keep theirs. */
+export function castWith(
+  scene: Scene,
+  creatures: Cast,
+  pawnId: string,
+  level: number,
+  by: 1 | -1,
+): Scene {
+  const pawn = pawnOf(scene, pawnId);
+  if (!pawn) return scene;
+  const before = slotsOf(scene, creatures, pawn);
+  const { slots } = spendSlot({ slots: before }, level, by);
+  if (slots[level - 1]?.used === before[level - 1]?.used) return scene;
+  return scene.heroes[pawn.creatureId]
+    ? changeHero(scene, pawn.creatureId, { slots })
+    : changePawn(scene, pawnId, { spent: slots.map(({ used }) => used) });
 }
 
 // Keeping a spell going

@@ -159,8 +159,12 @@ describe('FightPage', () => {
   }
 
   /** Opens the page and begins the fight: Brann, then the skeletons, then the ghost. */
-  async function fight(view: 'players' | 'master' = 'master', demo: Demo | null = null) {
-    const page = await open(HALL, undefined, demo);
+  async function fight(
+    view: 'players' | 'master' = 'master',
+    demo: Demo | null = null,
+    campaign = HALL,
+  ) {
+    const page = await open(campaign, undefined, demo);
     const totals = [20, 15, 10, 5];
     page.root
       .querySelectorAll<HTMLInputElement>('app-fight-setup input')
@@ -522,6 +526,172 @@ describe('FightPage', () => {
         expect(has('aim-again')).toBe(false);
         click('close');
         expect(has('area')).toBe(false);
+      });
+    });
+
+    describe('the slot of a spell', () => {
+      const FAN = FOE.sheet.spells[0]!;
+      /** Gives everyone the same spells, with some slots of the first levels. */
+      const casters = (...first: { max: number; used: number }[]) => ({
+        ...HALL,
+        creatures: HALL.creatures.map((one) => ({
+          ...one,
+          sheet: {
+            ...one.sheet,
+            spells: [FAN, { ...FAN, name: 'Chill', level: 0 }, { ...FAN, name: 'Web', level: 2 }],
+            slots: EMPTY_SHEET.slots.map((none, at) => first[at] ?? none),
+          },
+        })),
+      });
+      /** Opens the spells of the one who plays. */
+      async function spells(...first: { max: number; used: number }[]) {
+        const page = await fight('master', null, casters(...first));
+        page.click('spells');
+        /** Reads the buttons that spend a slot, and whether they can be pressed. */
+        const buttons = () =>
+          [...page.root.querySelectorAll<HTMLButtonElement>('[data-testid="spend-slot"]')].map(
+            (one) =>
+              `${one.ariaLabel ?? one.getAttribute('aria-label')}${one.disabled ? ', off' : ''}`,
+          );
+        /** Counts the full diamonds of a level. */
+        const full = (level: number) =>
+          byId(page.root, `spells-${level}`).querySelectorAll('[aria-pressed="true"]').length;
+        /** Waits for the cursor to move. */
+        const settled = () => settle(page.fixture);
+        return { ...page, buttons, full, settled };
+      }
+      const [FOUR, TWO] = [
+        { max: 4, used: 0 },
+        { max: 2, used: 0 },
+      ];
+
+      it('is spent from the spell, on the sheet of the player, and undone', async () => {
+        const { click, read, has, buttons, full, saved, settled } = await spells(FOUR, TWO);
+        await settled();
+        expect(cursorIn()).toBe('read-spell');
+        click('read-spell', 1);
+        expect(read('slot-title')).toBe('Spend a slot');
+        expect(buttons()).toEqual([
+          'Level 1: 4 slots left out of 4',
+          'Level 2: 2 slots left out of 2',
+        ]);
+        click('spend-slot');
+        await settled();
+        expect(read('slot-spent')).toBe('One level 1 slot spent, 3 left.');
+        expect(cursorIn()).toBe('slot-spent');
+        expect([full(1), full(2)]).toEqual([3, 2]);
+        const { state, heroes } = await saved();
+        expect(heroes![0]!.slots[0]).toEqual({ max: 4, used: 1 });
+        expect(state.pawns.every(({ spent }) => !spent.length)).toBe(true);
+        click('undo');
+        expect([has('slot-spent'), full(1), buttons().length]).toEqual([false, 4, 2]);
+        expect((await saved()).heroes![0]!.slots[0]).toEqual({ max: 4, used: 0 });
+      });
+
+      it('is spent and given back with the diamonds, and asked again when the spell is opened again', async () => {
+        const { click, read, has, buttons, full } = await spells(FOUR, TWO);
+        click('pip', 3);
+        expect(full(1)).toBe(3);
+        click('pip', 3);
+        expect(full(1)).toBe(4);
+        click('read-spell', 2);
+        expect(buttons()).toEqual(['Level 2: 2 slots left out of 2']);
+        click('pip', 5);
+        expect(read('slot-spent')).toBe('One level 2 slot spent, 1 left.');
+        click('read-spell', 2);
+        click('read-spell', 2);
+        expect(has('slot-spent')).toBe(false);
+        expect(buttons()).toEqual(['Level 2: 1 slot left out of 2']);
+      });
+
+      it('is reminded once the area is on the map, and undone before the area goes', async () => {
+        const { click, pick, read, has, saved, buttons } = await spells(FOUR, TWO);
+        click('read-spell', 1);
+        click('lay-spell');
+        pick(4, 1);
+        expect(read('slot-title')).toBe('Black fan: spend a slot');
+        click('spend-slot', 1);
+        expect(read('slot-spent')).toBe('One level 2 slot spent, 1 left.');
+        expect(has('area')).toBe(true);
+        expect((await saved()).heroes![0]!.slots[1]).toEqual({ max: 2, used: 1 });
+        click('undo');
+        expect([has('area'), has('slot-spent'), buttons().length]).toEqual([true, false, 2]);
+        click('undo');
+        expect([has('area'), read('active')]).toEqual([false, 'Brann']);
+      });
+
+      it('is not asked again on the map once it was spent, even to aim again', async () => {
+        const { click, pick, read, has } = await spells(FOUR);
+        click('read-spell', 1);
+        click('spend-slot');
+        click('lay-spell');
+        pick(4, 1);
+        expect(read('slot-spent')).toBe('One level 1 slot spent, 3 left.');
+        click('aim-again');
+        pick(4, 1);
+        expect([has('slot-spent'), has('spend-slot')]).toEqual([true, false]);
+        // The area was placed after the slot was spent: it goes first.
+        click('undo');
+        click('spells');
+        expect(read('spells-1')).toBe('Level 1');
+      });
+
+      it('says when none is left, and the spell can still be placed', async () => {
+        const none = { max: 4, used: 4 };
+        const { click, pick, read, has, buttons } = await spells(none, { max: 2, used: 1 });
+        click('read-spell', 1);
+        expect(buttons()[0]).toBe('Level 1: 0 slots left out of 4, off');
+        click('spend-slot', 1);
+        expect(read('slot-spent')).toBe('One level 2 slot spent, none left.');
+        click('read-spell', 1);
+        click('read-spell', 1);
+        expect(read('no-slot')).toBe('No slot left for this spell.');
+        expect(has('spend-slot')).toBe(false);
+        click('lay-spell');
+        pick(4, 1);
+        expect(read('chosen')).toBe('3 pawns hit');
+      });
+
+      it('is never mentioned for a cantrip, for a breath, or without any slot', async () => {
+        const page = await spells(FOUR);
+        page.click('read-spell');
+        expect(page.has('slot-title')).toBe(false);
+        page.press('Escape');
+        page.click('lay-attack');
+        page.pick(4, 1);
+        expect(page.has('slot-title')).toBe(false);
+        TestBed.resetTestingModule();
+        const bare = await spells();
+        bare.click('read-spell', 1);
+        expect([bare.has('slot-title'), bare.has('pip')]).toEqual([false, false]);
+      });
+
+      it('is counted by each enemy, and never on their sheet', async () => {
+        const { click, read, full, saved } = await spells(FOUR);
+        click('next');
+        expect(read('active')).toBe('Skeleton 1');
+        click('spells');
+        expect(full(1)).toBe(4);
+        click('read-spell', 1);
+        click('spend-slot');
+        const { state, heroes } = await saved();
+        expect(heroes).toEqual([]);
+        expect(state.pawns.map(({ spent }) => spent[0] ?? 0)).toEqual([0, 1, 0, 0, 0]);
+        click('next');
+        click('spells');
+        expect(read('now')).toContain('Skeleton 2');
+        expect(full(1)).toBe(4);
+      });
+
+      it('changes nothing in the view of the players', async () => {
+        const { click, press, root } = await spells(FOUR);
+        press('v');
+        const seen = root.querySelector('aside')!.textContent;
+        press('v');
+        click('read-spell', 1);
+        click('spend-slot');
+        press('v');
+        expect(root.querySelector('aside')!.textContent).toBe(seen);
       });
     });
 

@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { EMPTY_SHEET, NEW_LINES } from '@rules/sheet';
+import { fill, named } from '@rules/choices';
+import { readyChoices } from '@rules/ready';
+import { EMPTY_SHEET, NEW_LINES, type Sheet } from '@rules/sheet';
 import { openHero } from '../../../testing/hero';
+import { FoundPlace } from '../../../core/found-place';
 import { EN } from '../../../core/texts';
 import { byId, cursorIn, type } from '../../../testing/page';
 import { WREN } from '../../../testing/samples';
@@ -26,6 +29,21 @@ describe('SheetPage', () => {
     const placed = { ...waiting, pointsLeft: 0 };
     const page = await openHero(SheetPage, [{ ...WREN, sheet: placed }]);
     expect(page.root.querySelector('[data-testid="to-points"]')).toBeNull();
+  });
+
+  it('says where to go on with a character begun in the lists, never with one copied by hand', async () => {
+    const lists = readyChoices('en');
+    const begun = fill(EMPTY_SHEET, named(lists, 'species', 'Dwarf')!, lists);
+    const { root } = await openHero(SheetPage, [{ ...WREN, sheet: begun }]);
+    const link = byId(root, 'to-resume');
+    expect(link.textContent!.trim()).toBe('Go on: the class');
+    expect(link.getAttribute('href')).toContain('/choices/role');
+    expect(root.querySelector('[data-testid="to-choices"]')).toBeNull();
+    TestBed.resetTestingModule();
+    const copied = { ...EMPTY_SHEET, species: 'Dwarf', level: 1 };
+    const page = await openHero(SheetPage, [{ ...WREN, sheet: copied }]);
+    expect(page.root.querySelector('[data-testid="to-resume"]')).toBeNull();
+    expect(byId(page.root, 'to-choices').textContent!.trim()).toBe('Choose from the lists');
   });
 
   it('works the bonuses out as soon as a score changes', async () => {
@@ -178,5 +196,124 @@ describe('SheetPage', () => {
     expect(byId(root, 'to-choices').getAttribute('href')).toContain('choices/species');
     expect(byId(root, 'to-level').textContent).toContain('6');
     expect(byId(root, 'to-level').getAttribute('href')).toContain('choices/level');
+  });
+
+  describe('on a phone', () => {
+    /** Turns the window into a phone, or into a computer. */
+    let turn: (matches: boolean) => void;
+    beforeEach(() => {
+      const query = Object.assign(new EventTarget(), { matches: true });
+      vi.stubGlobal('matchMedia', () => query);
+      turn = (matches) => {
+        query.matches = matches;
+        query.dispatchEvent(Object.assign(new Event('change'), { matches }));
+      };
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    /** Reads the folded lines: their titles, and what they say. */
+    const lines = (root: HTMLElement) =>
+      Object.fromEntries(
+        [...root.querySelectorAll('app-fold')].map((fold) => [
+          fold.querySelector('.title')!.textContent,
+          fold.querySelector('.summary')!.textContent,
+        ]),
+      );
+
+    it('folds the sheet: each part says in one line what matters in it', async () => {
+      const { attacks, items, extras } = NEW_LINES;
+      const slots = EMPTY_SHEET.slots.map((slot, at) => (at ? slot : { max: 4, used: 1 }));
+      const sheet: Sheet = {
+        ...WREN.sheet,
+        attacks: [
+          { ...attacks, name: 'Dagger', bonus: '+6' },
+          { ...attacks, name: 'A long stare' },
+        ],
+        coins: { ...WREN.sheet.coins, gp: 8, cp: 3 },
+        extras: [{ ...extras, name: 'Oxygen', value: '12' }],
+        hitDice: '5d8',
+        items: [{ ...items, name: 'Rope' }],
+        notes: `December 22, ${new Date().getFullYear()}\nLies about the key.\n\nMay 2, 2024\nSings.`,
+        slots,
+      };
+      const { root } = await openHero(SheetPage, [{ ...WREN, sheet }]);
+      expect(lines(root)).toMatchInlineSnapshot(`
+        {
+          "Abilities and traits": "Class, species, feats, languages and tools",
+          "Ability scores": "Str −1, Dex +3, Con +2, Int +1, Wis +1, Cha +2",
+          "Attacks": "Dagger +6, A long stare",
+          "Equipment": "1 item, 8 gp, 3 cp",
+          "Sheet received": "wren.pdf",
+          "Skills": "2 proficient, passive perception 14",
+          "Spells": "3 free slots",
+          "Story": "Past, personality, ideals, bonds, flaws",
+          "The rest of the fight": "Hit dice 5d8, death saves, inspiration",
+          "Unique to your universe": "Oxygen 12",
+          "Your notes": "Never shown, the last one on December 22",
+        }
+      `);
+      expect(root.querySelectorAll('.unfolded')).toHaveLength(0);
+      expect(root.querySelector('app-skills, app-attacks, .identity')).toBeNull();
+      expect(byId(root, 'fold-spells').getAttribute('href')).toContain('/spells');
+    });
+
+    it('says what is still empty', async () => {
+      const { root } = await openHero(SheetPage, [{ ...WREN, sheet: EMPTY_SHEET }]);
+      expect(lines(root)).toMatchInlineSnapshot(`
+        {
+          "Abilities and traits": "Class, species, feats, languages and tools",
+          "Ability scores": "Nothing yet",
+          "Attacks": "Nothing yet",
+          "Equipment": "Nothing yet",
+          "Sheet received": "wren.pdf",
+          "Skills": "None proficient",
+          "Spells": "Nothing yet",
+          "Story": "Past, personality, ideals, bonds, flaws",
+          "The rest of the fight": "Hit dice, death saves, inspiration",
+          "Unique to your universe": "Nothing yet",
+          "Your notes": "Never shown",
+        }
+      `);
+    });
+
+    it('opens a part in its place, where everything is still written', async () => {
+      const { root, click, write, saved } = await openHero(SheetPage);
+      click('lose');
+      click('fold-attacks');
+      click('fold-story');
+      expect(byId(root, 'fold-attacks').getAttribute('aria-expanded')).toBe('true');
+      expect(root.querySelector('app-fold + .unfolded app-attacks')).not.toBeNull();
+      await write('past', 'A sailor.');
+      expect((await saved()).sheet).toMatchObject({ hp: WREN.sheet.hp! - 1, past: 'A sailor.' });
+      click('fold-story');
+      expect(root.querySelectorAll('.unfolded')).toHaveLength(1);
+      click('fold-identity');
+      await write('species', 'Halfling');
+      expect(byId(root, 'summary').textContent).toContain('Halfling');
+    });
+
+    it('opens the part the reader comes for', async () => {
+      const { root, fixture } = await openHero(SheetPage);
+      const { wanted } = TestBed.inject(FoundPlace);
+      for (const [place, part] of Object.entries({
+        notes: 'notes',
+        item: 'equipment',
+        feats: 'capacities',
+      })) {
+        wanted.set(`sheet:${place}`);
+        fixture.detectChanges();
+        expect(byId(root, `fold-${part}`).getAttribute('aria-expanded')).toBe('true');
+        expect(wanted()).toBeNull();
+      }
+    });
+
+    it('shows the whole sheet again when the window widens', async () => {
+      const { root, fixture } = await openHero(SheetPage);
+      expect(root.querySelector('.folded')).not.toBeNull();
+      turn(false);
+      fixture.detectChanges();
+      expect(root.querySelector('.folded')).toBeNull();
+      expect(root.querySelector('app-skills')).not.toBeNull();
+    });
   });
 });

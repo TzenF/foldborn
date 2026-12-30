@@ -360,7 +360,7 @@ export function removeLine(sheet: Sheet, list: Lines, at: number): Sheet {
 }
 
 /** Spends a slot of a spell level, or takes one back. */
-export function spendSlot(sheet: Sheet, level: number, by: 1 | -1): Sheet {
+export function spendSlot<S extends Pick<Sheet, 'slots'>>(sheet: S, level: number, by: 1 | -1): S {
   return changeSlots(sheet, level, ({ max, used }) => ({ max, used: used + by }));
 }
 
@@ -370,7 +370,11 @@ export function changeMaxSlots(sheet: Sheet, level: number, max: number): Sheet 
 }
 
 /** Changes the slots of one level, never spending more than there are. */
-function changeSlots(sheet: Sheet, level: number, change: (slots: Slots) => Slots): Sheet {
+function changeSlots<S extends Pick<Sheet, 'slots'>>(
+  sheet: S,
+  level: number,
+  change: (slots: Slots) => Slots,
+): S {
   const slots = sheet.slots.map((current, index) => {
     if (index !== level - 1) return current;
     const { max, used } = change(current);

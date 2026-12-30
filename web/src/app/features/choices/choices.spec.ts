@@ -1,6 +1,8 @@
 import type { Creature } from '@rules/campaign';
-import { EMPTY_CHOICE, EMPTY_SPELL, type OwnChoice } from '@rules/choices';
+import { EMPTY_CHOICE, EMPTY_SPELL, type OwnChoice, fill, named } from '@rules/choices';
+import { readyChoices } from '@rules/ready';
 import { EMPTY_SHEET, type Sheet } from '@rules/sheet';
+import { TestBed } from '@angular/core/testing';
 import { openHero } from '../../testing/hero';
 import { byId, cursorIn, settle } from '../../testing/page';
 import { MILL, SKELETON, WREN } from '../../testing/samples';
@@ -442,6 +444,138 @@ describe('ChoicesPage', () => {
       await page.write('search-list', 'Latin');
       page.click('write-own');
       expect(await spoken(page.saved)).toBe('Etruscan, Latin');
+    });
+  });
+
+  describe('what comes next', () => {
+    const LISTS = readyChoices('en');
+    /** Fills in a sheet with a choice of the lists. */
+    const take = (sheet: Sheet, kind: 'species' | 'role' | 'background', name: string) =>
+      fill(sheet, named(LISTS, kind, name)!, LISTS, { scores: [15, 14, 13, 12, 10, 8] });
+    const DWARF = take(EMPTY_SHEET, 'species', 'Dwarf');
+    const CLERIC = take(DWARF, 'role', 'Cleric');
+    /** Reads the golden buttons of the page. */
+    const golden = (root: HTMLElement) =>
+      [...root.querySelectorAll('.button-main')].map((one) => one.textContent!.trim());
+
+    it('is told once the species is on the sheet, in place of the golden button', async () => {
+      const { root, click, choose, texts } = await open('species', {});
+      choose('ready-choice', 'Dwarf');
+      expect(golden(root)).toEqual(['Fill in the sheet']);
+      expect(texts('next-step')).toEqual([]);
+      click('fill');
+      expect(golden(root)).toEqual(['Next: the class']);
+      expect(byId(root, 'next-step').getAttribute('href')).toMatch(/choices\/role$/u);
+      expect(texts('write')).toEqual([]);
+      expect(texts('fill')).toEqual(['Fill in the sheet']);
+      // Another species is read: it is the one to fill in again.
+      choose('ready-choice', 'Human');
+      expect(golden(root)).toEqual(['Fill in the sheet']);
+      expect(texts('write')).toEqual(['Only write “Human”']);
+    });
+
+    it('waits for the lineage that was just picked to be written', async () => {
+      const { root, click } = await open('species', {
+        ...take(EMPTY_SHEET, 'species', 'Elf'),
+        skills: { perception: 1 },
+      });
+      expect(golden(root)).toEqual(['Next: the class']);
+      click('lineage-drow');
+      expect(golden(root)).toEqual(['Fill in the sheet']);
+    });
+
+    it('waits for the skills of a class, and says how many are missing', async () => {
+      const { root, click, choose, texts, saved } = await open('role', DWARF);
+      choose('ready-choice', 'Cleric');
+      click('fill');
+      expect(byId(root, 'written').textContent).toBe(
+        'Cleric is written on the sheet. 2 skills are still to be chosen.',
+      );
+      expect(byId(root, 'left-role').textContent).toBe('2 skills to choose');
+      expect(golden(root)).toEqual(['Add these skills']);
+      expect(byId<HTMLButtonElement>(root, 'add-skills').disabled).toBe(true);
+      expect([texts('next-step'), texts('fill')]).toEqual([[], []]);
+      click('skill-history');
+      click('add-skills');
+      expect(byId(root, 'left-role').textContent).toBe('1 skill to choose');
+      expect(texts('add-skills')).toEqual(['Add this skill']);
+      click('skill-medicine');
+      click('add-skills');
+      expect((await saved()).sheet.skills).toEqual({ history: 1, medicine: 1 });
+      expect(texts('left-role')).toEqual([]);
+      expect(golden(root)).toEqual(['Next: the background']);
+      click('undo');
+      expect(byId(root, 'left-role').textContent).toBe('1 skill to choose');
+    });
+
+    it('never puts the cursor back at the top of the page', async () => {
+      const { root, fixture, click, choose } = await open('role', DWARF);
+      choose('ready-choice', 'Cleric');
+      byId(root, 'fill').focus();
+      click('fill');
+      await settle(fixture);
+      expect(cursorIn()).toBe('skill-history');
+      click('skill-history');
+      click('skill-medicine');
+      byId(root, 'add-skills').focus();
+      click('add-skills');
+      await settle(fixture);
+      expect(cursorIn()).toBe('next-step');
+      byId(root, 'next-step').focus();
+      fixture.componentRef.setInput('part', 'background');
+      await settle(fixture);
+      expect(cursorIn()).toBe('tab-background');
+    });
+
+    it('can still fill in a class of which only the name was written', async () => {
+      const { texts, click, saved } = await open('role', { role: 'Paladin' });
+      expect(texts('fill')).toEqual(['Fill in the sheet']);
+      expect(texts('add-skills')).toEqual(['Add these skills']);
+      click('fill');
+      expect((await saved()).sheet).toMatchObject({ hitDice: '1d10' });
+      expect(texts('fill')).toEqual([]);
+    });
+
+    it('follows a name that is in no list', async () => {
+      const { root, write, click, choose, texts } = await open('species', {});
+      await write('search-list', 'Android');
+      click('write-own');
+      expect(golden(root)).toEqual(['Next: the class']);
+      expect(texts('write-own')).toEqual([]);
+      await write('search-list', '');
+      choose('ready-choice', 'Orc');
+      expect(golden(root)).toEqual(['Fill in the sheet']);
+    });
+
+    it('goes on after the languages and the spells, up to the sheet', async () => {
+      const ready = { species: 'Dwarf', role: 'Trooper', background: 'Stowaway' };
+      const one = await open('languages', { ...ready, languages: 'Common, Orc' });
+      expect(one.texts('next-step')).toEqual([]);
+      one.choose('language', 'Elvish');
+      expect(golden(one.root)).toEqual(['All done: see the sheet']);
+      expect(byId(one.root, 'next-step').getAttribute('href')).toMatch(/heroes\/wren$/u);
+    });
+
+    it('counts the spells still to choose, and says when a class has none', async () => {
+      const { root, texts } = await open('spells', CLERIC);
+      expect(byId(root, 'left-spells').textContent).toBe('7 to choose');
+      expect(byId(root, 'tab-spells').textContent).toContain('0 on the sheet');
+      expect(texts('next-step')).toEqual([]);
+      /** Reads the tab of the spells of another character. */
+      const tab = async (sheet: Partial<Sheet>) => {
+        TestBed.resetTestingModule();
+        return byId((await open('species', sheet)).root, 'tab-spells').textContent;
+      };
+      expect(await tab({})).toBe('SpellsDepends on the class');
+      expect(await tab({ role: 'Fighter' })).toBe('SpellsNo magic');
+      expect(await tab({ role: 'Trooper' })).toBe('Spells0 on the sheet');
+    });
+
+    it('leaves the tabs free, and one golden button at a time on the spells', async () => {
+      const { root, fixture } = await open('spells', { role: 'Fighter' });
+      await listed(root, fixture);
+      expect(golden(root)).toEqual(['Next: the species']);
+      expect(root.querySelectorAll('nav a[data-testid^="tab-"]')).toHaveLength(7);
     });
   });
 

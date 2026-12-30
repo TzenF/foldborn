@@ -51,6 +51,7 @@
   @if (left(); as left) {
     <p class="hint" data-testid="languages-left">{{ words.toChoose(left) }}</p>
   }
+  <app-next-step step="languages" />
   @for (name of held(); track $index) {
     <div class="held" data-testid="held">
       <strong>{{ name }}</strong>

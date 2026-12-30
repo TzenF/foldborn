@@ -8,8 +8,122 @@
     [tab]="hero.name"
     [from]="{ map: map(), fight: fight(), pawn: pawn(), chapter: chapter(), who: who() }"
   />
-  <header class="banner">
-    <img [src]="pictureOf(store.campaign.value()!)" alt="" />
+  @if (narrow.is()) {
+    <header class="head">
+      <ng-container [ngTemplateOutlet]="trail" />
+      <ng-container [ngTemplateOutlet]="icon" />
+      <div>
+        <h1>{{ hero.name }}</h1>
+        <p data-testid="summary">{{ summary() }}</p>
+        @if (hero.player; as player) {
+          <p class="soft">{{ t().playedByName(player) }}</p>
+        }
+      </div>
+      <div class="make">
+        <ng-container [ngTemplateOutlet]="ways" />
+        <button
+          type="button"
+          class="button"
+          data-testid="fold-identity"
+          [attr.aria-expanded]="opened().has('identity')"
+          (click)="toggle('identity')"
+        >
+          {{ t().sheet.identity }}
+        </button>
+      </div>
+    </header>
+    @if (opened().has('identity')) {
+      <ng-container [ngTemplateOutlet]="identityForm" />
+    }
+    <app-fight part="top" />
+    @let parts =
+      {
+        attacks,
+        spells: null,
+        rest,
+        abilities,
+        skills,
+        capacities: capacityTexts,
+        equipment,
+        notes,
+        extras,
+        received,
+        story: storyTexts,
+      };
+    <main class="folded">
+      @for (fold of folds(); track fold.part) {
+        @if (fold.part === 'spells') {
+          <app-fold appPlace="sheet:spell" link="spells" [fold]="fold" />
+        } @else {
+          <app-fold
+            [fold]="fold"
+            [isOpen]="opened().has(fold.part)"
+            (toggled)="toggle(fold.part)"
+          />
+          @if (opened().has(fold.part)) {
+            <div class="unfolded" [class.bare]="fold.part === 'rest' || fold.part === 'abilities'">
+              <ng-container [ngTemplateOutlet]="parts[fold.part]" />
+            </div>
+          }
+        }
+      }
+      <ng-container [ngTemplateOutlet]="removal" />
+    </main>
+  } @else {
+    <header class="banner">
+      <img [src]="pictureOf(store.campaign.value()!)" alt="" />
+      <ng-container [ngTemplateOutlet]="trail" />
+      <div class="who">
+        <ng-container [ngTemplateOutlet]="icon" />
+        <div>
+          <h1>{{ hero.name }}</h1>
+          <p data-testid="summary">{{ summary() }}</p>
+          <p class="soft">{{ details() }}</p>
+          <div class="make">
+            <ng-container [ngTemplateOutlet]="ways" />
+          </div>
+        </div>
+      </div>
+      <details [open]="isNew()">
+        <summary>{{ t().sheet.identity }}</summary>
+        <ng-container [ngTemplateOutlet]="identityForm" />
+      </details>
+    </header>
+    <app-fight />
+    <app-abilities />
+    <main>
+      <app-skills />
+      <div class="column">
+        <app-attacks appPlace="sheet:attack" />
+        <section appPlace="sheet:spell">
+          <div class="line">
+            <h2>{{ t().sheet.spells }}</h2>
+            <a
+              class="button"
+              routerLink="spells"
+              queryParamsHandling="preserve"
+              data-testid="spells"
+            >
+              {{ sheet.spells.length ? t().sheet.openSpells : t().sheet.addSpell }}
+            </a>
+          </div>
+          @if (sheet.spells.length) {
+            <p>{{ t().sheet.spellCount(sheet.spells.length) }}</p>
+          }
+        </section>
+        <ng-container [ngTemplateOutlet]="capacityTexts" />
+        <app-equipment appPlace="sheet:item" />
+      </div>
+      <div class="column">
+        <ng-container [ngTemplateOutlet]="notes" />
+        <app-extras appPlace="sheet:extra" />
+        <ng-container [ngTemplateOutlet]="received" />
+        <ng-container [ngTemplateOutlet]="storyTexts" />
+        <ng-container [ngTemplateOutlet]="removal" />
+      </div>
+    </main>
+  }
+  <ng-template #trail>
     <nav class="trail">
       @if (map(); as mapId) {
         <a
@@ -36,200 +150,215 @@
       }
       <app-save-status [saves]="[store.save()!]" (reload)="load()" />
     </nav>
-    <div class="who">
+  </ng-template>
+  <ng-template #icon>
+    <a
+      routerLink="icon"
+      queryParamsHandling="preserve"
+      data-testid="icon"
+      [attr.aria-label]="t().changeIcon"
+      [title]="t().changeIcon"
+    >
+      <app-creature-token [look]="hero" />
+    </a>
+  </ng-template>
+  <ng-template #ways>
+    @if (points(); as count) {
       <a
-        routerLink="icon"
+        class="button"
+        data-testid="to-points"
+        [class.button-main]="!step()"
+        routerLink="choices/background"
         queryParamsHandling="preserve"
-        data-testid="icon"
-        [attr.aria-label]="t().changeIcon"
-        [title]="t().changeIcon"
       >
-        <app-creature-token [look]="hero" />
+        {{ t().choices.placeOn(count, sheet.background) }}
       </a>
-      <div>
-        <h1>{{ hero.name }}</h1>
-        <p data-testid="summary">{{ summary() }}</p>
-        <p class="soft">{{ details() }}</p>
-        <div class="make">
-          @if (points(); as count) {
-            <a
-              class="button button-main"
-              data-testid="to-points"
-              routerLink="choices/background"
-              queryParamsHandling="preserve"
-            >
-              {{ t().choices.placeOn(count, sheet.background) }}
-            </a>
-          }
-          <a
-            class="button"
-            data-testid="to-choices"
-            [class.button-main]="isNew()"
-            routerLink="choices/species"
-            queryParamsHandling="preserve"
-          >
-            {{ t().choices.open }}
-          </a>
-          @if (sheet.level && sheet.level < maxLevel) {
-            <a
-              class="button"
-              data-testid="to-level"
-              routerLink="choices/level"
-              queryParamsHandling="preserve"
-            >
-              {{ t().choices.toLevel(sheet.level + 1) }}
-            </a>
-          }
-        </div>
-      </div>
+    }
+    @if (step(); as step) {
+      <a
+        class="button button-main"
+        data-testid="to-resume"
+        [routerLink]="['choices', step]"
+        queryParamsHandling="preserve"
+      >
+        {{ t().choices.resume(step) }}
+      </a>
+    } @else {
+      <a
+        class="button"
+        data-testid="to-choices"
+        [class.button-main]="isNew()"
+        routerLink="choices/species"
+        queryParamsHandling="preserve"
+      >
+        {{ t().choices.open }}
+      </a>
+    }
+    @if (sheet.level && sheet.level < maxLevel) {
+      <a
+        class="button"
+        data-testid="to-level"
+        routerLink="choices/level"
+        queryParamsHandling="preserve"
+      >
+        {{
+          narrow.is()
+            ? t().sheet.level + ' ' + (sheet.level + 1)
+            : t().choices.toLevel(sheet.level + 1)
+        }}
+      </a>
+    }
+  </ng-template>
+  <ng-template #identityForm>
+    <div class="identity">
+      <label class="field">
+        {{ t().sheet.name }}
+        <input
+          type="text"
+          data-testid="name"
+          [max]="maxName"
+          [appText]="hero.name"
+          (appTextChange)="store.change({ name: $event })"
+        />
+      </label>
+      <label class="field">
+        {{ t().playedBy }}
+        <input
+          type="text"
+          [appText]="hero.player"
+          (appTextChange)="store.change({ player: $event })"
+        />
+      </label>
+      <label class="field">
+        {{ t().sheet.words.shownName }}
+        <input
+          type="text"
+          data-testid="shown-name"
+          [max]="maxName"
+          [placeholder]="t().foe.sameName"
+          [appText]="sheet.shownName"
+          (appTextChange)="store.write('shownName', $event)"
+        />
+      </label>
+      @for (word of identity; track word) {
+        <label class="field">
+          {{ t().sheet.words[word] }}
+          <input
+            type="text"
+            [attr.data-testid]="word"
+            [appText]="sheet[word]"
+            (appTextChange)="store.write(word, $event)"
+          />
+        </label>
+      }
+      <label class="field">
+        {{ t().sheet.level }}
+        <input
+          type="text"
+          data-testid="level"
+          [limits]="limits.level"
+          [appNumber]="sheet.level"
+          (appNumberChange)="store.set({ level: $event })"
+        />
+      </label>
+      <label class="field">
+        {{ t().sheet.xp }}
+        <input
+          type="text"
+          [limits]="limits.xp"
+          [appNumber]="sheet.xp"
+          (appNumberChange)="store.set({ xp: $event })"
+        />
+      </label>
     </div>
-    <details [open]="isNew()">
-      <summary>{{ t().sheet.identity }}</summary>
-      <div class="identity">
-        <label class="field">
-          {{ t().sheet.name }}
-          <input
-            type="text"
-            data-testid="name"
-            [max]="maxName"
-            [appText]="hero.name"
-            (appTextChange)="store.change({ name: $event })"
-          />
+  </ng-template>
+  <ng-template #capacityTexts>
+    <section>
+      <h2>{{ t().sheet.capacities }}</h2>
+      @for (part of capacities; track part) {
+        <label [appPlace]="'sheet:' + part">
+          <strong>{{ t().sheet.parts[part] }}</strong>
+          <textarea
+            class="quiet"
+            rows="1"
+            [attr.data-testid]="part"
+            [appText]="sheet[part]"
+            (appTextChange)="store.write(part, $event)"
+          ></textarea>
         </label>
-        <label class="field">
-          {{ t().playedBy }}
-          <input
-            type="text"
-            [appText]="hero.player"
-            (appTextChange)="store.change({ player: $event })"
-          />
-        </label>
-        <label class="field">
-          {{ t().sheet.words.shownName }}
-          <input
-            type="text"
-            data-testid="shown-name"
-            [max]="maxName"
-            [placeholder]="t().foe.sameName"
-            [appText]="sheet.shownName"
-            (appTextChange)="store.write('shownName', $event)"
-          />
-        </label>
-        @for (word of identity; track word) {
-          <label class="field">
-            {{ t().sheet.words[word] }}
-            <input
-              type="text"
-              [attr.data-testid]="word"
-              [appText]="sheet[word]"
-              (appTextChange)="store.write(word, $event)"
-            />
-          </label>
-        }
-        <label class="field">
-          {{ t().sheet.level }}
-          <input
-            type="text"
-            data-testid="level"
-            [limits]="limits.level"
-            [appNumber]="sheet.level"
-            (appNumberChange)="store.set({ level: $event })"
-          />
-        </label>
-        <label class="field">
-          {{ t().sheet.xp }}
-          <input
-            type="text"
-            [limits]="limits.xp"
-            [appNumber]="sheet.xp"
-            (appNumberChange)="store.set({ xp: $event })"
-          />
-        </label>
-      </div>
-    </details>
-  </header>
-  <app-fight />
-  <app-abilities />
-  <main>
-    <app-skills />
-    <div class="column">
-      <app-attacks appPlace="sheet:attack" />
-      <section appPlace="sheet:spell">
+      }
+    </section>
+  </ng-template>
+  <ng-template #notes>
+    <section class="secret" appPlace="sheet:notes">
+      <h2 id="notes-title">{{ t().sheet.parts.notes }}</h2>
+      <textarea
+        class="quiet"
+        rows="3"
+        data-testid="notes"
+        aria-labelledby="notes-title"
+        [appText]="sheet.notes"
+        (appTextChange)="store.set({ notes: $event })"
+      ></textarea>
+    </section>
+  </ng-template>
+  <ng-template #received>
+    <section>
+      <h2>{{ t().sheet.received }}</h2>
+      @if (hero.pdfName; as name) {
+        <p>
+          <strong>{{ name }}</strong>
+        </p>
         <div class="line">
-          <h2>{{ t().sheet.spells }}</h2>
-          <a class="button" routerLink="spells" queryParamsHandling="preserve" data-testid="spells">
-            {{ sheet.spells.length ? t().sheet.openSpells : t().sheet.addSpell }}
+          <a class="button" routerLink="copy" queryParamsHandling="preserve" data-testid="copy">
+            {{ t().sheet.openBeside }}
           </a>
+          <app-pdf-button replace [campaignId]="id()" (attached)="store.change($event)" />
         </div>
-        @if (sheet.spells.length) {
-          <p>{{ t().sheet.spellCount(sheet.spells.length) }}</p>
-        }
-      </section>
-      <section>
-        <h2>{{ t().sheet.capacities }}</h2>
-        @for (part of capacities; track part) {
-          <label [appPlace]="'sheet:' + part">
-            <strong>{{ t().sheet.parts[part] }}</strong>
-            <textarea
-              class="quiet"
-              rows="1"
-              [attr.data-testid]="part"
-              [appText]="sheet[part]"
-              (appTextChange)="store.write(part, $event)"
-            ></textarea>
-          </label>
-        }
-      </section>
-      <app-equipment appPlace="sheet:item" />
-    </div>
-    <div class="column">
-      <section class="secret" appPlace="sheet:notes">
-        <h2 id="notes-title">{{ t().sheet.parts.notes }}</h2>
-        <textarea
-          class="quiet"
-          rows="3"
-          data-testid="notes"
-          aria-labelledby="notes-title"
-          [appText]="sheet.notes"
-          (appTextChange)="store.set({ notes: $event })"
-        ></textarea>
-      </section>
-      <app-extras appPlace="sheet:extra" />
-      <section>
-        <h2>{{ t().sheet.received }}</h2>
-        @if (hero.pdfName; as name) {
-          <p>
-            <strong>{{ name }}</strong>
-          </p>
-          <div class="line">
-            <a class="button" routerLink="copy" queryParamsHandling="preserve" data-testid="copy">
-              {{ t().sheet.openBeside }}
-            </a>
-            <app-pdf-button replace [campaignId]="id()" (attached)="store.change($event)" />
-          </div>
-        } @else {
-          <p class="soft">{{ t().sheet.noPdf }}</p>
-          <app-pdf-button [campaignId]="id()" (attached)="store.change($event)" />
-        }
-      </section>
-      <section>
-        <h2>{{ t().sheet.storyTitle }}</h2>
-        @for (part of story; track part) {
-          <label [appPlace]="'sheet:' + part">
-            <strong>{{ t().sheet.parts[part] }}</strong>
-            <textarea
-              class="quiet"
-              rows="1"
-              [attr.data-testid]="part"
-              [appText]="sheet[part]"
-              (appTextChange)="store.write(part, $event)"
-            ></textarea>
-          </label>
-        }
-      </section>
-      <button type="button" class="link" data-testid="delete" (click)="remove()">
-        {{ t().sheet.remove }}
-      </button>
-    </div>
-  </main>
+      } @else {
+        <p class="soft">{{ t().sheet.noPdf }}</p>
+        <app-pdf-button [campaignId]="id()" (attached)="store.change($event)" />
+      }
+    </section>
+  </ng-template>
+  <ng-template #storyTexts>
+    <section>
+      <h2>{{ t().sheet.storyTitle }}</h2>
+      @for (part of story; track part) {
+        <label [appPlace]="'sheet:' + part">
+          <strong>{{ t().sheet.parts[part] }}</strong>
+          <textarea
+            class="quiet"
+            rows="1"
+            [attr.data-testid]="part"
+            [appText]="sheet[part]"
+            (appTextChange)="store.write(part, $event)"
+          ></textarea>
+        </label>
+      }
+    </section>
+  </ng-template>
+  <ng-template #removal>
+    <button type="button" class="link" data-testid="delete" (click)="remove()">
+      {{ t().sheet.remove }}
+    </button>
+  </ng-template>
+  <ng-template #attacks>
+    <app-attacks appPlace="sheet:attack" />
+  </ng-template>
+  <ng-template #equipment>
+    <app-equipment appPlace="sheet:item" />
+  </ng-template>
+  <ng-template #extras>
+    <app-extras appPlace="sheet:extra" />
+  </ng-template>
+  <ng-template #skills>
+    <app-skills />
+  </ng-template>
+  <ng-template #abilities>
+    <app-abilities />
+  </ng-template>
+  <ng-template #rest>
+    <app-fight part="rest" />
+  </ng-template>
 }

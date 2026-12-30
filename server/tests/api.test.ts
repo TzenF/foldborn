@@ -124,6 +124,34 @@ describe('migrations', () => {
     expect(await migrate(pool)).toEqual([]);
   });
 
+  it('give every enemy its spell slots, those of a fight under way too', async () => {
+    const files = new URL('../../db/migrations/', import.meta.url);
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN; CREATE SCHEMA old; SET LOCAL search_path TO old');
+      await client.query(`CREATE TABLE pawns (word text); INSERT INTO pawns VALUES ('furious');
+        CREATE TABLE maps (rank int, fight jsonb); INSERT INTO maps VALUES (1, NULL),
+          (2, '{"round": 3, "before": {"marks": [], "pawns": [{"word": "one"}, {"word": "two"}]}}'),
+          (3, '{"round": 1, "before": {"marks": [], "pawns": []}}')`);
+      await client.query(await readFile(new URL('014_spent_slots.sql', files), 'utf8'));
+      expect((await client.query('SELECT * FROM pawns')).rows).toEqual([
+        { word: 'furious', spent: [] },
+      ]);
+      const pawns = [
+        { word: 'one', spent: [] },
+        { word: 'two', spent: [] },
+      ];
+      expect((await client.query('SELECT fight FROM maps ORDER BY rank')).rows).toEqual([
+        { fight: null },
+        { fight: { round: 3, before: { marks: [], pawns } } },
+        { fight: { round: 1, before: { marks: [], pawns: [] } } },
+      ]);
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
+  });
+
   it('leave the campaigns of the first stage as they were', async () => {
     const files = new URL('../../db/migrations/', import.meta.url);
     const client = await pool.connect();

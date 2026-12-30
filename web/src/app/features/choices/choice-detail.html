@@ -38,7 +38,7 @@
 }
 <ng-template #pick>
   <h3>{{ isGiven() ? t().choices.givenSkills : t().choices.pickSkills(one.skillCount) }}</h3>
-  <div class="chips">
+  <div class="chips skills">
     @for (skill of one.skills; track skill) {
       <button
         type="button"
@@ -172,14 +172,42 @@
         {{ t().choices.pointsThere }}
       </button>
     </div>
+  } @else if (missing(); as count) {
+    <app-written class="first" [instead]="t().choices.skillsWait(whole().name, count)" />
+    <div class="actions">
+      <button
+        type="button"
+        class="button button-main"
+        data-testid="add-skills"
+        [disabled]="!skills().length"
+        (click)="addSkills()"
+      >
+        {{ t().choices.addSkills(count) }}
+      </button>
+      @if (hasMore()) {
+        <button type="button" class="button" data-testid="fill" (click)="fill()">
+          {{ t().choices.fill }}
+        </button>
+      }
+    </div>
   } @else {
     <div class="actions">
-      <button type="button" class="button button-main" data-testid="fill" (click)="fill()">
+      <button
+        type="button"
+        class="button"
+        data-testid="fill"
+        [class.button-main]="!isThere() && !isSettled()"
+        (click)="fill()"
+      >
         {{ t().choices.fill }}
       </button>
-      <button type="button" class="button" data-testid="write" (click)="write()">
-        {{ t().choices.writeOnly(whole().name) }}
-      </button>
+      @if (isThere()) {
+        <app-next-step [step]="one.kind" />
+      } @else {
+        <button type="button" class="button" data-testid="write" (click)="write()">
+          {{ t().choices.writeOnly(whole().name) }}
+        </button>
+      }
     </div>
     <app-written />
   }

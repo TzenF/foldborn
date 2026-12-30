@@ -93,6 +93,11 @@ aside h2 {
   margin-bottom: $space-3;
   font-size: $title-md;
 }
+// Once everything is chosen, the way on comes before the list, however long it is.
+aside app-next-step:not(:empty) {
+  display: block;
+  margin: $space-3 0 $space-4;
+}
 h3 {
   margin: $space-8 0 $space-2;
   font-size: $title-sm;

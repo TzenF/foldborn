@@ -1,9 +1,29 @@
 import type { ChoiceKind, ChoicePart, Hideable, Hint } from '@rules/choices';
+import type { CreationStep } from '@rules/creation';
 import type { LanguageRole } from '@rules/languages';
 import { of } from './french';
 
 /** What can be chosen, invented or left out. */
 type Kind = ChoiceKind | 'spell';
+
+/** The steps of a new character, after a colon. */
+const STEPS_EN: Readonly<Record<CreationStep, string>> = {
+  species: 'the species',
+  role: 'the class',
+  subclass: 'the subclass',
+  background: 'the background',
+  languages: 'the languages',
+  spells: 'the spells',
+};
+/** The same in French. */
+const STEPS_FR: typeof STEPS_EN = {
+  species: 'l’espèce',
+  role: 'la classe',
+  subclass: 'la sous-classe',
+  background: 'l’historique',
+  languages: 'les langues',
+  spells: 'les sorts',
+};
 
 /** Choosing a species, a class or a spell instead of writing it, in English. */
 export const CHOICES_EN = {
@@ -24,6 +44,16 @@ export const CHOICES_EN = {
   toChoose: 'To choose',
   atLevel: (level: number) => `At level ${level}`,
   onSheet: (count: number) => (count === 1 ? '1 on the sheet' : `${count} on the sheet`),
+  byClass: 'Depends on the class',
+  noMagic: 'No magic',
+  skillsToChoose: (count: number) =>
+    count === 1 ? '1 skill to choose' : `${count} skills to choose`,
+  next: (step: CreationStep) => `Next: ${STEPS_EN[step]}`,
+  resume: (step: CreationStep) => `Go on: ${STEPS_EN[step]}`,
+  complete: 'All done: see the sheet',
+  skillsWait: (name: string, count: number) =>
+    `${name} is written on the sheet. ${count === 1 ? '1 skill is' : `${count} skills are`} still to be chosen.`,
+  addSkills: (count: number): string => (count === 1 ? 'Add this skill' : 'Add these skills'),
   search: {
     species: 'Search a species, or write yours',
     role: 'Search a class, or write yours',
@@ -342,6 +372,16 @@ export const CHOICES_FR: typeof CHOICES_EN = {
   toChoose: 'À choisir',
   atLevel: (level) => `Au niveau ${level}`,
   onSheet: (count) => `${count} sur la fiche`,
+  byClass: 'Selon la classe',
+  noMagic: 'Pas de magie',
+  skillsToChoose: (count) =>
+    count === 1 ? '1 compétence à choisir' : `${count} compétences à choisir`,
+  next: (step) => `Ensuite : ${STEPS_FR[step]}`,
+  resume: (step) => `Continuer : ${STEPS_FR[step]}`,
+  complete: 'C’est complet : voir la fiche',
+  skillsWait: (name, count) =>
+    `${name} est écrit sur la fiche. Il reste ${count === 1 ? '1 compétence' : `${count} compétences`} à choisir.`,
+  addSkills: (count) => (count === 1 ? 'Ajouter cette compétence' : 'Ajouter ces compétences'),
   search: {
     species: 'Cherche une espèce, ou écris la tienne',
     role: 'Cherche une classe, ou écris la tienne',

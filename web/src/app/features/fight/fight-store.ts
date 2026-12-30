@@ -7,12 +7,14 @@ import { type Area, areaIn, cellsIn, layArea, pawnsOn } from '@rules/effect-area
 import {
   type Scene,
   type Vitals,
+  castWith,
   lostSpells,
   movesOf,
   nextTurn,
   owedRolls,
   pawnOf,
   sceneOf,
+  slotsOf,
   vitalsOf,
   walk,
 } from '@rules/fight';
@@ -98,9 +100,18 @@ function isSame(one: Vitals, two: Vitals): boolean {
   return (Object.keys(one) as (keyof Vitals)[]).every((key) => one[key] === two[key]);
 }
 
+/** A spell being cast, with the slots spent before it: they tell whether one was spent for it. */
+export interface Cast {
+  readonly name: string;
+  readonly level: number;
+  readonly used: readonly number[];
+}
+
 /** An area to aim at the map, with the name of the spell or the attack it comes from, if any. */
 export interface Aim extends Area {
   readonly name: string;
+  /** The spell to pay for with a slot; a breath or an explosion has none. */
+  readonly cast?: Cast | null;
 }
 /** How far from its caster an area shows up at first, in cells: it must stay on screen. */
 const FIRST_AIM = 4;
@@ -148,7 +159,15 @@ export class FightStore {
   readonly placed = signal<Aim | null>(null);
   /** An area is on the map, in front of everyone. */
   readonly hasArea = computed(() => !!this.scene().fight?.area);
+  /** How many actions were done since the area was placed: they are undone before it goes. */
+  private readonly sinceArea = signal(0);
   readonly canUndo = computed(() => this.history.canUndo() || !!this.aim() || this.hasArea());
+
+  /** The spell slots of the one who plays, from level 1 up. */
+  readonly slots = computed(() => {
+    const pawn = this.active();
+    return pawn ? slotsOf(this.scene(), this.creatures(), pawn) : [];
+  });
 
   /** What is read in the panel of the chapter; it stays the same until the end of the fight. */
   readonly part = signal<TalePart>('text');
@@ -189,6 +208,7 @@ export class FightStore {
   act(change: (scene: Scene, creatures: readonly Creature[]) => Scene, isAsked = false): void {
     const before = this.scene();
     this.history.commit(change(before, this.creatures()));
+    if (this.hasArea() && this.scene() !== before) this.sinceArea.update((count) => count + 1);
     if (isAsked) return;
     for (const pawn of lostSpells(before, this.scene()))
       this.warn(this.t().states.lost(this.nameOf(pawn), pawn.spell));
@@ -196,8 +216,10 @@ export class FightStore {
 
   /** Goes back one action; an area that is aimed or placed is only taken away, and never comes back. */
   undo(): void {
-    if (this.aim() || this.hasArea()) return this.clear();
-    this.history.undo((scene) => setArea(scene, []));
+    if (this.aim() || (this.hasArea() && !this.sinceArea())) return this.clear();
+    const area = this.scene().fight?.area ?? [];
+    this.history.undo((scene) => setArea(scene, area));
+    this.sinceArea.update((count) => Math.max(count - 1, 0));
     this.notices.set([]);
   }
 
@@ -231,12 +253,35 @@ export class FightStore {
     this.panel.set(null);
     this.aim.set(null);
     this.placed.set(null);
+    this.sinceArea.set(0);
   }
 
   /** Takes the area off the map: it is only shown, so there is nothing to undo. */
   private dropArea(): void {
     this.placed.set(null);
+    this.sinceArea.set(0);
     this.save.commit(setArea(this.scene(), []));
+  }
+
+  /** Spends a spell slot of the one who plays, or gives one back. */
+  spend(level: number, by: 1 | -1 = 1): void {
+    const pawn = this.active();
+    if (pawn) this.act((scene, creatures) => castWith(scene, creatures, pawn.id, level, by));
+  }
+
+  /** Takes a spell in hand; one that no slot pays for costs nothing. */
+  castOf(name: string, level: number): Cast | null {
+    const slots = this.slots();
+    const isPaid = level > 0 && slots.some(({ max }, at) => max && at >= level - 1);
+    return isPaid ? { name, level, used: slots.map(({ used }) => used) } : null;
+  }
+
+  /** Finds the level of the slot spent since a spell was taken in hand. */
+  paidFor({ level, used }: Cast): number | null {
+    const at = this.slots().findIndex(
+      (slots, index) => index >= level - 1 && slots.used > (used[index] ?? 0),
+    );
+    return at < 0 ? null : at + 1;
   }
 
   /** Starts to aim an area, beside the pawn whose turn it is. */

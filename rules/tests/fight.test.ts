@@ -6,6 +6,7 @@ import {
   addState,
   allowance,
   castSpell,
+  castWith,
   changeThing,
   endFight,
   frameOf,
@@ -27,6 +28,7 @@ import {
   setCells,
   setOut,
   shiftTurn,
+  slotsOf,
   startFight,
   walk,
   wordOf,
@@ -627,5 +629,64 @@ describe('what the players see', () => {
     expect(view.fight!.turn).toBeNull();
     expect(view.pawns.find(({ id }) => id === 'o')).toMatchObject({ word: 'hurt', name: 'Oda' });
     expect(JSON.stringify(view)).not.toMatch(/hp/i);
+  });
+});
+
+describe('the slots of the spells', () => {
+  /** Gives a sheet some slots of the first levels. */
+  const slots = (...first: { max: number; used: number }[]) =>
+    EMPTY_SHEET.slots.map((none, at) => first[at] ?? none);
+  const cast = CAST.map((one) =>
+    one.id === 'brann' || one.id === 'skeleton'
+      ? { ...one, sheet: { ...one.sheet, slots: slots({ max: 4, used: 1 }, { max: 2, used: 0 }) } }
+      : one,
+  );
+  const scene = startFight(sceneOf(BOARD, cast), cast, TOTALS);
+  /** Counts the slots a pawn has left at the two first levels. */
+  const left = (state: Scene, id: string) =>
+    slotsOf(state, cast, pawnOf(state, id)!)
+      .slice(0, 2)
+      .map(({ max, used }) => max - used);
+
+  it('are spent on the sheet of a player, and given back', () => {
+    const paid = castWith(scene, cast, 'b', 2, 1);
+    expect(left(paid, 'b')).toEqual([3, 1]);
+    expect(paid.heroes['brann']!.slots[1]).toEqual({ max: 2, used: 1 });
+    expect(paid.pawns).toEqual(scene.pawns);
+    expect(left(castWith(paid, cast, 'b', 2, -1), 'b')).toEqual([3, 2]);
+  });
+
+  it('are counted by each enemy, full when it arrives, without a change to the sheet they share', () => {
+    expect(left(scene, 's2')).toEqual([4, 2]);
+    const paid = castWith(castWith(scene, cast, 's2', 1, 1), cast, 's2', 1, 1);
+    expect([left(paid, 's2'), left(paid, 's3')]).toEqual([
+      [2, 2],
+      [4, 2],
+    ]);
+    expect(paid.heroes).toBe(scene.heroes);
+    expect(isMapState(paid)).toBe(true);
+  });
+
+  it('never go below zero nor above what the sheet says', () => {
+    let spent = scene;
+    for (let at = 0; at < 3; at += 1) spent = castWith(spent, cast, 's2', 2, 1);
+    expect(left(spent, 's2')).toEqual([4, 0]);
+    expect(castWith(spent, cast, 's2', 2, 1)).toBe(spent);
+    expect(castWith(scene, cast, 's2', 1, -1)).toBe(scene);
+    // Its sheet was changed during the fight: it never shows more slots spent than there are.
+    const fewer = cast.map((one) => ({ ...one, sheet: { ...one.sheet, slots: slots() } }));
+    expect(slotsOf(spent, fewer, pawnOf(spent, 's2')!)[1]).toEqual({ max: 0, used: 0 });
+  });
+
+  it('change nothing for who has none, nor for who is not there', () => {
+    expect(castWith(scene, cast, 'g', 1, 1)).toBe(scene);
+    expect(castWith(scene, cast, 'nobody', 1, 1)).toBe(scene);
+  });
+
+  it('never reach the players', () => {
+    const paid = castWith(castWith(scene, cast, 'b', 1, 1), cast, 's2', 1, 1);
+    const before = playersView(scene, cast, 'medieval');
+    expect(playersView(paid, cast, 'medieval')).toEqual(before);
+    expect(JSON.stringify(before)).not.toMatch(/slot|spent/u);
   });
 });

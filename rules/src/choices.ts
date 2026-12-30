@@ -708,6 +708,19 @@ function withKit(sheet: Sheet, { items, weapons, gold }: ChoiceContent): Sheet {
   return { ...carried, attacks: [...sheet.attacks, ...attacks], coins };
 }
 
+/** Tells whether the lists filled in a choice: its texts are on the sheet, letter for letter, not only its name. */
+export function isFilledIn({ features, feats }: Sheet, { gains, feat }: Choice): boolean {
+  const lines = new Set(`${features}\n${feats}`.split('\n'));
+  const told = [...gains.filter(({ text }) => text).map(lineOf), feat];
+  return told.some((line) => line && lines.has(line));
+}
+
+/** Adds to a sheet the skills taken after the choice that offers them. */
+export function addSkills(sheet: Sheet, skills: readonly Skill[]): Sheet {
+  const added = Object.fromEntries(skills.map((skill) => [skill, 1]));
+  return { ...sheet, skills: { ...added, ...sheet.skills } };
+}
+
 /** Writes the numbers a class gives into the boxes still empty. */
 function withNumbers(sheet: Sheet, choices: readonly Choice[]): Sheet {
   const worked = workOut(sheet, choices);

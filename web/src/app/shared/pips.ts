@@ -37,6 +37,7 @@ export class Training {
 /** A row of diamonds to fill and empty with a click: spell slots, death saves. */
 @Component({
   selector: 'app-pips',
+  host: { '[class.small]': 'small()' },
   template: `@for (full of pips(); track $index) {
     <button
       type="button"
@@ -71,14 +72,61 @@ export class Training {
     [aria-pressed='true'] svg {
       fill: $color-hero;
     }
+    :host(.small) {
+      flex-wrap: wrap;
+      button {
+        width: 1.875rem;
+        min-height: $control-sm;
+      }
+      svg {
+        width: 1.625rem;
+        margin: auto;
+      }
+    }
   `,
 })
 export class Pips {
   readonly count = input.required<number>();
   readonly full = input.required<number>();
   readonly label = input.required<string>();
+  /** Beside a title, in a narrow panel. */
+  readonly small = input(false);
   /** One more, or one less. */
   readonly changed = output<1 | -1>();
+  protected readonly pips = computed(() =>
+    Array.from({ length: this.count() }, (_, index) => index < this.full()),
+  );
+}
+
+/** The same diamonds, only to look at: how many are left out of how many. */
+@Component({
+  selector: 'app-few-pips',
+  host: { 'aria-hidden': 'true' },
+  template: `@for (isFull of pips(); track $index) {
+    <svg viewBox="0 0 46 46" [class.full]="isFull"><path d="M23 5L41 23L23 41L5 23Z" /></svg>
+  }`,
+  styles: `
+    @use 'tokens' as *;
+    :host {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 3px;
+    }
+    svg {
+      width: 0.9375rem;
+      fill: $color-black;
+      stroke: $color-hero;
+      stroke-width: 5;
+    }
+    .full {
+      fill: $color-hero;
+    }
+  `,
+})
+export class FewPips {
+  readonly count = input.required<number>();
+  readonly full = input.required<number>();
   protected readonly pips = computed(() =>
     Array.from({ length: this.count() }, (_, index) => index < this.full()),
   );

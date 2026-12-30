@@ -22,12 +22,13 @@ import {
 import { Language } from '../../core/language';
 import { cursor } from '../../shared/cursor';
 import { ChoiceStore } from './choice-store';
+import { NextStep } from './next-step';
 import { Written } from './written';
 
 /** The languages of a character: those of D&D to pick, any other to write, and those already on the sheet. */
 @Component({
   selector: 'app-language-pick',
-  imports: [Written],
+  imports: [NextStep, Written],
   templateUrl: './language-pick.html',
   styleUrl: './language-pick.scss',
 })

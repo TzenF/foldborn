@@ -35,6 +35,8 @@ export interface Pawn extends Cell {
   readonly spell: string;
   /** The blows taken since, each of which still asks for a roll to keep that spell. */
   readonly blows: readonly number[];
+  /** How many spell slots it spent, from level 1 up; none at first. Those of a player are on the sheet, and nowhere else. */
+  readonly spent: readonly number[];
 }
 
 /** A trap or a note that only the game master sees. */
@@ -99,6 +101,7 @@ export const NEW_PAWN = {
   word: '',
   spell: '',
   blows: [],
+  spent: [],
 } as const;
 
 export interface NewPawn extends Partial<Pick<Pawn, 'size' | 'hidden'>> {

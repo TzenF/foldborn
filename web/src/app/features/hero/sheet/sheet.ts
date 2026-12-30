@@ -1,9 +1,13 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MAX_NAME } from '@rules/campaign';
 import { pointsToPlace } from '@rules/choices';
+import { stepToResume } from '@rules/creation';
 import { MAX_LEVEL, NUMBERS } from '@rules/sheet';
 import { Api } from '../../../core/api';
+import { FoundPlace } from '../../../core/found-place';
+import { Narrow } from '../../../core/narrow';
 import { CreatureToken } from '../../../shared/creature-token';
 import { NumberField, TextField } from '../../../shared/fields';
 import { PdfButton } from '../../../shared/pdf-button';
@@ -20,6 +24,8 @@ import { Attacks } from './attacks';
 import { Equipment } from './equipment';
 import { Extras } from './extras';
 import { Fight } from './fight';
+import { Fold } from './fold';
+import { foldedParts } from './folded';
 import { Skills } from './skills';
 
 /** The whole sheet of a player. Everything is written where it is read. */
@@ -34,6 +40,8 @@ import { Skills } from './skills';
     Equipment,
     Extras,
     Fight,
+    Fold,
+    NgTemplateOutlet,
     NumberField,
     PdfButton,
     Place,
@@ -106,8 +114,46 @@ export class SheetPage extends HeroPage {
   protected readonly points = computed(() =>
     pointsToPlace(this.store.sheet(), this.choices.chosen()),
   );
+  /** Where to go on with a character left on the way. */
+  protected readonly step = computed(() =>
+    stepToResume(this.store.sheet(), this.choices.all(), this.choices.waits()),
+  );
+  protected readonly narrow = inject(Narrow);
+  /** The parts of the sheet, folded on a phone. */
+  protected readonly folds = computed(() =>
+    foldedParts(this.store.sheet(), this.store.hero()?.pdfName ?? '', this.t()),
+  );
+  /** The parts the reader opened: they stay so until the page is left. */
+  protected readonly opened = signal<ReadonlySet<string>>(new Set());
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+
+  /** Opens the folded part the reader comes for, from the search. */
+  constructor() {
+    super();
+    const found = inject(FoundPlace);
+    effect(() => {
+      const place = found.wanted()?.replace(/^sheet:/u, '') ?? '';
+      const part = this.partOf(place);
+      if (part) this.opened.update((opened) => new Set([...opened, part]));
+    });
+  }
+
+  /** Finds the part of the sheet that holds what the search found. */
+  private partOf(place: string): string {
+    if ((this.capacities as readonly string[]).includes(place)) return 'capacities';
+    if ((this.story as readonly string[]).includes(place)) return 'story';
+    return { attack: 'attacks', item: 'equipment', extra: 'extras', notes: 'notes' }[place] ?? '';
+  }
+
+  /** Opens a part of the folded sheet, or closes it. */
+  protected toggle(part: string): void {
+    this.opened.update((opened) =>
+      opened.has(part)
+        ? new Set([...opened].filter((one) => one !== part))
+        : new Set([...opened, part]),
+    );
+  }
 
   /** Puts the player in the trash, with the sheet. */
   protected async remove(): Promise<void> {

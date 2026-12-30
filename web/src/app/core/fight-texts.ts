@@ -165,6 +165,14 @@ export const FIGHT_EN = {
     [dc === null ? '' : `Save: DC ${dc}.`, attack && `Attack: ${attack}.`]
       .filter(Boolean)
       .join(' '),
+  slot: (level: number) => `Level ${level}, slot`,
+  slotsLeft: (level: number, left: number, max: number) =>
+    `Level ${level}: ${left} ${left === 1 ? 'slot' : 'slots'} left out of ${max}`,
+  spendSlot: 'Spend a slot',
+  spendSlotFor: (spell: string) => `${spell}: spend a slot`,
+  slotSpent: (level: number, left: number) =>
+    `One level ${level} slot spent, ${left || 'none'} left.`,
+  noSlot: 'No slot left for this spell.',
   removeState: 'Remove',
   usualStates: [
     'Blinded',
@@ -439,6 +447,14 @@ export const FIGHT_FR: typeof FIGHT_EN = {
     [dc === null ? '' : `Sauvegarde : DD ${dc}.`, attack && `Attaque : ${attack}.`]
       .filter(Boolean)
       .join(' '),
+  slot: (level) => `Niveau ${level}, emplacement`,
+  slotsLeft: (level, left, max) =>
+    `Niveau ${level} : ${left} emplacement${left > 1 ? 's' : ''} sur ${max}`,
+  spendSlot: 'Dépenser un emplacement',
+  spendSlotFor: (spell) => `${spell} : dépenser un emplacement`,
+  slotSpent: (level, left) =>
+    `Un emplacement de niveau ${level} dépensé, il ${left ? `en reste ${left}` : 'n’en reste plus'}.`,
+  noSlot: 'Plus d’emplacement pour ce sort.',
   removeState: 'Retirer',
   usualStates: [
     'Agrippé',

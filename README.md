@@ -53,6 +53,8 @@ passes the same tests as the server for the answers they share. [The online demo
   in only what is empty on the sheet, and is undone in one click; a warning when the rules are left, never a wall;
 - nothing forgotten on a new sheet: the lineage of an elf or a dragonborn, the three points of a background, and another
   skill when two choices give the same one;
+- one golden button that leads from the species to the last spell, and says what is still to be chosen;
+- the whole sheet on a phone, folded into rows that each say what they hold;
 - a short or a long rest for the whole group: see what changes for each one, write it in one click, take it back in
   another;
 - the next level explained before it is written: what it brings, the hit points, the spell slots;
@@ -67,6 +69,7 @@ passes the same tests as the server for the answers they share. [The online demo
   far each one can go, hit points, states that end by themselves, doors that open and walls that break, with an undo;
 - the spells and the abilities of the one who plays, enemies included, read without leaving the fight; an area of effect
   aimed on the map, stopped by the walls, that lists those it touches;
+- the spell slots of the players and of each enemy, spent in one click from the fight and given back by the undo;
 - all the players placed around a cell in one click;
 - the fifteen conditions of the 2024 rules explained in a few lines, and the roll that keeps a spell never forgotten;
 - a view for the players, on the same screen or in a second window, that never receives a secret, not even the real name

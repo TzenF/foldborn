@@ -101,7 +101,7 @@ export type NewMap = Pick<CombatMap, 'name' | 'place' | 'ground' | 'things'>;
 
 /** What a fight changes on the sheet of a player, with the version of the sheet it was read from. */
 export type HeroSave = Pick<Creature, 'id' | 'version'> &
-  Pick<Sheet, 'hp' | 'tempHp' | 'deathSuccesses' | 'deathFailures'>;
+  Pick<Sheet, 'hp' | 'tempHp' | 'deathSuccesses' | 'deathFailures' | 'slots'>;
 
 /** What a rest changes on the sheet of a player, with the version of the sheet it was read from. */
 export type RestSave = Pick<Creature, 'id' | 'version'> & Rested;

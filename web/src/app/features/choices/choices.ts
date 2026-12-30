@@ -1,8 +1,19 @@
-import { Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  untracked,
+  viewChildren,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CHOICE_KINDS, type ChoiceKind, SUBCLASS_LEVEL, pointsToPlace } from '@rules/choices';
-import { languagesLeft, languagesOn } from '@rules/languages';
+import { CHOICE_KINDS, type ChoiceKind, SUBCLASS_LEVEL } from '@rules/choices';
+import { languagesOn } from '@rules/languages';
 import { CreatureToken } from '../../shared/creature-token';
+import { cursor } from '../../shared/cursor';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
 import { Source } from '../../shared/source';
@@ -60,22 +71,26 @@ export class ChoicesPage extends HeroPage {
             : choices.toChoose),
       })),
       { part: 'languages' as const, value: choices.onSheet(languagesOn(sheet).length) },
-      { part: 'spells' as const, value: choices.onSheet(sheet.spells.length) },
+      { part: 'spells' as const, value: this.spells() },
       { part: 'level' as const, value: `${sheet.level ?? 1}` },
     ];
   });
-  /** What a tab still waits for: the points of the background, the languages of the rules. */
+  /** What a tab still waits for, once its choice is made: points, skills, languages or spells. */
   protected readonly waiting = computed<Readonly<Record<string, string>>>(() => {
     const { choices } = this.t();
-    const [sheet, chosen] = [this.store.sheet(), this.choices.chosen()];
-    const points = pointsToPlace(sheet, chosen);
-    const languages = this.choices.hidden().includes('languages')
-      ? 0
-      : languagesLeft(sheet, chosen);
-    return {
-      background: points ? choices.pointsToPlace(points) : '',
-      languages: languages ? choices.languages.left(languages) : '',
+    const words = {
+      choice: () => '',
+      points: choices.pointsToPlace,
+      skills: choices.skillsToChoose,
+      languages: choices.languages.left,
+      spells: choices.languages.left,
     };
+    return Object.fromEntries(
+      Object.entries(this.choices.waits()).map(([step, { kind, count }]) => [
+        step,
+        words[kind](count),
+      ]),
+    );
   });
   protected readonly on = computed(() => this.kind() ?? this.part());
   /** Sums up who the character is so far. */
@@ -84,12 +99,34 @@ export class ChoicesPage extends HeroPage {
     const rank = level === null ? '' : this.t().level(level);
     return [species, [role, rank].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   });
-  /** What was written on one tab is only undone there. */
+  /** Says how many spells there are, or why there are none. */
+  private spells(): string {
+    const { choices } = this.t();
+    const { role, spells } = this.store.sheet();
+    if (spells.length) return choices.onSheet(spells.length);
+    if (!role.trim()) return choices.byClass;
+    const isKnown = !!this.choices.chosen().role;
+    return isKnown && !this.choices.magic() ? choices.noMagic : choices.onSheet(0);
+  }
+
+  private readonly links = viewChildren<ElementRef<HTMLElement>>('link');
+
+  /** What was written on one tab is only undone there. The button that led to the next one leaves the cursor on it. */
   constructor() {
     super();
+    const page = inject(DOCUMENT);
+    const moveTo = cursor();
+    let last = '';
     effect(() => {
-      this.part();
+      const part = this.part();
       untracked(() => this.choices.forget());
+      if (last && last !== part)
+        moveTo(() =>
+          page.activeElement === page.body
+            ? this.links().find(({ nativeElement }) => nativeElement.ariaCurrent)
+            : undefined,
+        );
+      last = part;
     });
   }
 }

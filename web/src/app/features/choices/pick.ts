@@ -12,12 +12,13 @@ import {
 import { Language } from '../../core/language';
 import { ChoiceDetail } from './choice-detail';
 import { ChoiceStore } from './choice-store';
+import { NextStep } from './next-step';
 import { Written } from './written';
 
 /** Chooses a species, a class, a subclass or a background: the list on the left, what it brings on the right. */
 @Component({
   selector: 'app-pick',
-  imports: [ChoiceDetail, RouterLink, Written],
+  imports: [ChoiceDetail, NextStep, RouterLink, Written],
   templateUrl: './pick.html',
   styleUrl: './pick.scss',
 })
@@ -62,11 +63,19 @@ export class Pick {
       this.offered()[0]
     );
   });
-  /** What was typed, when no choice has this name. */
+  /** What was typed, when neither a choice nor the sheet has this name. */
   protected readonly invented = computed(() => {
     const name = this.typed().trim();
-    return name && !named(this.offered(), this.kind(), name) ? name : '';
+    const isThere = plain(name) === plain(this.current());
+    return name && !isThere && !named(this.offered(), this.kind(), name) ? name : '';
   });
+  /** The sheet has a name that no list knows, and the reader is not looking for another one. */
+  protected readonly isOwnName = computed(
+    () =>
+      !!this.current().trim() &&
+      !this.picked() &&
+      !recognised(this.store.all(), this.kind(), this.current()),
+  );
 
   /** Tells whether a subclass belongs to the class of the character; anything else suits everyone. */
   private fits(choice: Choice): boolean {
@@ -84,5 +93,6 @@ export class Pick {
   /** Writes a name that is in no list. */
   protected write(name: string): void {
     this.store.apply((sheet) => writeName(sheet, { kind: this.kind(), name }));
+    this.picked.set(undefined);
   }
 }
