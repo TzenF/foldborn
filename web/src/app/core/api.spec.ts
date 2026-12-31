@@ -12,7 +12,7 @@ describe('Api', () => {
     const saved = TestBed.inject(Api).saveMap('crypt', 3, CRYPT);
     const call = TestBed.inject(HttpTestingController).expectOne('/api/maps/crypt/state');
     expect(call.request.method).toBe('PUT');
-    const { ground, things, pawns, marks, fight } = CRYPT;
+    const { ground, things, pawns, marks, fight, fog } = CRYPT;
     const heroes: never[] = [];
     expect(call.request.body).toEqual({
       version: 3,
@@ -21,6 +21,7 @@ describe('Api', () => {
       pawns,
       marks,
       fight,
+      fog,
       heroes,
     });
     call.flush({ version: 4 });

@@ -33,8 +33,8 @@ describe.each(['en', 'fr'] as const)('the campaign of the demo, in %s', (languag
   it('would be accepted by the real server, piece by piece', async () => {
     const { maps, creatures, chapters } = await read(language);
     for (const map of maps) {
-      const { version, ground, things, pawns, marks, fight } = map;
-      const state = { ground, things, pawns, marks, fight };
+      const { version, ground, things, pawns, marks, fight, fog } = map;
+      const state = { ground, things, pawns, marks, fight, fog };
       expect(isMapState(state), map.name).toBe(true);
       expect(fits(CHANGED.mapState, { version, ...state, heroes: [] }), map.name).toBe(true);
     }

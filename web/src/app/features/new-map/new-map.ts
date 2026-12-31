@@ -11,14 +11,19 @@ import {
   widthOf,
 } from '@rules/board';
 import { type Campaign, MAX_NAME } from '@rules/campaign';
+import { unexplored } from '@rules/fog';
+import { type Fog, fitFog } from '@rules/map-state';
 import { MODELS, MODEL_KEYS } from '@rules/models';
+import type { Picture } from '@rules/picture';
 import { MAP_PLACES, MAP_PLACE_NAMES, type MapPlace, placeOf } from '@rules/places';
 import { Api } from '../../core/api';
+import { Files } from '../../core/files';
 import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { BoardView } from '../../shared/board-view';
 import { Problem } from '../../shared/problem';
 import { CampaignBar } from '../campaign/campaign-bar';
+import { OwnPicture } from './own-picture';
 
 /** Something a map can start from. */
 interface Start {
@@ -26,6 +31,9 @@ interface Start {
   readonly kind: 'model' | 'empty' | 'copy';
   readonly place: MapPlace;
   readonly board: Board;
+  /** What a copied map is drawn on, and how it hides itself. */
+  readonly picture: Picture | null;
+  readonly fog: Fog | null;
   readonly title: string;
   readonly about: string;
   /** The name given to the map, unless the reader writes another. */
@@ -33,11 +41,13 @@ interface Start {
 }
 
 const EMPTY = { width: 24, height: 15 };
+/** A map that starts without a picture, and hides nothing. */
+const PLAIN = { picture: null, fog: null };
 
 /** The page where a map begins: a ready-made one, just a ground, or a copy of another map. */
 @Component({
   selector: 'app-new-map',
-  imports: [RouterLink, BoardView, CampaignBar, Problem],
+  imports: [RouterLink, BoardView, CampaignBar, OwnPicture, Problem],
   templateUrl: './new-map.html',
   styleUrl: './new-map.scss',
   host: { '[attr.data-world]': 'campaign.value()?.world' },
@@ -74,6 +84,11 @@ export class NewMapPage {
     const { width = widthOf(board), height = heightOf(board) } = this.size();
     return resize(board, width, height, MAP_PLACES[place].ground);
   });
+  /** The same, with the picture it is drawn on, if any. */
+  protected readonly drawn = computed(() => ({ ...this.board(), picture: this.start().picture }));
+  /** The picture of the reader, opened and ready for its grid. */
+  protected readonly own = signal<{ file: File; picture: ImageBitmap } | null>(null);
+  protected readonly refusal = signal('');
   protected readonly widthOf = widthOf;
   protected readonly heightOf = heightOf;
   protected readonly busy = signal(false);
@@ -81,6 +96,7 @@ export class NewMapPage {
   /** The map already added, when only its link with the chapter failed. */
   private made: string | null = null;
   private readonly api = inject(Api);
+  private readonly files = inject(Files);
   private readonly router = inject(Router);
 
   /** Reads the campaign the map will belong to. */
@@ -120,19 +136,41 @@ export class NewMapPage {
     if (this.busy()) return;
     this.busy.set(true);
     this.failed.set(false);
-    const { place } = this.start();
+    const { place, picture, fog } = this.start();
+    const { ground, things } = this.board();
+    const map = {
+      ...{ name: name.trim(), place, ground, things },
+      ...(picture && { pictureId: picture.id }),
+      ...(fog && { fog: fitFog(fog, this.board()) }),
+    };
     try {
-      this.made ??= (
-        await this.api.addMap(this.id(), { name: name.trim(), place, ...this.board() })
-      ).id;
-      await this.link(this.made);
-      const queryParams = { chapter: this.chapter() };
-      await this.router.navigate(['/campaigns', this.id(), 'maps', this.made], { queryParams });
+      this.made ??= (await this.api.addMap(this.id(), map)).id;
+      await this.enter(this.made);
     } catch {
       this.failed.set(true);
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Opens a picture of the reader, or says why it cannot be a map. */
+  protected async choose(field: HTMLInputElement): Promise<void> {
+    const file = field.files?.[0];
+    field.value = '';
+    if (!file) return;
+    const picture = await this.files.openMap(file);
+    const { fileProblems, picture: t } = this.t();
+    if (typeof picture !== 'string') this.own.set({ file, picture });
+    this.refusal.set(
+      typeof picture !== 'string' ? '' : picture === 'pdf' ? t.isPdf : fileProblems[picture],
+    );
+  }
+
+  /** Links the new map to its chapter, then opens it. */
+  protected async enter(mapId: string): Promise<void> {
+    await this.link(mapId);
+    const queryParams = { chapter: this.chapter() };
+    await this.router.navigate(['/campaigns', this.id(), 'maps', mapId], { queryParams });
   }
 
   /** Links the new map to the chapter it was drawn for, as that chapter is written now. */
@@ -149,11 +187,13 @@ export class NewMapPage {
   private startsOf(shelf: MapPlace | 'copy'): Start[] {
     const t = this.t().start;
     if (shelf === 'copy') {
-      return (this.campaign.value()?.maps ?? []).map(({ id, name, place, ground, things }) => ({
+      return (this.campaign.value()?.maps ?? []).map(({ id, name, place, ...map }) => ({
         key: id,
         kind: 'copy',
         place,
-        board: { ground, things },
+        board: { ground: map.ground, things: map.things },
+        picture: map.picture,
+        fog: unexplored(map.fog),
         title: name,
         about: t.copyHelp,
         name: t.copyOf(name).slice(0, MAX_NAME),
@@ -167,6 +207,7 @@ export class NewMapPage {
         kind: 'model',
         place: shelf,
         board: { ground, things },
+        ...PLAIN,
         title: name,
         about,
         name,
@@ -179,6 +220,7 @@ export class NewMapPage {
         kind: 'empty',
         place: shelf,
         board: createBoard(EMPTY.width, EMPTY.height, MAP_PLACES[shelf].ground),
+        ...PLAIN,
         title: t.empty[shelf],
         about: t.emptyHelp,
         name: t.places[shelf],

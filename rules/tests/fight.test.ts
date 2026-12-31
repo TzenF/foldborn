@@ -127,6 +127,7 @@ const BOARD: MapState = {
     { id: 'n', kind: 'note', text: 'SECRET thought', shown: true, x: 1, y: 1 },
   ],
   fight: null,
+  fog: null,
 };
 const TOTALS = { b: 15, o: 12, s1: 18, s2: 12, s3: 3, g: 20 };
 
@@ -341,7 +342,7 @@ describe('a pawn that a state holds', () => {
     expect(allowance(before, CAST)).toBe(6);
     expect(allowance(held(), CAST)).toBe(0);
     expect(movesOf(held(), CAST)).toEqual([]);
-    expect(playersView(held(), CAST, 'medieval').zone).toEqual([]);
+    expect(playersView(held(), CAST, 'medieval', null).zone).toEqual([]);
     expect(allowance(removeState(held(), 'b', 'Entravé'), CAST)).toBe(6);
   });
 
@@ -438,7 +439,7 @@ describe('a spell that goes on', () => {
 
   it('is never told to the players', () => {
     const hit = hurt(casting(), CAST, 'o', 3);
-    const view = JSON.stringify(playersView(hit, CAST, 'medieval'));
+    const view = JSON.stringify(playersView(hit, CAST, 'medieval', null));
     expect(view).not.toMatch(/Fog Cloud|spell|blows/);
   });
 });
@@ -463,8 +464,8 @@ describe('an area', () => {
 
   it('is shown to the players, without who it touches', () => {
     const scene = setArea(until(started(), 'b'), [{ x: 4, y: 2 }]);
-    const { area, ...rest } = playersView(scene, CAST, 'medieval');
-    const { area: none, ...same } = playersView(until(started(), 'b'), CAST, 'medieval');
+    const { area, ...rest } = playersView(scene, CAST, 'medieval', null);
+    const { area: none, ...same } = playersView(until(started(), 'b'), CAST, 'medieval', null);
     expect(area).toEqual(cells);
     expect(none).toEqual([]);
     expect(rest).toEqual(same);
@@ -526,7 +527,7 @@ describe('the frame', () => {
 
 describe('what the players see', () => {
   /** Reads everything their screen receives. */
-  const sent = (scene: Scene) => JSON.stringify(playersView(scene, CAST, 'medieval'));
+  const sent = (scene: Scene) => JSON.stringify(playersView(scene, CAST, 'medieval', null));
   const ghost = pawn('SECRET-ghost', 'ghost', 4, 2, {
     hidden: true,
     states: [{ name: 'SECRET state', rounds: 8 }],
@@ -560,14 +561,14 @@ describe('what the players see', () => {
   });
 
   it('only says who comes next while a hidden enemy plays', () => {
-    const { fight, zone } = playersView(until(started(), 's1'), CAST, 'medieval');
+    const { fight, zone } = playersView(until(started(), 's1'), CAST, 'medieval', null);
     expect(fight).toMatchObject({ active: null, next: 'b', turn: null });
     expect(zone).toEqual([]);
   });
 
   it('tells the active player what they have, and never what to do', () => {
     const scene = walk(until(started(), 'b'), CAST, 'b', { x: 2, y: 0 });
-    const view = playersView(scene, CAST, 'medieval');
+    const view = playersView(scene, CAST, 'medieval', null);
     expect(view.fight!.turn).toEqual({
       hp: 41,
       maxHp: 44,
@@ -600,7 +601,7 @@ describe('what the players see', () => {
             },
           },
     );
-    const { fight } = playersView(until(started(), 'b'), bag, 'medieval');
+    const { fight } = playersView(until(started(), 'b'), bag, 'medieval', null);
     expect(fight!.turn).toMatchObject({
       weapons: ['Staff'],
       spells: ['fire bolt', 'Light'],
@@ -617,7 +618,7 @@ describe('what the players see', () => {
     );
     let scene = started();
     for (const _ of order(scene)) {
-      const text = JSON.stringify(playersView(scene, masked, 'medieval'));
+      const text = JSON.stringify(playersView(scene, masked, 'medieval', null));
       expect(text).toContain('The man in the blue coat');
       expect(text).not.toMatch(/Odon|"O\d|"OD/u);
       scene = nextTurn(scene).state;
@@ -625,7 +626,7 @@ describe('what the players see', () => {
   });
 
   it('gives no number for anyone else', () => {
-    const view = playersView(until(started(), 'g'), CAST, 'medieval');
+    const view = playersView(until(started(), 'g'), CAST, 'medieval', null);
     expect(view.fight!.turn).toBeNull();
     expect(view.pawns.find(({ id }) => id === 'o')).toMatchObject({ word: 'hurt', name: 'Oda' });
     expect(JSON.stringify(view)).not.toMatch(/hp/i);
@@ -685,8 +686,8 @@ describe('the slots of the spells', () => {
 
   it('never reach the players', () => {
     const paid = castWith(castWith(scene, cast, 'b', 1, 1), cast, 's2', 1, 1);
-    const before = playersView(scene, cast, 'medieval');
-    expect(playersView(paid, cast, 'medieval')).toEqual(before);
+    const before = playersView(scene, cast, 'medieval', null);
+    expect(playersView(paid, cast, 'medieval', null)).toEqual(before);
     expect(JSON.stringify(before)).not.toMatch(/slot|spent/u);
   });
 });

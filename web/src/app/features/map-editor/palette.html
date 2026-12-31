@@ -42,20 +42,22 @@
       </button>
     }
   } @else {
-    <h2>{{ t().scenery.first[place()] }}</h2>
-    <div class="tiles" data-testid="first">
-      @for (element of first(); track element) {
-        <button
-          type="button"
-          [attr.data-testid]="'tool-' + element"
-          [attr.aria-pressed]="used() === element"
-          (click)="taken.emit(element)"
-        >
-          <app-element-icon [element]="element" />
-          {{ t().scenery.elements[element] }}
-        </button>
-      }
-    </div>
+    @for (shelf of shelves(); track shelf.title) {
+      <h2>{{ shelf.title }}</h2>
+      <div class="tiles" data-testid="first">
+        @for (element of shelf.list; track element) {
+          <button
+            type="button"
+            [attr.data-testid]="'tool-' + element"
+            [attr.aria-pressed]="used() === element"
+            (click)="taken.emit(element)"
+          >
+            <app-element-icon [element]="element" />
+            {{ t().scenery.elements[element] }}
+          </button>
+        }
+      </div>
+    }
     <h2>
       {{ t().scenery.all }} <small>{{ count }}</small>
     </h2>

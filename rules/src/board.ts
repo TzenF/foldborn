@@ -8,6 +8,7 @@ import {
   groundOf,
   isFull,
   isGround,
+  isOnPicture,
   symbolOf,
   thingOf,
 } from './elements.ts';
@@ -62,6 +63,17 @@ export function isBoard(board: Board): boolean {
   );
 }
 
+/** Tells whether a board only makes sense on the picture of the game master. */
+export function needsPicture(board: Board): boolean {
+  const known = [...board.ground.map(eachOf(groundOf)), ...board.things.map(eachOf(thingOf))];
+  return known.flat().some((element) => element !== undefined && isOnPicture(element));
+}
+
+/** Reads a row of a grid, one character after the other. */
+function eachOf(read: (symbol: string) => Element | undefined) {
+  return (row: string) => [...row].map(read);
+}
+
 /** Creates a board covered with one ground, and nothing on it. */
 export function createBoard(width: number, height: number, ground: Ground): Board {
   if (!isSide(width) || !isSide(height)) {
@@ -113,9 +125,9 @@ export function paint(board: Board, cells: readonly Cell[], brush: Brush): Board
     else if (!isGround(brush)) things = put(things, cell, symbolOf(brush));
     else {
       ground = put(ground, cell, symbolOf(brush));
-      // Under a wall the new ground would not be seen; under a table it is.
-      const hidden = thingAt(board, cell);
-      if (hidden && isFull(hidden)) things = put(things, cell, NOTHING);
+      // Under a wall the new ground would not be seen; under a table it is. The picture comes back alone.
+      const thing = thingAt(board, cell);
+      if (thing && (isFull(thing) || brush === 'picture')) things = put(things, cell, NOTHING);
     }
   }
   return ground === board.ground && things === board.things ? board : { ground, things };

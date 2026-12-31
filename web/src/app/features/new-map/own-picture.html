@@ -1,0 +1,105 @@
+<div class="sheet">
+  <svg
+    #sheet
+    data-testid="sheet"
+    [attr.viewBox]="'0 0 ' + picture().width + ' ' + picture().height"
+    [style.aspect-ratio]="picture().width / picture().height"
+    (pointermove)="follow($event)"
+    (pointerup)="grabbed = null"
+    (pointercancel)="grabbed = null"
+  >
+    <rect [attr.width]="picture().width" [attr.height]="picture().height" fill="white" />
+    <image
+      [attr.href]="address()"
+      [attr.width]="picture().width"
+      [attr.height]="picture().height"
+    />
+    <path data-testid="margins" [attr.d]="margins()" fill="#04101a" fill-opacity=".62" />
+    <path
+      data-testid="grid"
+      [attr.d]="grid()"
+      stroke="#1a6d99"
+      stroke-opacity=".75"
+      [attr.stroke-width]="6 * unit()"
+    />
+    <rect
+      [attr.x]="part().x"
+      [attr.y]="part().y"
+      [attr.width]="part().width"
+      [attr.height]="part().height"
+      fill="none"
+      stroke="#ffc24a"
+      [attr.stroke-width]="12 * unit()"
+    />
+    @for (corner of corners(); track $index) {
+      <g
+        class="corner"
+        tabindex="0"
+        role="button"
+        [attr.data-testid]="'corner-' + $index"
+        [attr.aria-label]="t().picture.corners[$index]"
+        [attr.aria-description]="t().picture.cornerHelp"
+        [attr.transform]="'translate(' + corner.x + ' ' + corner.y + ') scale(' + unit() + ')'"
+        (pointerdown)="grab($event, $index)"
+        (keydown)="type($event, $index)"
+      >
+        <rect x="-70" y="-70" width="140" height="140" fill="transparent" />
+        <rect
+          class="handle"
+          x="-24"
+          y="-24"
+          width="48"
+          height="48"
+          fill="#ffc24a"
+          stroke="#07070c"
+          stroke-width="7"
+        />
+      </g>
+    }
+  </svg>
+</div>
+<form (submit)="create($event, name.value)">
+  <p>
+    <strong>{{ t().picture.drag }}</strong> {{ t().picture.dragHelp }}
+  </p>
+  @if (columns(); as columns) {
+    <div class="columns">
+      <strong id="columns">{{ t().picture.columns }}</strong>
+      <app-stepper
+        aria-labelledby="columns"
+        [value]="columns"
+        [min]="limits().min"
+        [max]="limits().max"
+        (changed)="wanted.set($event)"
+      />
+    </div>
+    <p class="soft" data-testid="size">{{ t().picture.size(columns, rows()) }}</p>
+  } @else {
+    <p class="error" role="alert">{{ t().picture.tooLong }}</p>
+  }
+  <label class="field">
+    {{ t().mapName }}
+    <input
+      #name
+      type="text"
+      required
+      pattern=".*\S.*"
+      autocomplete="off"
+      data-testid="name"
+      [maxLength]="maxName"
+      [value]="called()"
+    />
+  </label>
+  @if (failed()) {
+    <p class="error" role="alert">{{ t().failed }}</p>
+  }
+  <button
+    type="submit"
+    class="button button-main"
+    data-testid="create"
+    [disabled]="busy() || !columns()"
+  >
+    {{ busy() ? t().picture.preparing : t().picture.create }}
+  </button>
+  <p class="soft">{{ t().picture.stays }}</p>
+</form>

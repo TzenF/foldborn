@@ -59,16 +59,24 @@ testApi({
     const type = `${read.headers['content-type']}`;
     return { status: read.statusCode, type, content: read.rawPayload };
   },
+  /** Reads a piece as the browser would. */
+  async piece(id, name) {
+    const read = await app.inject({ url: `/api/pictures/${id}/${name}` });
+    if (read.statusCode === 404) return null;
+    expect(read.headers['content-type']).toBe('image/png');
+    return read.rawPayload;
+  },
   /** Forgets every campaign. */
   async empty() {
     await pool.query('TRUNCATE campaigns, choices CASCADE');
   },
   /** Moves the trash back in time. */
   async ageTrash(days) {
-    await pool.query(
-      `UPDATE campaigns SET deleted_at = now() - make_interval(days => $1) WHERE deleted_at IS NOT NULL`,
-      [days],
-    );
+    for (const table of ['campaigns', 'maps'])
+      await pool.query(
+        `UPDATE ${table} SET deleted_at = now() - make_interval(days => $1) WHERE deleted_at IS NOT NULL`,
+        [days],
+      );
   },
   /** Moves the files back in time. */
   async ageFiles(days) {
@@ -80,6 +88,9 @@ describe('a copy made at the end of a fight', () => {
   it('gives back everything in another database', async () => {
     const { id } = (await call('POST', '/campaigns', NEW)).json;
     await upload(id, PNG, 'mage.png');
+    const pieces = Array<string>(16).fill(PNG.toString('base64'));
+    const crypt = { name: 'Crypt', place: 'cave', width: 4, height: 4, pieces };
+    expect((await call('POST', `/campaigns/${id}/maps/picture`, crypt)).status).toBe(201);
     const before = (await call('GET', `/campaigns/${id}`)).json;
     const made = await call('POST', '/backups');
     expect(made.status).toBe(201);
@@ -98,6 +109,8 @@ describe('a copy made at the end of a fight', () => {
     const after = await other.inject({ method: 'GET', url: `/api/campaigns/${id}` });
     expect(after.json()).toEqual(before);
     expect((await restored.query('SELECT content FROM files')).rows[0].content).toEqual(PNG);
+    const kept = await restored.query('SELECT content FROM pieces');
+    expect(kept.rows.map(({ content }) => content)).toEqual(Array(16).fill(PNG));
     await other.close();
     await restored.end();
     await admin.query('DROP DATABASE foldborn_restored_test');

@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { CAMPAIGN_ID, CAVE_ID, FIRST_TURN } from '@demo/addresses';
 import type { Campaign } from '@rules/campaign';
 import { firstValueFrom } from 'rxjs';
-import { Api, fileUrl, findFilesWith } from '../app/core/api';
+import { Api, fileUrl, findFilesWith, pieceUrl } from '../app/core/api';
 import { Language } from '../app/core/language';
 import { byId, supportDialogs } from '../app/testing/page';
 import { DemoApp } from './demo-app';
@@ -25,7 +25,12 @@ describe('the online demo', () => {
     URL.createObjectURL = vi.fn(() => 'blob:picture');
     TestBed.configureTestingModule({ providers: demoConfig.providers });
   });
-  afterEach(() => findFilesWith((id) => `/api/files/${id}`));
+  afterEach(() =>
+    findFilesWith(
+      (id) => `/api/files/${id}`,
+      (id, piece) => `/api/pictures/${id}/${piece}`,
+    ),
+  );
 
   /** Opens a page of the demo. */
   async function open(url: string) {
@@ -131,13 +136,25 @@ describe('the online demo', () => {
   it('answers like the server, refusals and files included', async () => {
     const http = TestBed.inject(HttpClient);
     const api = TestBed.inject(Api);
-    findFilesWith((id) => TestBed.inject(DemoStore).addressOf(id));
+    const store = TestBed.inject(DemoStore);
+    findFilesWith(
+      (id) => store.addressOf(id),
+      (id, piece) => store.addressOf(`${id}/${piece}`),
+    );
     const read = () => firstValueFrom(http.get<Campaign>(`/api${CAMPAIGN}`));
     const { chapters } = await read();
     const { id: imageId } = await api.addFile(CAMPAIGN_ID, new Blob([PNG]), 'map.png');
     expect(fileUrl(imageId)).toBe('blob:picture');
     await api.addHandout(chapters[0]!.id, { name: 'Map', text: '', imageId });
     expect((await read()).chapters[0]!.handouts.at(-1)).toMatchObject({ name: 'Map', imageId });
+    // The picture of a map is cut in pieces: one address each, and none for the others.
+    const piece = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, ...Array<number>(8).fill(0)));
+    const size = { width: 4, height: 4 };
+    const made = await api.addPicture(CAMPAIGN_ID, {
+      ...{ name: 'Crypt', place: 'castle', ...size, pieces: Array<string>(16).fill(piece) },
+    });
+    expect(made.ground).toEqual(Array<string>(4).fill('iiii'));
+    expect(pieceUrl(made.picture!, { x: 0, y: 0 })).toBe('blob:picture');
     const refused = await firstValueFrom(http.get('/api/campaigns/nothing')).catch((e) => e);
     expect(refused).toBeInstanceOf(HttpErrorResponse);
     expect(refused.status).toBe(400);

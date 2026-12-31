@@ -1154,6 +1154,104 @@ describe('FightPage', () => {
     });
   });
 
+  describe('on a map that hides what is not explored', () => {
+    /** The players know the two columns on the left, and Brann sees them alone behind the wall. */
+    const DARK: Campaign = {
+      ...HALL,
+      maps: [
+        {
+          ...HALL.maps[0]!,
+          things: ['######', '#.#..#', '#.+..#', '######'],
+          pawns: HALL.maps[0]!.pawns.filter(({ id }) => id !== 'p5').map((pawn) => ({
+            ...pawn,
+            hidden: false,
+          })),
+          marks: [],
+          fog: { on: true, far: null, seen: ['ooo...', 'ooo...', 'ooo...', 'ooo...'] },
+        },
+      ],
+    };
+
+    it('shows the players nothing of the rest, not even in the order', async () => {
+      const { root, read, press, has } = await fight('players', null, DARK);
+      expect(read('spoken')).toBe('');
+      expect(root.querySelectorAll('app-board-view [data-testid="pawn"]')).toHaveLength(1);
+      expect(root.querySelector('app-turns')!.textContent).not.toContain('S1');
+      expect(has('dark')).toBe(false);
+      press('v');
+      expect(root.querySelectorAll('app-board-view [data-testid="pawn"]')).toHaveLength(4);
+      expect(has('dark')).toBe(true);
+      expect(root.querySelector('app-turns')!.textContent).toContain('S1');
+    });
+
+    it('moves the active pawn from the part that the players know', async () => {
+      const [map] = DARK.maps;
+      const seen = ['......', '....o.', '....o.', '......'];
+      const { point, read, saved } = await fight('players', null, {
+        ...DARK,
+        maps: [
+          {
+            ...map!,
+            pawns: [{ ...map!.pawns[0]!, x: 4 }, map!.pawns[1]!],
+            fog: { on: true, far: null, seen },
+          },
+        ],
+      });
+      // Their map is three cells wide, in the middle of the screen: it begins one dark cell before what they know.
+      point('pointerdown', 2.5, 2);
+      expect(read('spoken')).toBe('2, 3, 5 ft');
+      point('pointerup', 2.5, 2);
+      expect((await saved()).state.pawns[0]).toMatchObject({ x: 4, y: 2 });
+    });
+
+    it('uncovers with a rectangle, without choosing anyone, and comes back to the turn', async () => {
+      const { root, click, drag, read, has, saved } = await fight('master', null, DARK);
+      expect(has('zone')).toBe(true);
+      click('open-fog');
+      expect(has('zone')).toBe(false);
+      expect(read('back-to-turn')).toBe('Back to Brann’s turn');
+      drag([5, 1], [3, 0]);
+      expect((await saved()).state.fog!.seen).toEqual(['oooooo', 'oooooo', 'ooo...', 'ooo...']);
+      expect(root.querySelector('app-fight-target')).toBeNull();
+      click('cover');
+      drag([5, 0], [5, 0]);
+      expect((await saved()).state.fog!.seen[0]).toBe('ooooo.');
+      click('cover-all');
+      expect((await saved()).state.fog!.seen[0]).toBe('ooo...');
+      click('back-to-turn');
+      expect(read('active')).toBe('Brann');
+    });
+
+    it('uncovers with the keyboard alone', async () => {
+      const { root, fixture, click, saved } = await fight('master', null, DARK);
+      click('open-fog');
+      expect(cursorIn()).toBe('board');
+      /** Presses a key on the map. */
+      const press = (key: string, shiftKey = false) => {
+        byId(root, 'board').dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey }));
+        fixture.detectChanges();
+      };
+      press('ArrowRight');
+      for (let step = 0; step < 5; step += 1) press('ArrowRight', true);
+      press('Enter');
+      expect((await saved()).state.fog!.seen[0]).toBe('oooooo');
+    });
+
+    it('is uncovered by a door and a move, in one action each', async () => {
+      const { root, pick, drag, saved, press } = await fight('master', null, DARK);
+      pick(2, 2);
+      root.querySelector<HTMLElement>('app-fight-thing button')!.click();
+      drag([1, 1], [1, 2]);
+      expect((await saved()).state.fog!.seen[2]).toBe('oooooo');
+      press('z', { ctrlKey: true });
+      expect((await saved()).state.fog!.seen[2]).not.toBe('oooooo');
+    });
+
+    it('offers no such tool when nothing is hidden', async () => {
+      expect((await fight()).has('open-fog')).toBe(false);
+    });
+  });
+
   it('says when the map is not in the campaign', async () => {
     const { root } = await open({ ...HALL, maps: [] });
     expect(root.querySelector('app-problem')).not.toBeNull();

@@ -7,7 +7,9 @@ import { Scene } from './scene';
 
 const CAST = [BRANN, SKELETON];
 const first = startFight(sceneOf(CRYPT, CAST), CAST, { p1: 12, p2: 9 });
-const [ONE, TWO] = [first, nextTurn(first).state].map((s) => playersView(s, CAST, 'medieval'));
+const [ONE, TWO] = [first, nextTurn(first).state].map((s) =>
+  playersView(s, CAST, 'medieval', null),
+);
 
 describe('Scene', () => {
   let measure: () => void;
@@ -90,6 +92,19 @@ describe('Scene', () => {
     fixture.detectChanges();
     expect(width(box())).toBeLessThan(600);
     expect(byId(root, 'whole').textContent!.trim()).toBe('The whole map');
+  });
+
+  it('comes back from what was looked at when they discover more of the map', () => {
+    const { fixture, root, box } = open(true);
+    byId(root, 'whole').click();
+    fixture.detectChanges();
+    expect(box()).toBe(WHOLE);
+    /** Adds a dark column on the left: every cell moves by one. */
+    const wider = (rows: readonly string[]) => rows.map((row) => `.${row}`);
+    const [ground, things] = [wider(ONE!.ground), wider(ONE!.things)];
+    fixture.componentRef.setInput('view', { ...ONE, ground, things });
+    fixture.detectChanges();
+    expect(width(box())).toBeLessThan(600);
   });
 
   it('is enlarged with two fingers and moved with one, for this screen only', () => {

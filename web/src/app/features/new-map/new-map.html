@@ -4,36 +4,31 @@
 @if (campaign.value(); as campaign) {
   <app-campaign-bar [campaign]="campaign" on="maps" [tab]="t().newMap" />
   <header>
-    <h1>{{ t().newMap }}</h1>
-    @if (chapter()) {
-      <a
-        class="button"
-        [routerLink]="['/campaigns', id(), 'chapters', chapter()]"
-        data-testid="back"
-        >{{ t().backToChapter }}</a
-      >
-    }
-  </header>
-  <main>
-    <nav aria-labelledby="where">
-      <p id="where">{{ t().start.where }}</p>
-      @for (place of places(); track place) {
-        <button
-          type="button"
-          [attr.data-testid]="'place-' + place"
-          [attr.aria-pressed]="shelf() === place"
-          (click)="open(place)"
+    <h1>{{ own() ? t().picture.title : t().newMap }}</h1>
+    <div class="ways">
+      @if (chapter()) {
+        <a
+          class="button"
+          [routerLink]="['/campaigns', id(), 'chapters', chapter()]"
+          data-testid="back"
+          >{{ t().backToChapter }}</a
         >
-          {{ t().start.places[place] }}
-          @if (place === suits()) {
-            <small>{{ t().start.suits }}</small>
-          }
-        </button>
       }
-      @if (campaign.maps.length) {
+      <label class="button">
+        {{ own() ? t().picture.another : t().picture.own }}
+        <input
+          #file
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          class="visually-hidden"
+          data-testid="own"
+          (change)="choose(file)"
+        />
+      </label>
+      @if (campaign.maps.length && !own()) {
         <button
           type="button"
-          class="copy"
+          class="button"
           data-testid="copy"
           [attr.aria-pressed]="shelf() === 'copy'"
           (click)="open('copy')"
@@ -41,84 +36,123 @@
           {{ t().start.copy }}
         </button>
       }
-    </nav>
-    <form (submit)="take($event, name.value)">
-      <app-board-view data-testid="preview" [board]="board()" [pawns]="[]" [creatures]="[]" />
-      <p data-testid="about">{{ start().about }}</p>
-      <div class="fields">
-        <label class="field">
-          {{ t().mapName }}
-          <input
-            #name
-            type="text"
-            required
-            pattern=".*\S.*"
-            autocomplete="off"
-            data-testid="name"
-            [maxLength]="limits.name"
-            [value]="this.name() ?? start().name"
-            (input)="this.name.set(name.value)"
-          />
-        </label>
-        <label class="field">
-          {{ t().start.width }}
-          <input
-            #width
-            type="number"
-            required
-            data-testid="width"
-            [min]="limits.min"
-            [max]="limits.max"
-            [value]="widthOf(board())"
-            (input)="measure(width, 'width')"
-          />
-        </label>
-        <label class="field">
-          {{ t().start.height }}
-          <input
-            #height
-            type="number"
-            required
-            data-testid="height"
-            [min]="limits.min"
-            [max]="limits.max"
-            [value]="heightOf(board())"
-            (input)="measure(height, 'height')"
-          />
-        </label>
-      </div>
-      @if (failed()) {
-        <p class="error" role="alert">{{ t().failed }}</p>
-      }
-      <div class="end">
-        <button type="submit" class="button button-main" data-testid="take" [disabled]="busy()">
-          {{
-            start().kind === 'model'
-              ? t().start.take
-              : start().kind === 'copy'
-                ? t().start.takeCopy
-                : t().start.takeEmpty
-          }}
-        </button>
-        @if (start().kind === 'model') {
-          <p>{{ t().start.takeHelp }}</p>
+    </div>
+  </header>
+  @if (refusal()) {
+    <p class="error" role="alert" data-testid="refusal">{{ refusal() }}</p>
+  }
+  @if (own(); as own) {
+    <app-own-picture
+      [campaignId]="id()"
+      [place]="suits()"
+      [file]="own.file"
+      [picture]="own.picture"
+      (made)="enter($event)"
+    />
+  } @else {
+    <main>
+      <nav aria-labelledby="where">
+        <p id="where">{{ t().start.where }}</p>
+        @for (place of places(); track place) {
+          <button
+            type="button"
+            [attr.data-testid]="'place-' + place"
+            [attr.aria-pressed]="shelf() === place"
+            (click)="open(place)"
+          >
+            {{ t().start.places[place] }}
+            @if (place === suits()) {
+              <small>{{ t().start.suits }}</small>
+            }
+          </button>
         }
-      </div>
-    </form>
-    <section [attr.aria-label]="t().start.others">
-      @for (other of others(); track other.key) {
-        <button type="button" data-testid="other" (click)="pick(other.key)">
-          <app-board-view [board]="other.board" [pawns]="[]" [creatures]="[]" />
-          <strong>{{ other.title }}</strong>
-          <span>
+      </nav>
+      <form (submit)="take($event, name.value)">
+        <app-board-view data-testid="preview" [board]="drawn()" [pawns]="[]" [creatures]="[]" />
+        <p data-testid="about">{{ start().about }}</p>
+        <div class="fields">
+          <label class="field">
+            {{ t().mapName }}
+            <input
+              #name
+              type="text"
+              required
+              pattern=".*\S.*"
+              autocomplete="off"
+              data-testid="name"
+              [maxLength]="limits.name"
+              [value]="this.name() ?? start().name"
+              (input)="this.name.set(name.value)"
+            />
+          </label>
+          @if (!start().picture) {
+            <label class="field">
+              {{ t().start.width }}
+              <input
+                #width
+                type="number"
+                required
+                data-testid="width"
+                [min]="limits.min"
+                [max]="limits.max"
+                [value]="widthOf(board())"
+                (input)="measure(width, 'width')"
+              />
+            </label>
+            <label class="field">
+              {{ t().start.height }}
+              <input
+                #height
+                type="number"
+                required
+                data-testid="height"
+                [min]="limits.min"
+                [max]="limits.max"
+                [value]="heightOf(board())"
+                (input)="measure(height, 'height')"
+              />
+            </label>
+          }
+        </div>
+        @if (failed()) {
+          <p class="error" role="alert">{{ t().failed }}</p>
+        }
+        <div class="end">
+          <button type="submit" class="button button-main" data-testid="take" [disabled]="busy()">
             {{
-              other.kind === 'empty'
-                ? t().start.justGround
-                : t().start.cells(widthOf(other.board), heightOf(other.board))
+              start().kind === 'model'
+                ? t().start.take
+                : start().kind === 'copy'
+                  ? t().start.takeCopy
+                  : t().start.takeEmpty
             }}
-          </span>
-        </button>
-      }
-    </section>
-  </main>
+          </button>
+          @if (start().kind === 'model') {
+            <p>{{ t().start.takeHelp }}</p>
+          }
+        </div>
+      </form>
+      <section [attr.aria-label]="t().start.others">
+        @for (other of others(); track other.key) {
+          <button type="button" data-testid="other" (click)="pick(other.key)">
+            <app-board-view
+              [board]="{
+                ground: other.board.ground,
+                things: other.board.things,
+                picture: other.picture,
+              }"
+            />
+            <strong>{{ other.title }}</strong>
+            <span>
+              {{
+                other.kind === 'empty'
+                  ? t().start.justGround
+                  : t().start.cells(widthOf(other.board), heightOf(other.board))
+              }}
+            </span>
+          </button>
+        }
+      </section>
+    </main>
+  }
 }

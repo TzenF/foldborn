@@ -2,7 +2,9 @@ import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
 import { CAMPAIGN_ID } from '@demo/addresses';
 import { type Answer, Backend, type Method } from '@demo/backend';
 import { type Keeper, MemoryKeeper } from '@demo/keeper';
+import { readPieces } from '@demo/pictures';
 import { typeOf } from '@rules/files';
+import { pieceType } from '@rules/picture';
 import { Language } from '../app/core/language';
 import { storageOf } from '../app/core/storage';
 import { BrowserKeeper, openDatabase } from './browser-keeper';
@@ -19,7 +21,7 @@ export class DemoStore {
   private readonly storage = storageOf(this.window);
   private readonly language = inject(Language);
   private readonly opened = this.open(this.language.code());
-  /** The addresses of the pictures and of the PDFs, once read. */
+  /** The addresses of the pictures, of the PDFs and of the pieces of a picture, once read. */
   private readonly files = new Map<string, string>();
 
   /** Remembers whether the tips were hidden. */
@@ -95,6 +97,21 @@ export class DemoStore {
       const type = content && typeOf(content);
       if (type)
         this.files.set(id, URL.createObjectURL(new Blob([new Uint8Array(content)], { type })));
+    }
+    for (const [, id] of JSON.stringify(body).matchAll(/"picture":\{"id":"([^"]+)"/g))
+      await this.learnPicture(keeper, id!);
+  }
+
+  /** Reads the picture of a map, piece by piece. */
+  private async learnPicture(keeper: Keeper, id: string): Promise<void> {
+    if (this.files.has(id)) return;
+    const content = await keeper.file(id);
+    if (!content) return;
+    this.files.set(id, '');
+    for (const [name, piece] of Object.entries(readPieces(content))) {
+      const bytes = Uint8Array.from(atob(piece), (letter) => letter.charCodeAt(0));
+      const blob = new Blob([bytes], { type: pieceType(piece) ?? '' });
+      this.files.set(`${id}/${name}`, URL.createObjectURL(blob));
     }
   }
 }

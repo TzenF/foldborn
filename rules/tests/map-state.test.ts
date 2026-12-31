@@ -21,6 +21,7 @@ const EMPTY: MapState = {
   pawns: [],
   marks: [],
   fight: null,
+  fog: null,
 };
 
 /** Places skeletons on the given columns of the first row. */

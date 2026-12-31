@@ -1,5 +1,5 @@
 <svg [attr.viewBox]="viewBox()" aria-hidden="true">
-  <rect [attr.width]="width() * cell" [attr.height]="height() * cell" fill="#0b0808" />
+  <rect [attr.width]="width() * cell" [attr.height]="height() * cell" fill="#07070c" />
   <defs>
     @for (area of areas(); track area.key) {
       <pattern
@@ -12,6 +12,17 @@
       </pattern>
     }
   </defs>
+  @for (piece of pieces(); track piece.url) {
+    <image
+      data-testid="piece"
+      [attr.href]="piece.url"
+      [attr.x]="piece.x * 100"
+      [attr.y]="piece.y * 100"
+      width="101"
+      height="101"
+      preserveAspectRatio="none"
+    />
+  }
   @for (area of areas(); track area.key) {
     <path [attr.d]="area.d" [attr.fill]="'url(#' + name + area.key + ')'" />
   }
@@ -80,9 +91,54 @@
       </text>
     </g>
   }
+  @if (veil(); as veil) {
+    <path data-testid="dark" [attr.d]="veil" fill="#04101a" fill-opacity=".72" />
+    <path
+      [attr.d]="frontier()"
+      stroke="#acd3de"
+      stroke-width="7"
+      stroke-dasharray="26 16"
+      fill="none"
+    />
+  }
+  @if (swept(); as swept) {
+    <rect
+      data-testid="swept"
+      [attr.x]="swept.x * 100"
+      [attr.y]="swept.y * 100"
+      [attr.width]="swept.width * 100"
+      [attr.height]="swept.height * 100"
+      fill="#ffc24a"
+      fill-opacity=".22"
+      stroke="#ffc24a"
+      stroke-width="10"
+    />
+  }
+  @if (door(); as cell) {
+    <g fill="none">
+      <rect
+        [attr.x]="cell.x * 100 - 1"
+        [attr.y]="cell.y * 100 - 1"
+        width="102"
+        height="102"
+        stroke="#07070c"
+        stroke-width="5"
+      />
+      <rect
+        data-testid="door"
+        [attr.x]="cell.x * 100 + 6"
+        [attr.y]="cell.y * 100 + 6"
+        width="88"
+        height="88"
+        stroke="#fff"
+        stroke-width="11"
+      />
+    </g>
+  }
   @for (token of drawn(); track token.id) {
     <g
       data-testid="pawn"
+      [attr.opacity]="token.isDark ? 0.62 : null"
       [attr.data-id]="token.id"
       [attr.transform]="'translate(' + token.left + ' ' + token.middle + ')'"
     >
@@ -165,6 +221,16 @@
   }
   @if (target(); as cell) {
     <rect
+      [attr.x]="cell.x * 100 + 5"
+      [attr.y]="cell.y * 100 + 5"
+      width="90"
+      height="90"
+      fill="none"
+      stroke="#07070c"
+      stroke-width="13"
+      stroke-opacity=".55"
+    />
+    <rect
       data-testid="target"
       [attr.x]="cell.x * 100 + 5"
       [attr.y]="cell.y * 100 + 5"
@@ -183,6 +249,7 @@
     @let bottom = token.size * 50 - (large ? 58 : 28);
     <g
       data-testid="tag"
+      [attr.opacity]="token.isDark ? 0.62 : null"
       [attr.transform]="'translate(' + token.left + ' ' + token.middle + ')'"
       text-anchor="middle"
     >

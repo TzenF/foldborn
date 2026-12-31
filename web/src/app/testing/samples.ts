@@ -74,6 +74,8 @@ export const CRYPT: CombatMap = {
   ],
   marks: [],
   fight: null,
+  fog: null,
+  picture: null,
 };
 
 /** What the miller left behind. */

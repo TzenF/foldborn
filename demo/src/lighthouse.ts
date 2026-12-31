@@ -251,6 +251,7 @@ export function lighthouse(language: Language): Data {
       name: say(MAP_NAMES[key]),
       version: 1,
       deletedAt: null,
+      picture: null,
       ...settingOf(key, say),
     });
   beginFight(data, spells.find((spell) => spell.names.includes(FIGHT.spell))!.name, say);
@@ -290,6 +291,7 @@ function settingOf(map: MapKey, say: (text: Both) => string): Omit<MapState, 'gr
       ],
       marks: [],
       fight: null,
+      fog: null,
     };
   if (map === 'cave')
     return {
@@ -309,6 +311,7 @@ function settingOf(map: MapKey, say: (text: Both) => string): Omit<MapState, 'gr
         mark(3, 'note', 15, 3, MARKS.winch),
       ],
       fight: null,
+      fog: null,
     };
   if (map === 'lantern')
     return {
@@ -320,8 +323,9 @@ function settingOf(map: MapKey, say: (text: Both) => string): Omit<MapState, 'gr
       ],
       marks: [],
       fight: null,
+      fog: null,
     };
-  return { pawns: [], marks: [], fight: null };
+  return { pawns: [], marks: [], fight: null, fog: null };
 }
 
 /** Plays the first round of the fight in the cave, so that the visitor arrives in the middle of it, on Brann's turn. */

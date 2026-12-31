@@ -2,7 +2,9 @@ import type pg from 'pg';
 import type { TrashKind } from '../../../rules/src/campaign.ts';
 import { inTransaction } from './database.ts';
 
-export type SaveResult = { readonly version: number } | 'missing' | 'outdated' | 'foreign-creature';
+/** Why something is not saved although it is there. */
+type Refused = 'outdated' | 'foreign-creature' | 'wrong-picture';
+export type SaveResult = { readonly version: number } | 'missing' | Refused;
 
 /** Finds what is about to change, with its campaign, and keeps other windows waiting. Skips what is in the trash. */
 const FIND = {
@@ -31,10 +33,7 @@ export async function replace(
   kind: TrashKind,
   id: string,
   version: number,
-  write: (
-    client: pg.PoolClient,
-    campaignId: string,
-  ) => Promise<'foreign-creature' | 'outdated' | void>,
+  write: (client: pg.PoolClient, campaignId: string) => Promise<Refused | void>,
 ): Promise<SaveResult> {
   return inTransaction(pool, async (client) => {
     const { rows } = await client.query<{ campaign: string; version: number }>(FIND[kind], [id]);

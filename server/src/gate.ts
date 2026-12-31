@@ -11,6 +11,7 @@ import {
   type TableView,
   addressesOf,
 } from '../../rules/src/invitation.ts';
+import { piecesOf } from '../../rules/src/players-view.ts';
 import { findFile } from './adapters/files.ts';
 import { findShown, showHandout, withdraw } from './adapters/handouts.ts';
 import {
@@ -19,6 +20,7 @@ import {
   openInvitation,
   putOnTable,
 } from './adapters/invitation.ts';
+import { findPiece } from './adapters/pictures.ts';
 import { readPlayersView } from './players.ts';
 
 /** How many wrong codes are accepted before everyone waits, and how long. */
@@ -53,6 +55,8 @@ interface Snapshot {
   readonly etag: string;
   /** The only pictures they can ask for: those of what they see. */
   readonly pictures: ReadonlySet<string>;
+  /** The only pieces of the map they can ask for: those they have explored. */
+  readonly pieces: ReadonlySet<string>;
 }
 
 export interface GateOptions {
@@ -298,6 +302,22 @@ export class Gate {
         .header('cache-control', 'private, max-age=3600')
         .send(file.content);
     });
+
+    door.get<{ Params: { id: string; piece: string } }>(
+      '/api/pictures/:id/:piece',
+      async (request, reply) => {
+        const now = await this.look();
+        const [token] = this.keyOf(request);
+        const { id, piece: name } = request.params;
+        const isSeen = now && token === now.token && now.pieces.has(`${id}/${name}`);
+        const piece = isSeen && (await findPiece(this.pool, id, name));
+        if (!piece) return reply.code(404).send({ message: 'Nothing here' });
+        return reply
+          .type(piece.type)
+          .header('cache-control', 'private, max-age=43200, immutable')
+          .send(piece.content);
+      },
+    );
     return door;
   }
 
@@ -329,6 +349,7 @@ export class Gate {
         ? { kind: 'map', view }
         : { kind: 'waiting', campaign };
     const pictures = picturesOf(table);
+    const pieces = view ? piecesOf(view).map((piece) => `${view.picture!.id}/${piece}`) : [];
     const body = JSON.stringify(table);
     return {
       token,
@@ -336,6 +357,7 @@ export class Gate {
       body,
       etag: `"${createHash('sha1').update(body).digest('base64url')}"`,
       pictures: new Set(pictures.filter((id) => id !== null)),
+      pieces: new Set(pieces),
     };
   }
 }

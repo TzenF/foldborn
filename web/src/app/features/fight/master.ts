@@ -34,6 +34,7 @@ import { CampaignSearch } from '../search/campaign-search';
 import { Stranger } from '../names/stranger';
 import { AimPanel } from './aim-panel';
 import { DeathSaves } from './death-saves';
+import { FogPanel } from './fog-panel';
 import { type FightPanel, FightStore, aimOf } from './fight-store';
 import { Group } from './group';
 import { Order } from './order';
@@ -57,6 +58,7 @@ const FREE_SIZE = 3;
     CampaignSearch,
     CreatureToken,
     DeathSaves,
+    FogPanel,
     Group,
     Invite,
     Linked,

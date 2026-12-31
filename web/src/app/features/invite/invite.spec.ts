@@ -43,7 +43,7 @@ async function open<T>(host: Type<T>, start: Invitation | null) {
   localStorage.setItem('foldborn-language', 'en');
   const api = fakeInvitations(start);
   const cast = [BRANN, SKELETON];
-  api.playersView.mockResolvedValue(playersView(sceneOf(CRYPT, cast), cast, 'medieval'));
+  api.playersView.mockResolvedValue(playersView(sceneOf(CRYPT, cast), cast, 'medieval', null));
   TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: api }] });
   const invitations = TestBed.inject(Invitations);
   invitations.now.set(start);

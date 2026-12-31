@@ -1,4 +1,4 @@
-import { type Board, groundAt, thingAt } from '@rules/board';
+import { type Board, type Cell, groundAt, thingAt } from '@rules/board';
 import type { Element } from '@rules/elements';
 import { DRAWINGS, type Layer } from './drawings';
 
@@ -19,15 +19,21 @@ export function areasOf(board: Board): Area[] {
     const areas = new Map<string, { layers: readonly Layer[]; d: string }>();
     for (const { x, y } of cells) {
       const element: Element | undefined = at(board, { x, y });
-      if (!element) continue;
+      // What the players have not explored is no element, and the picture draws itself.
+      if (!element || element === 'picture') continue;
       const drawings = DRAWINGS[element];
       // Always the same drawing for the same cell, or the ground would flicker while drawing.
       const turn = ((x * 73 + y * 151 + x * y * 37) >> 2) % drawings.length;
       const key = `${element}${turn}`;
       const area = areas.get(key) ?? { layers: drawings[turn]!, d: '' };
-      area.d += `M${x * CELL} ${y * CELL}h${CELL}v${CELL}h-${CELL}z`;
+      area.d += coverOf([{ x, y }]);
       areas.set(key, area);
     }
     return [...areas].map(([key, area]) => ({ key, ...area }));
   });
+}
+
+/** Covers some cells with one shape. */
+export function coverOf(cells: readonly Cell[]): string {
+  return cells.map(({ x, y }) => `M${x * CELL} ${y * CELL}h${CELL}v${CELL}h-${CELL}z`).join('');
 }

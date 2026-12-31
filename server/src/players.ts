@@ -16,5 +16,5 @@ export async function readPlayersView(
     listCreatures(pool, map.campaignId),
     findWorld(pool, map.campaignId),
   ]);
-  return playersView(sceneOf(map, creatures), creatures, world);
+  return playersView(sceneOf(map, creatures), creatures, world, map.picture);
 }

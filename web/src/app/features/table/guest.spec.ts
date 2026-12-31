@@ -10,7 +10,7 @@ import { Guest } from './guest';
 
 const CAST = [BRANN, SKELETON];
 const scene = startFight(sceneOf(CRYPT, CAST), CAST, { p1: 12, p2: 9 });
-const MAP: TableView = { kind: 'map', view: playersView(scene, CAST, 'medieval') };
+const MAP: TableView = { kind: 'map', view: playersView(scene, CAST, 'medieval', null) };
 const { name, world, imageId, useImage } = MILL;
 const WAITING: TableView = { kind: 'waiting', campaign: { name, world, imageId, useImage } };
 

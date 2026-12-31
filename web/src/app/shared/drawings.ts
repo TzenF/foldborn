@@ -6,7 +6,19 @@ export interface Layer {
   readonly fill?: string;
   readonly stroke?: string;
   readonly width?: number;
+  readonly dash?: string;
 }
+
+/** The background of a mark in the list of what can be drawn: a piece of old map. */
+export const PAPER: Layer = { d: 'M0 0h100v100h-100z', fill: '#e9dfc6' };
+/** The blue square under most marks. The picture stays visible through it. */
+const BLUE: Layer = {
+  d: 'M6 6h88v88h-88z',
+  fill: '#0f4a6bcc',
+  stroke: '#acd3de',
+  width: 7,
+};
+const CREAM = '#fff1dc';
 
 /**
  * How every element looks in a cell of 100 by 100 units. Those that cover large areas have several drawings, so that
@@ -745,4 +757,34 @@ export const DRAWINGS: Record<Element, readonly (readonly Layer[])[]> = {
       },
     ],
   ],
+  // The picture draws itself; the marks are for the game master alone.
+  picture: [[]],
+  wallMark: [
+    [
+      { d: 'M0 0h100v100h-100z', fill: '#0f4a6bbd' },
+      {
+        // These lines go on from one cell to the next.
+        d: 'M10 -10L-10 10M43 -10L-10 43M77 -10L-10 77M110 -10L-10 110M110 23L23 110M110 57L57 110M110 90L90 110',
+        stroke: '#acd3de',
+        width: 7,
+      },
+    ],
+  ],
+  doorMark: [
+    [
+      BLUE,
+      { d: 'M32 82V20h36v62M24 82h52', stroke: CREAM, width: 8 },
+      { d: 'M54 53a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z', fill: CREAM },
+    ],
+  ],
+  openDoorMark: [
+    [BLUE, { d: 'M32 82V20h36v62M24 82h52M32 20l24 12v60l-24 -10', stroke: CREAM, width: 7 }],
+  ],
+  slowMark: [
+    [
+      BLUE,
+      { d: 'M22 38q9 -12 18 0t18 0t18 0M22 64q9 -12 18 0t18 0t18 0', stroke: CREAM, width: 8 },
+    ],
+  ],
+  voidMark: [[{ ...BLUE, fill: '#07070c', dash: '16 10' }]],
 };

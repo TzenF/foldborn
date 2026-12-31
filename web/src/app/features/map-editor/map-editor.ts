@@ -33,8 +33,17 @@ import {
   creatureOf,
   nameOf,
 } from '@rules/campaign';
-import { effectOf, isGround } from '@rules/elements';
-import { joinFight, rollInitiative } from '@rules/fight';
+import {
+  type Element,
+  type Thing,
+  effectOf,
+  isGround,
+  isOnPicture,
+  isOpaque,
+  turned,
+} from '@rules/elements';
+import { changeThing, joinFight, rollInitiative } from '@rules/fight';
+import { coverAll, darkCells, hideUnexplored, isExplored, lightUpTo, uncover } from '@rules/fog';
 import {
   type MapState,
   type Mark,
@@ -59,6 +68,7 @@ import { type Extras, withExtras } from '@rules/clues';
 import { chapterOn, chaptersOn } from '@rules/story';
 import { Api } from '../../core/api';
 import { canLeave } from '../../core/autosave';
+import { Invitations } from '../../core/invitations';
 import { Language, today } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { nameTab } from '../../core/tab-title';
@@ -70,11 +80,13 @@ import { MarkForm } from '../../shared/mark-form';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
 import { Stepper } from '../../shared/stepper';
+import { Sweep } from '../../shared/sweep';
 import { cellAt } from '../../shared/cell-at';
 import { OnTable } from '../invite/on-table';
 import { NoteLoot } from '../loot/note-loot';
 import { type Added, Stranger } from '../names/stranger';
 import { CampaignSearch } from '../search/campaign-search';
+import { FogSettings } from './fog-settings';
 import { MapStore } from './map-store';
 import { MapTale, type TalePart } from './map-tale';
 import { Palette } from './palette';
@@ -84,6 +96,8 @@ type Tool =
   | { readonly kind: 'draw'; readonly brush: Brush }
   | { readonly kind: 'place'; readonly creatureId: string }
   | { readonly kind: 'party' }
+  /** Shows some cells to the players, or hides them again. */
+  | { readonly kind: 'fog'; readonly shown: boolean }
   | { readonly kind: 'mark' };
 
 /** What the panel shows. */
@@ -110,6 +124,7 @@ const ARROWS: Record<string, Cell> = {
     CreatureDialog,
     CreatureToken,
     ElementIcon,
+    FogSettings,
     MapTale,
     MarkForm,
     NoteLoot,
@@ -206,21 +221,38 @@ export class MapEditor {
   /** The element being drawn, if any. */
   protected readonly element = computed(() => {
     const tool = this.tool();
-    return tool.kind === 'draw' && tool.brush !== 'nothing' ? tool.brush : null;
+    return tool.kind === 'draw' && tool.brush !== this.eraser() ? (tool.brush as Element) : null;
   });
   protected readonly isErasing = computed(() => {
     const tool = this.tool();
-    return tool.kind === 'draw' && tool.brush === 'nothing';
+    return tool.kind === 'draw' && tool.brush === this.eraser();
+  });
+  /** The picture the map is drawn on, if any. */
+  protected readonly picture = computed(() => this.map()?.picture ?? null);
+  /** What the eraser leaves: the ground that is there, or the picture as it was. */
+  protected readonly eraser = computed((): Brush => (this.picture() ? 'picture' : 'nothing'));
+  /** The tool that uncovers, or hides again, if it is in hand. */
+  protected readonly showing = computed(() => {
+    const tool = this.tool();
+    return tool.kind === 'fog' ? tool.shown : null;
   });
   /** The creature being placed, if any. */
   protected readonly placed = computed(() => {
     const tool = this.tool();
     return tool.kind === 'place' ? creatureOf(this.creatures(), tool.creatureId) : undefined;
   });
-  protected readonly effectOf = effectOf;
   /** A stroke being drawn: shown at once, saved when the pointer is released. */
   private readonly draft = signal<MapState | null>(null);
   protected readonly shown = computed(() => this.draft() ?? this.store.state());
+  protected readonly drawn = computed(() => ({ ...this.shown(), picture: this.picture() }));
+  protected readonly dark = computed(() => darkCells(this.shown()));
+  /** The rectangle being drawn to uncover some cells, or to hide them. */
+  protected readonly sweep = new Sweep();
+  private readonly invitations = inject(Invitations);
+  /** The players have this map in front of them. */
+  protected readonly isOnTable = computed(
+    () => this.invitations.isShown() && this.invitations.now()?.map?.id === this.mapId(),
+  );
   protected readonly width = computed(() => widthOf(this.shown()));
   protected readonly height = computed(() => heightOf(this.shown()));
   protected readonly selectedId = signal<string | null>(null);
@@ -232,6 +264,13 @@ export class MapEditor {
   protected readonly mark = computed(() =>
     this.shown().marks.find(({ id }) => id === this.markId()),
   );
+  private readonly doorCell = signal<Cell | null>(null);
+  /** The door chosen, open or shut, if it still stands there. */
+  protected readonly door = computed(() => {
+    const cell = this.doorCell();
+    const thing = cell && thingAt(this.shown(), cell);
+    return cell && thing && turned(thing) ? { cell, thing } : null;
+  });
   /** The cell aimed at with the pointer or the arrow keys. */
   protected readonly target = signal<Cell | null>(null);
   protected readonly notice = signal('');
@@ -243,8 +282,13 @@ export class MapEditor {
     if (this.tool().kind === 'party') return this.t().fight.hintParty(this.absent().length);
     if (this.tool().kind === 'mark') return this.t().fight.hintMark;
     if (this.isErasing()) return this.t().hintDraw;
+    if (this.showing() !== null)
+      return this.showing() ? this.t().explore.hintUncover : this.t().explore.hintCover;
+    const door = this.door();
+    if (door && this.shown().fog?.on && isOpaque(door.thing)) return this.t().explore.hintDoor;
     const element = this.element();
     if (!element) return this.t().hintMove;
+    if (isOnPicture(element)) return this.t().picture.hintMark;
     return isGround(element) ? this.t().hintDraw : this.t().scenery.hintThing;
   });
   /** Says aloud what the arrow keys reach. */
@@ -264,6 +308,7 @@ export class MapEditor {
       creature && nameOf(creature, pawn),
       pawn?.hidden && this.t().fight.hidden,
       mark && this.t().fight.marks[mark.kind],
+      !isExplored(this.shown(), cell) && this.t().explore.dark,
     ]
       .filter(Boolean)
       .join(', ');
@@ -291,7 +336,7 @@ export class MapEditor {
     await this.campaign.load(() => this.api.campaign(this.id()));
     const map = this.map();
     if (map) {
-      this.store.open(map, (id) => this.sizeOf(id));
+      this.store.open(map, (id) => this.sizeOf(id), this.isHero);
       this.reading.set(this.tales().some(({ id }) => id === this.chapter()));
       const pawn = map.pawns.find(({ id }) => id === this.pawn());
       this.selectedId.set(pawn?.id ?? null);
@@ -374,6 +419,8 @@ export class MapEditor {
     this.tool.set(tool);
     this.selectedId.set(null);
     this.markId.set(null);
+    this.doorCell.set(null);
+    this.sweep.drop();
     this.notice.set('');
   }
 
@@ -382,6 +429,50 @@ export class MapEditor {
     if (tab === this.tab()) return;
     this.tab.set(tab);
     this.tool.set(MOVE);
+  }
+
+  /** Hides from the players what they have not explored, or shows them the whole map. */
+  protected hideUnexplored(on: boolean): void {
+    this.store.commit(hideUnexplored(this.store.state(), this.isHero, on));
+    this.useMove();
+  }
+
+  /** Says how far the characters of the players see. */
+  protected light(far: number | null): void {
+    this.store.commit(lightUpTo(this.store.state(), this.isHero, far));
+  }
+
+  /** Hides the map again, except what the players see right now. */
+  protected coverAll(): void {
+    this.store.commit(coverAll(this.store.state(), this.isHero));
+  }
+
+  /** Opens the chosen door, or shuts it. */
+  protected turnDoor(cell: Cell): void {
+    this.store.commit(changeThing(this.store.state(), cell, 'turn'));
+  }
+
+  /** Tells whether a door is shut. */
+  protected isShut(thing: Thing): boolean {
+    return effectOf(thing) === 'open';
+  }
+
+  /** Names a door the way it is: open or shut. */
+  protected doorName(thing: Thing): string {
+    const isPlain = thing === 'door' || thing === 'doorMark';
+    return isPlain ? this.t().explore.shutDoor : this.t().scenery.elements[thing];
+  }
+
+  /** Says what a chosen door stops. */
+  protected doorEffect(thing: Thing): string {
+    const { stops, through } = this.t().explore;
+    return thing in stops ? stops[thing as keyof typeof stops] : through;
+  }
+
+  /** Says what an element does, in the list of what can be drawn. */
+  protected effectOf(element: Element): string {
+    if (element === 'wallMark') return this.t().explore.stops.wallMark;
+    return this.t().scenery.effects[effectOf(element)];
   }
 
   /** Goes back to moving pawns. */
@@ -420,6 +511,8 @@ export class MapEditor {
     this.notice.set('');
     if (this.tool().kind === 'move') {
       this.pick(cell);
+    } else if (this.showing() !== null) {
+      this.sweep.start(cell);
     } else {
       this.apply(cell, true);
     }
@@ -431,6 +524,7 @@ export class MapEditor {
     this.target.set(isInside(this.shown(), cell) ? cell : null);
     const tool = this.tool();
     const draft = this.draft();
+    if (this.last) this.sweep.reach(cell, this.shown());
     if (tool.kind !== 'draw' || !draft || !this.last) return;
     this.draft.set(paintMap(draft, line(this.last, cell), tool.brush));
     this.last = cell;
@@ -440,6 +534,7 @@ export class MapEditor {
   protected release(event: PointerEvent): void {
     const draft = this.draft();
     if (draft) this.store.commit(draft);
+    if (this.sweep.isOn()) this.endSweep();
     const cell = this.cellOf(event);
     const moved = this.last && (cell.x !== this.last.x || cell.y !== this.last.y);
     if (this.grabbed && moved) {
@@ -454,6 +549,7 @@ export class MapEditor {
   /** Forgets an action that the browser interrupted. */
   protected abandon(): void {
     this.draft.set(null);
+    this.sweep.drop();
     this.grabbed = null;
     this.last = null;
   }
@@ -464,7 +560,13 @@ export class MapEditor {
     const cell = this.target() ?? { x: 0, y: 0 };
     if (step) {
       const next = this.target() ? { x: cell.x + step.x, y: cell.y + step.y } : cell;
-      if (isInside(this.shown(), next)) this.target.set(next);
+      if (!isInside(this.shown(), next)) return event.preventDefault();
+      if (!event.shiftKey) this.sweep.drop();
+      else if (this.showing() !== null) {
+        if (!this.sweep.isOn()) this.sweep.start(cell);
+        this.sweep.reach(next, this.shown());
+      }
+      this.target.set(next);
     } else if (event.key === 'Enter' || event.key === ' ') {
       if (this.tool().kind === 'move') this.pick(cell);
       else this.apply(cell);
@@ -528,6 +630,15 @@ export class MapEditor {
     this.markId.set(null);
   }
 
+  /** Tells whether a creature uncovers the map: the characters of the players do. */
+  private readonly isHero = (creatureId: string): boolean =>
+    creatureOf(this.creatures(), creatureId)?.side === 'hero';
+
+  /** Uncovers the cells of the rectangle, or hides them again, in one action. */
+  private endSweep(): void {
+    this.store.commit(uncover(this.store.state(), this.sweep.end(), this.showing() ?? true));
+  }
+
   /** Finds how many cells a creature takes on each side, from its sheet. */
   private sizeOf(creatureId: string): number {
     return sizeOf(creatureOf(this.creatures(), creatureId)?.sheet.size ?? '');
@@ -536,8 +647,10 @@ export class MapEditor {
   /** Chooses what stands on a cell, or moves the chosen pawn there when nothing does. */
   private pick(cell: Cell): void {
     const found = pawnAt(this.shown(), cell) ?? markAt(this.shown(), cell);
+    this.doorCell.set(found || this.selectedId() ? null : cell);
     if (!found) {
       this.markId.set(null);
+      if (this.door()) return this.tab.set('pawns');
       return this.apply(cell);
     }
     const isMark = 'kind' in found;
@@ -565,6 +678,9 @@ export class MapEditor {
       if (!mark) this.setMark({ id, kind: 'trap', text: '', shown: false, ...cell });
       this.useMove();
       this.markId.set(mark?.id ?? id);
+    } else if (tool.kind === 'fog') {
+      if (!this.sweep.isOn()) this.sweep.start(cell);
+      this.endSweep();
     } else if (tool.kind === 'party') this.placeAbsent(cell);
     else this.place(tool.creatureId, cell);
   }

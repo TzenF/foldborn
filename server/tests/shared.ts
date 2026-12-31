@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createBoard } from '../../rules/src/board.ts';
+import { createBoard, paint } from '../../rules/src/board.ts';
 import type { CampaignContent, CombatMap, Creature, TrashItem } from '../../rules/src/campaign.ts';
 import { EMPTY_CHOICE, EMPTY_SPELL } from '../../rules/src/choices.ts';
 import { MAX_CLUES } from '../../rules/src/clues.ts';
@@ -7,6 +7,8 @@ import { hurt, sceneOf, startFight, vitalsOf } from '../../rules/src/fight.ts';
 import { MAX_TEXT } from '../../rules/src/limits.ts';
 import type { Loot } from '../../rules/src/loot.ts';
 import { type MapState, NEW_PAWN, changePawn } from '../../rules/src/map-state.ts';
+import { hideUnexplored, unexplored } from '../../rules/src/fog.ts';
+import { type Picture, cellsOf, pieceOf } from '../../rules/src/picture.ts';
 import { beforeRest, restOf } from '../../rules/src/rest.ts';
 import { EMPTY_SHEET, type Sheet, trainSkill } from '../../rules/src/sheet.ts';
 import { type Chapter, EMPTY_CHAPTER, type NewChapter, justAdded } from '../../rules/src/story.ts';
@@ -19,6 +21,8 @@ export interface TestedApi {
   upload(campaignId: string, content: Buffer, name: string): ReturnType<TestedApi['call']>;
   /** Reads a file. */
   read(id: string): Promise<{ status: number; type?: string; content: Uint8Array }>;
+  /** Reads a piece of a picture; nothing when there is none. */
+  piece(pictureId: string, name: string): Promise<Uint8Array | null>;
   /** Forgets everything. */
   empty(): Promise<void>;
   /** Makes what is in the trash look as if it had been thrown away some days ago. */
@@ -30,6 +34,7 @@ export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 export const NOBODY = '00000000-0000-4000-8000-000000000000';
 const PAWN = '11111111-1111-4111-8111-111111111111';
+const OTHER = '22222222-2222-4222-8222-222222222222';
 export const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
 export const NEW: CampaignContent = {
   name: 'The Black Mill',
@@ -71,8 +76,8 @@ export function testApi(api: TestedApi): void {
 
   /** Turns a map into the body that saves its state, with some changes. */
   function state(map: CombatMap, changes: object = {}) {
-    const { version, ground, things, pawns, marks, fight } = map;
-    return { version, ground, things, pawns, marks, fight, heroes: [], ...changes };
+    const { version, ground, things, pawns, marks, fight, fog } = map;
+    return { version, ground, things, pawns, marks, fight, fog, heroes: [], ...changes };
   }
 
   /** Adds a player to a campaign. */
@@ -814,8 +819,6 @@ export function testApi(api: TestedApi): void {
   });
 
   describe('a fight', () => {
-    const OTHER = '22222222-2222-4222-8222-222222222222';
-
     /** Starts a fight between Wren and a hidden skeleton, and saves it. */
     async function fight() {
       const { id, map, skeleton } = await campaign();
@@ -1115,6 +1118,169 @@ export function testApi(api: TestedApi): void {
       await call('PUT', `/maps/${map.id}/name`, { name: ' The flooded lock ' });
       expect((await call('GET', `/campaigns/${id}`)).json.maps[0].name).toBe('The flooded lock');
       expect((await call('PUT', `/maps/${map.id}/name`, { name: ' ' })).status).toBe(400);
+    });
+  });
+
+  describe('a map that hides what is not explored', () => {
+    /** Draws a wall across the cave, with Wren on its left and the skeleton on its right. */
+    async function cave() {
+      const { id, map, skeleton } = await campaign();
+      const wren = await hero(id);
+      const wall = [0, 1, 2, 3].map((y) => ({ x: 3, y }));
+      const pawns = [
+        { ...NEW_PAWN, id: PAWN, creatureId: wren.id, number: 1, x: 1, y: 1 },
+        { ...NEW_PAWN, id: OTHER, creatureId: skeleton.id, number: 1, x: 5, y: 1 },
+      ];
+      const drawn = { ...(map as CombatMap), ...paint(map, wall, 'stoneWall'), pawns };
+      const hidden = hideUnexplored(drawn, (one) => one === wren.id, true);
+      const path = `/maps/${map.id}/state`;
+      return { id, map: hidden, path, fog: hidden.fog! };
+    }
+
+    it('is found again as it was, and says nothing at first', async () => {
+      const { id, map, path, fog } = await cave();
+      expect((await call('GET', `/campaigns/${id}`)).json.maps[0].fog).toBeNull();
+      expect(fog.seen).toEqual(Array(4).fill('oooo..'));
+      expect((await call('PUT', path, state(map))).status).toBe(200);
+      expect((await call('GET', `/campaigns/${id}`)).json.maps[0].fog).toEqual(fog);
+    });
+
+    it('sends the players nothing of what is in the dark', async () => {
+      const { map, path } = await cave();
+      await call('PUT', path, state(map));
+      for (const at of ['players', 'window']) {
+        const { json } = await call('GET', `/maps/${map.id}/${at}`);
+        const view = json.view ?? json;
+        expect(view.things[1]).toBe(` ...${view.things[1][4]} `);
+        expect(view.things).toHaveLength(6);
+        expect(view.pawns).toMatchObject([{ id: PAWN, x: 2, y: 2 }]);
+        expect(JSON.stringify(json)).not.toMatch(/22222222|Skeleton|"fog"/);
+      }
+    });
+
+    it.each([
+      ['of another size', { seen: ['oooooo'] }],
+      ['that means nothing', { seen: Array(4).fill('ooo?..') }],
+      ['that sees no cell', { far: 0 }],
+    ])('refuses something explored %s', async (_, wrong) => {
+      const { map, path, fog } = await cave();
+      expect((await call('PUT', path, state(map, { fog: { ...fog, ...wrong } }))).status).toBe(400);
+    });
+
+    it('cannot be shown whole by a page opened before the last update', async () => {
+      const { map, path } = await cave();
+      expect((await call('PUT', path, state(map, { fog: undefined }))).status).toBe(400);
+    });
+
+    it('gives a copy that hides everything', async () => {
+      const { id, fog, map } = await cave();
+      const { ground, things } = map;
+      const copy = { name: 'Again', place: 'cave', ground, things, fog: unexplored(fog) };
+      const { status, json } = await call('POST', `/campaigns/${id}/maps`, copy);
+      expect(status).toBe(201);
+      expect(json.fog).toEqual({ on: true, far: null, seen: Array(4).fill('......') });
+      const wrong = { ...copy, fog: { ...fog, seen: ['....'] } };
+      expect((await call('POST', `/campaigns/${id}/maps`, wrong)).status).toBe(400);
+    });
+  });
+
+  describe('a map drawn on a picture', () => {
+    const PIECES = cellsOf(6, 4).map((_, at) =>
+      Buffer.concat([PNG, Buffer.from([at])]).toString('base64'),
+    );
+    const CRYPT = { name: ' Crypt ', place: 'cave', width: 6, height: 4, pieces: PIECES };
+
+    /** Adds one to a campaign. */
+    async function crypt() {
+      const { id, map: other } = await campaign();
+      const { status, json } = await call('POST', `/campaigns/${id}/maps/picture`, CRYPT);
+      expect(status).toBe(201);
+      const map = json as CombatMap;
+      const { ground, things } = map;
+      const copy = { name: 'Copy', place: 'cave', ground, things, pictureId: map.picture!.id };
+      return { id, map, other, copy, picture: map.picture as Picture };
+    }
+
+    it('keeps one piece per cell, whose address says nothing of the size', async () => {
+      const { id, map, picture } = await crypt();
+      expect(map).toMatchObject({
+        name: 'Crypt',
+        fog: null,
+        pawns: [],
+        ground: Array(4).fill('iiiiii'),
+      });
+      expect(picture.left).toBeGreaterThanOrEqual(1_000);
+      expect((await call('GET', `/campaigns/${id}`)).json.maps[1]).toEqual(map);
+      for (const [at, cell] of cellsOf(6, 4).entries()) {
+        const content = await api.piece(picture.id, pieceOf(picture, cell));
+        expect([...content!]).toEqual([...PNG, at]);
+      }
+      expect(await api.piece(picture.id, pieceOf(picture, { x: 6, y: 0 }))).toBeNull();
+    });
+
+    it.each([
+      ['a piece missing', { pieces: PIECES.slice(1) }],
+      [
+        'a piece that is a PDF',
+        { pieces: [Buffer.from('%PDF-1.7 and more').toString('base64'), ...PIECES.slice(1)] },
+      ],
+      ['a piece that is nothing', { pieces: ['a picture', ...PIECES.slice(1)] }],
+      ['too few rows', { height: 3, pieces: PIECES.slice(6) }],
+      ['too many columns', { width: 41, height: 4 }],
+    ])('is refused with %s', async (_, wrong) => {
+      const { id } = await campaign();
+      const sent = { ...CRYPT, ...wrong };
+      expect((await call('POST', `/campaigns/${id}/maps/picture`, sent)).status).toBe(400);
+      expect((await call('GET', `/campaigns/${id}`)).json.maps).toHaveLength(1);
+    });
+
+    it('belongs to a campaign that exists', async () => {
+      expect((await call('POST', `/campaigns/${NOBODY}/maps/picture`, CRYPT)).status).toBe(404);
+    });
+
+    it('takes marks and scenery, but never another size; another map takes no mark', async () => {
+      const { map, other } = await crypt();
+      const cells = [{ x: 2, y: 1 }];
+      const marked = state({
+        ...map,
+        ...paint(paint(map, cells, 'wallMark'), [{ x: 0, y: 0 }], 'chest'),
+      });
+      expect((await call('PUT', `/maps/${map.id}/state`, marked)).status).toBe(200);
+      const seen = (await call('GET', `/maps/${map.id}/players`)).json;
+      expect(seen.things.slice(0, 2)).toEqual([marked.things[0], '......']);
+      expect(seen.picture).toEqual(map.picture);
+      const larger = { ...state(map), ...createBoard(7, 4, 'picture'), version: 2 };
+      expect((await call('PUT', `/maps/${map.id}/state`, larger)).status).toBe(400);
+      const wrong = state({ ...other, ...paint(other, cells, 'wallMark') });
+      expect((await call('PUT', `/maps/${other.id}/state`, wrong)).status).toBe(400);
+    });
+
+    it('is copied with its picture, in the same campaign only', async () => {
+      const { id, picture, copy } = await crypt();
+      const { status, json } = await call('POST', `/campaigns/${id}/maps`, copy);
+      expect([status, json.picture]).toEqual([201, picture]);
+      const alone = { ...copy, pictureId: null };
+      expect((await call('POST', `/campaigns/${id}/maps`, alone)).status).toBe(400);
+      const { id: another } = await campaign('Kepler Station');
+      expect((await call('POST', `/campaigns/${another}/maps`, copy)).status).toBe(400);
+    });
+
+    it('is drawn in the trash too, and its picture goes when nothing uses it any more', async () => {
+      const { id, map, picture, copy } = await crypt();
+      const { json: second } = await call('POST', `/campaigns/${id}/maps`, copy);
+      const name = pieceOf(picture, { x: 0, y: 0 });
+      await call('DELETE', `/maps/${map.id}`);
+      expect((await call('GET', '/trash')).json).toMatchObject([{ kind: 'maps', picture }]);
+      await api.ageTrash(31);
+      expect((await call('GET', '/trash')).json).toEqual([]);
+      expect(await api.piece(picture.id, name)).not.toBeNull();
+      await call('DELETE', `/maps/${second.id}`);
+      expect(await api.piece(picture.id, name)).not.toBeNull();
+      await api.ageTrash(31);
+      await call('GET', '/trash');
+      // The demo only tidies up when it writes.
+      await call('DELETE', `/campaigns/${id}`);
+      expect(await api.piece(picture.id, name)).toBeNull();
     });
   });
 

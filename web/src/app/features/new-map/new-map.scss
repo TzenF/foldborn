@@ -59,9 +59,6 @@ nav {
     color: $color-soft;
     font: 400 #{$text-sm}/#{1} $font-body;
   }
-  .copy {
-    margin-top: $space-4;
-  }
 }
 form {
   display: grid;
@@ -90,7 +87,22 @@ form {
   }
 }
 .error {
+  margin-bottom: $space-4;
   color: $color-error;
+}
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3;
+  [aria-pressed='true'] {
+    --face: #{$color-hero};
+    color: $color-ink;
+  }
+  // The file field is out of sight: its button shows where the cursor is.
+  :has(:focus-visible) {
+    outline: 3px solid $color-text;
+    outline-offset: 3px;
+  }
 }
 section {
   display: grid;
@@ -138,8 +150,7 @@ section {
   }
   nav {
     grid-template-columns: 1fr 1fr;
-    p,
-    .copy {
+    p {
       grid-column: 1 / -1;
     }
   }

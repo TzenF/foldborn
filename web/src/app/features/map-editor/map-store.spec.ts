@@ -14,7 +14,11 @@ describe('MapStore', () => {
     api.saveMap.mockReset().mockImplementation(async (_, version) => ({ version: version + 1 }));
     TestBed.configureTestingModule({ providers: [MapStore, { provide: Api, useValue: api }] });
     store = TestBed.inject(MapStore);
-    store.open(CRYPT, () => 1);
+    store.open(
+      CRYPT,
+      () => 1,
+      () => false,
+    );
   });
   afterEach(() => vi.useRealTimers());
 
@@ -41,7 +45,11 @@ describe('MapStore', () => {
 
   it('never forgets a change made at the very moment a save ends', async () => {
     for (let steps = 0; steps < 12; steps += 1) {
-      store.open(CRYPT, () => 1);
+      store.open(
+        CRYPT,
+        () => 1,
+        () => false,
+      );
       store.commit(move(2));
       for (let step = 0; step < steps; step += 1) await Promise.resolve();
       store.commit(move(4));

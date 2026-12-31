@@ -4,7 +4,8 @@ import type { NewMap } from '@rules/campaign';
 import { MODELS } from '@rules/models';
 import type { World } from '@rules/worlds';
 import { Api } from '../../core/api';
-import { byId, settle, type } from '../../testing/page';
+import { Files } from '../../core/files';
+import { byId, choose, settle, type } from '../../testing/page';
 import { CRYPT, MILL } from '../../testing/samples';
 import { NewMapPage } from './new-map';
 
@@ -102,6 +103,45 @@ describe('NewMapPage', () => {
     click(byId(root, 'copy'));
     const { place, ground, things } = CRYPT;
     expect(await take()).toEqual({ name: 'The crypt, copy', place, ground, things });
+  });
+
+  it('copies a map with its picture, at its size, and with nothing explored yet', async () => {
+    const picture = { id: 'plan', left: 1000, top: 2000 };
+    const ground = ['iiii', 'iiii', 'iiii', 'iiii'];
+    const things = ['1111', '1..1', '1..1', '1111'];
+    const fog = { on: true, far: 8, seen: ['oooo', 'oooo', '....', '....'] };
+    const { root, click, take } = await open('medieval', [
+      { ...CRYPT, ground, things, picture, fog },
+    ]);
+    click(byId(root, 'copy'));
+    expect(root.querySelector('[data-testid="width"]')).toBeNull();
+    expect(root.querySelectorAll('[data-testid="preview"] [data-testid="piece"]')).toHaveLength(16);
+    expect(await take()).toMatchObject({
+      ...{ ground, things, pictureId: 'plan' },
+      fog: { on: true, far: 8, seen: ['....', '....', '....', '....'] },
+    });
+  });
+
+  it('says why a file cannot be a map, and opens the grid on a picture', async () => {
+    const { fixture, root } = await open('medieval', MILL.maps);
+    const opened = vi.spyOn(TestBed.inject(Files), 'openMap');
+    /** Chooses a file for which the browser answers this. */
+    const answer = async (result: Awaited<ReturnType<Files['openMap']>>) => {
+      opened.mockResolvedValueOnce(result);
+      await choose(byId(root, 'own'), new File(['x'], 'plan 24x15.png'));
+      await settle(fixture);
+    };
+    await answer('pdf');
+    expect(byId(root, 'refusal').textContent).toContain('A PDF cannot be a map');
+    await answer('tooLarge');
+    expect(byId(root, 'refusal').textContent).toContain('10 MB');
+    URL.createObjectURL = () => 'blob:plan';
+    URL.revokeObjectURL = () => undefined;
+    await answer({ width: 2400, height: 1500 } as ImageBitmap);
+    expect(root.querySelector('[data-testid="refusal"]')).toBeNull();
+    expect(root.querySelector('h1')!.textContent).toBe('Line up the grid');
+    expect(root.querySelector('app-own-picture')).not.toBeNull();
+    expect(root.querySelector('[data-testid="copy"]')).toBeNull();
   });
 
   it('has nothing to copy in a new campaign', async () => {

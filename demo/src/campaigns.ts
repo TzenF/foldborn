@@ -41,6 +41,7 @@ import {
   known,
   touch,
 } from './data.ts';
+import { checkPicture, dropUnused } from './pictures.ts';
 import { treasureOf } from './treasure.ts';
 
 const DAY = 86_400_000;
@@ -254,10 +255,11 @@ export function findMap(data: Data, id: string): CombatMap {
 export function addMap(
   data: Data,
   campaignId: string,
-  { name, place, ground, things }: NewMap,
+  { name, place, ground, things, pictureId = null, fog = null }: NewMap,
 ): CombatMap {
   touch(data, campaignId);
-  const map = { name, place, ground, things, pawns: [], marks: [], fight: null };
+  const picture = checkPicture(data, campaignId, pictureId, { ground, things });
+  const map = { name, place, ground, things, picture, fog, pawns: [], marks: [], fight: null };
   const stored = { ...map, id: crypto.randomUUID(), campaignId, version: 1, deletedAt: null };
   data.maps.push(stored);
   return readMap(data, stored);
@@ -297,6 +299,7 @@ export function saveMap(
   const cast = heldBy(data.creatures, map.campaignId);
   if (!state.pawns.every((pawn) => cast.some((one) => one.id === pawn.creatureId)))
     throw new Refusal(400, 'foreign-creature');
+  checkPicture(data, map.campaignId, map.picture?.id ?? null, state);
   writeHeroes(cast, vitals);
   // A pawn that waits in the trash only comes back if its cell is still free.
   const waiting = map.pawns.filter(
@@ -341,6 +344,7 @@ export function emptyOld(data: Data): void {
   data.maps = kept(data.maps);
   data.creatures = kept(data.creatures);
   data.chapters = kept(data.chapters);
+  dropUnused(data);
   const creatures = new Set(data.creatures.map(({ id }) => id));
   const chapters = new Set(data.chapters.map(({ id }) => id));
   for (const map of data.maps)
@@ -381,9 +385,9 @@ export function listTrash(data: Data): TrashItem[] {
     const { world, imageId, useImage, mapCount, heroCount } = summaryOf(data, campaign);
     return { kind: 'campaigns', world, imageId, useImage, mapCount, heroCount };
   });
-  list(data.maps, ({ campaignId, ground, things }) => {
+  list(data.maps, ({ campaignId, ground, things, picture }) => {
     const campaign = within(campaignId);
-    return campaign === undefined ? campaign : { kind: 'maps', campaign, ground, things };
+    return campaign === undefined ? campaign : { kind: 'maps', campaign, ground, things, picture };
   });
   list(data.creatures, ({ campaignId, side, figure, color, imageId }) => {
     const campaign = within(campaignId);

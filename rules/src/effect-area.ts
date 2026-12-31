@@ -2,6 +2,7 @@ import { type Board, type Cell, MAX_SIDE, effectAt, heightOf, thingAt, widthOf }
 import { isFull } from './elements.ts';
 import { type Pawn, type Setting, type Spot, cellsUnder, covers, isOut } from './map-state.ts';
 import { LENGTH, speedOf } from './moves.ts';
+import { isClear } from './sight.ts';
 
 /** The shapes a spell, a breath or an explosion takes on the map. */
 export const SHAPES = ['circle', 'cone', 'line', 'square'] as const;
@@ -66,32 +67,6 @@ function isWall(state: Setting, cell: Cell): boolean {
   return effect === 'block';
 }
 
-/** Tells whether no wall stands between two points, following the straight line from cell to cell. */
-function isReached(state: Setting, from: Cell, to: Cell): boolean {
-  const [dx, dy] = [to.x - from.x, to.y - from.y];
-  /** Lists when the line leaves a column, or a row, for the next one. */
-  const cuts = (start: number, by: number) => {
-    const first = Math.floor(Math.min(start, start + by)) + 1;
-    const count = Math.max(Math.ceil(Math.max(start, start + by)) - first, 0);
-    return Array.from({ length: count }, (_, at) => (first + at - start) / by);
-  };
-  /** Finds the cell where the line is at some moment, or beside it. */
-  const cellAt = (when: number, right = 0, down = 0) => ({
-    x: Math.floor(from.x + dx * when + right),
-    y: Math.floor(from.y + dy * when + down),
-  });
-  const moments = [0, ...[...cuts(from.x, dx), ...cuts(from.y, dy)].sort((a, b) => a - b), 1];
-  return moments.slice(1).every((moment, at) => {
-    const before = moments[at]!;
-    if (moment - before > NEAR) return !isWall(state, cellAt((moment + before) / 2));
-    // Through the very corner of a cell: two walls that touch there leave no way.
-    const [right, down] = [Math.sign(dx) / 4, Math.sign(dy) / 4];
-    return (
-      !isWall(state, cellAt(moment, right, -down)) || !isWall(state, cellAt(moment, -right, down))
-    );
-  });
-}
-
 /** Lists the cells of a map whose middle is in an area, and that no wall protects. Who aims is not in its own cone. */
 export function cellsIn(state: Setting, area: PlacedArea, from: Spot): Cell[] {
   const isOwn = area.shape === 'cone' || area.shape === 'line';
@@ -101,7 +76,7 @@ export function cellsIn(state: Setting, area: PlacedArea, from: Spot): Cell[] {
       holds(area, middle) &&
       !(isOwn && covers(from, cell)) &&
       !isWall(state, cell) &&
-      isReached(state, area, middle)
+      isClear(area, middle, (x, y) => isWall(state, { x, y }))
     );
   });
 }

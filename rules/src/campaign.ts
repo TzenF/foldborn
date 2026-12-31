@@ -1,9 +1,9 @@
-import type { Board } from './board.ts';
 import type { OwnChoice } from './choices.ts';
 import type { StateTexts } from './conditions.ts';
 import type { Loot, Purse } from './loot.ts';
-import type { MapState, Pawn } from './map-state.ts';
+import type { Fog, MapState, Pawn } from './map-state.ts';
 import type { Names } from './names.ts';
+import type { PicturedBoard } from './picture.ts';
 import type { MapPlace } from './places.ts';
 import type { Rested } from './rest.ts';
 import type { Sheet } from './sheet.ts';
@@ -87,7 +87,7 @@ export interface Creature extends CreatureContent {
 /** What is enough to add a creature. A player starts with an empty sheet; an enemy may be a copy. */
 export type NewCreature = Pick<Creature, 'side' | 'name' | 'figure' | 'imageId' | 'sheet'>;
 
-export interface CombatMap extends MapState {
+export interface CombatMap extends MapState, PicturedBoard {
   readonly id: string;
   readonly campaignId: string;
   readonly name: string;
@@ -97,7 +97,11 @@ export interface CombatMap extends MapState {
 }
 
 /** What is enough to add a map. It arrives without pawns, even when it is a copy. */
-export type NewMap = Pick<CombatMap, 'name' | 'place' | 'ground' | 'things'>;
+export interface NewMap extends Pick<CombatMap, 'name' | 'place' | 'ground' | 'things'> {
+  /** The copy of a map keeps its picture, and hides what is not explored as it does. */
+  readonly pictureId?: string | null;
+  readonly fog?: Fog | null;
+}
 
 /** What a fight changes on the sheet of a player, with the version of the sheet it was read from. */
 export type HeroSave = Pick<Creature, 'id' | 'version'> &
@@ -143,7 +147,7 @@ export type TrashItem =
         CampaignSummary,
         'world' | 'imageId' | 'useImage' | 'mapCount' | 'heroCount'
       >)
-  | (Thrown & { readonly kind: 'maps'; readonly campaign: string } & Board)
+  | (Thrown & { readonly kind: 'maps'; readonly campaign: string } & PicturedBoard)
   | (Thrown & { readonly kind: 'creatures'; readonly campaign: string } & Pick<
         Creature,
         'side' | 'figure' | 'color' | 'imageId'

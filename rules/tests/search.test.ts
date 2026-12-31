@@ -75,6 +75,8 @@ const HARBOUR: Campaign = {
       pawns: [],
       marks: [{ id: 'm', x: 0, y: 0, kind: 'trap', text: 'Le phare s’écroule.', shown: false }],
       fight: null,
+      fog: null,
+      picture: null,
     },
   ],
   loot: [

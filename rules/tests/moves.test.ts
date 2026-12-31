@@ -21,6 +21,7 @@ function map(rows: string[], ...pawns: Partial<Pawn>[]): MapState {
     })),
     marks: [],
     fight: null,
+    fog: null,
   };
 }
 

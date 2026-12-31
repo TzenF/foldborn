@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import type { Cell } from '@rules/board';
 import type {
   Backup,
   Campaign,
@@ -23,6 +24,7 @@ import type { Invitation, TableView } from '@rules/invitation';
 import type { Coins, NewLoot, Treasure } from '@rules/loot';
 import type { MapState } from '@rules/map-state';
 import type { NameChoice } from '@rules/names';
+import { type NewPicture, type Picture, pieceOf } from '@rules/picture';
 import type { PlayersView } from '@rules/players-view';
 import type { ChapterContent, NewChapter } from '@rules/story';
 import { type Observable, firstValueFrom, timeout } from 'rxjs';
@@ -35,15 +37,25 @@ export interface Versioned {
 const PATIENCE = 2_500;
 
 let addressOf = (id: string) => `/api/files/${id}`;
+let addressOfPiece = (pictureId: string, piece: string) => `/api/pictures/${pictureId}/${piece}`;
 
 /** Gives the address of a picture or a PDF kept in the database. */
 export function fileUrl(id: string): string {
   return addressOf(id);
 }
 
-/** Says where the files are when no server gives them. */
-export function findFilesWith(address: (id: string) => string): void {
+/** Gives the address of what a picture shows on one cell of a map. */
+export function pieceUrl(picture: Picture, cell: Cell): string {
+  return addressOfPiece(picture.id, pieceOf(picture, cell));
+}
+
+/** Says where the files and the pieces of the pictures are when no server gives them. */
+export function findFilesWith(
+  address: (id: string) => string,
+  piece: (pictureId: string, piece: string) => string,
+): void {
   addressOf = address;
+  addressOfPiece = piece;
 }
 
 /** Talks to the server. No other file knows an address of the API. */
@@ -166,6 +178,13 @@ export class Api {
     return firstValueFrom(this.http.post<CombatMap>(`/api/campaigns/${campaignId}/maps`, map));
   }
 
+  /** Adds a map drawn on a picture, already cut in one piece per cell. */
+  addPicture(campaignId: string, picture: NewPicture): Promise<CombatMap> {
+    return firstValueFrom(
+      this.http.post<CombatMap>(`/api/campaigns/${campaignId}/maps/picture`, picture),
+    );
+  }
+
   /** Changes the name of a map. */
   renameMap(id: string, name: string): Promise<{ name: string }> {
     return this.put(`/api/maps/${id}/name`, { name });
@@ -175,10 +194,10 @@ export class Api {
   saveMap(
     id: string,
     version: number,
-    { ground, things, pawns, marks, fight }: MapState,
+    { ground, things, pawns, marks, fight, fog }: MapState,
     heroes: readonly HeroSave[] = [],
   ): Promise<Versioned> {
-    const body = { version, ground, things, pawns, marks, fight, heroes };
+    const body = { version, ground, things, pawns, marks, fight, fog, heroes };
     return this.put(`/api/maps/${id}/state`, body);
   }
 

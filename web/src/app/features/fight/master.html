@@ -34,7 +34,9 @@
       (closed)="store.panel.set(null)"
     />
   } @else if (pawn && who) {
-    @if (isBusy()) {
+    @if (store.panel() === 'fog') {
+      <app-fight-fog />
+    } @else if (isBusy()) {
       <div class="now" [class]="who.side" data-testid="now">
         <app-creature-token [look]="who" />
         <p>
@@ -276,6 +278,13 @@
             {{ t().cast.whoIs }}
           </button>
         </li>
+        @if (store.scene().fog?.on) {
+          <li>
+            <button type="button" class="link" data-testid="open-fog" (click)="open('fog')">
+              {{ t().explore.title }}
+            </button>
+          </li>
+        }
         @if (canShow()) {
           <li>
             <button type="button" class="link" data-testid="to-show-open" (click)="prepareShow()">

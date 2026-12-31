@@ -49,7 +49,7 @@
       [attr.aria-label]="t().board"
       aria-describedby="fight-help"
       [class.dragging]="grabbed()"
-      [class.aiming]="isAiming()"
+      [class.aiming]="isAiming() || isSweeping()"
       (pointerdown)="press($event)"
       (pointermove)="follow($event)"
       (pointerup)="drop($event)"
@@ -58,7 +58,9 @@
       (keydown)="type($event)"
     >
       <app-board-view
-        [board]="store.scene()"
+        [board]="shown.map"
+        [dark]="shown.dark"
+        [swept]="sweep.frame()"
         [tokens]="shown.tokens"
         [signs]="shown.signs"
         [frame]="shown.frame"
@@ -68,11 +70,13 @@
         [active]="shown.active"
         [selected]="view() === 'master' ? selected() : []"
         [picked]="view() === 'master' ? store.cell() : null"
-        [target]="isAiming() ? null : target()"
+        [target]="aimedAt()"
         [tip]="tip()"
       />
     </main>
-    <p id="fight-help" class="visually-hidden">{{ t().fight.boardHelp }}</p>
+    <p id="fight-help" class="visually-hidden">
+      {{ t().fight.boardHelp }} {{ isSweeping() ? t().explore.keys : '' }}
+    </p>
     <p class="visually-hidden" aria-live="polite" data-testid="spoken">{{ spoken() }}</p>
     <aside>
       @if (view() === 'players') {

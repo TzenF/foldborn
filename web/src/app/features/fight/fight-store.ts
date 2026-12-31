@@ -18,6 +18,7 @@ import {
   vitalsOf,
   walk,
 } from '@rules/fight';
+import { explore, isNoticed, uncover } from '@rules/fog';
 import { type Pawn, cellsUnder, covers, markAt, pawnAt, putMark, setArea } from '@rules/map-state';
 import { Api, type Versioned } from '../../core/api';
 import { Autosave } from '../../core/autosave';
@@ -28,7 +29,15 @@ import { Notes } from '../../core/notes';
 import type { Added } from '../names/stranger';
 import type { TalePart } from '../map-editor/map-tale';
 
-const NO_SCENE: Scene = { ground: [], things: [], pawns: [], marks: [], fight: null, heroes: {} };
+const NO_SCENE: Scene = {
+  ground: [],
+  things: [],
+  pawns: [],
+  marks: [],
+  fight: null,
+  fog: null,
+  heroes: {},
+};
 
 /** Saves a fight after each action: the map, and the hit points of the players on their sheets. */
 export class FightSave extends Autosave<Scene> {
@@ -117,7 +126,8 @@ export interface Aim extends Area {
 const FIRST_AIM = 4;
 
 /** What can be open in place of the turn: how to come in, who came, who a character is, what they can do. */
-export type FightPanel = 'order' | 'tale' | 'invite' | 'linked' | 'who' | 'spells' | 'powers';
+export type FightPanel =
+  'order' | 'tale' | 'invite' | 'linked' | 'who' | 'spells' | 'powers' | 'fog';
 
 /** Holds the fight being played, what the game master chose on the map, and what to undo. */
 @Injectable()
@@ -140,6 +150,8 @@ export class FightStore {
   readonly several = signal(false);
   /** Another panel, that stays open until it is closed. */
   readonly panel = signal<FightPanel | null>(null);
+  /** Which tool of the hidden map is in hand: the one that uncovers, or the one that hides again. */
+  readonly isUncovering = signal(true);
   /** The area being aimed. */
   readonly aim = signal<Aim | null>(null);
   /** The point aimed at, in cells and parts of cells. */
@@ -204,10 +216,17 @@ export class FightStore {
   /** Something waits to be read or answered in the view of the game master. */
   readonly isWaiting = computed(() => this.notices().length > 0 || this.owed().length > 0);
 
-  /** Changes the fight with one of its rules, in one action to undo. Says which spells it ended, unless it was asked. */
+  /** Tells whether a creature uncovers the map: the characters of the players do. */
+  readonly isHero = (creatureId: string): boolean =>
+    creatureOf(this.creatures(), creatureId)?.side === 'hero';
+
+  /**
+   * Changes the fight with one of its rules, in one action to undo, with what it lets the players see. Says which spells it
+   * ended, unless it was asked.
+   */
   act(change: (scene: Scene, creatures: readonly Creature[]) => Scene, isAsked = false): void {
     const before = this.scene();
-    this.history.commit(change(before, this.creatures()));
+    this.history.commit(explore(before, change(before, this.creatures()), this.isHero));
     if (this.hasArea() && this.scene() !== before) this.sinceArea.update((count) => count + 1);
     if (isAsked) return;
     for (const pawn of lostSpells(before, this.scene()))
@@ -372,8 +391,9 @@ export class FightStore {
     if (this.scene() === before) {
       const hidden = cellsUnder({ ...cell, size: pawn.size })
         .map((under) => pawnAt(before, under))
-        .find((other) => other?.hidden && other.id !== pawnId);
-      if (hidden && !pawn.hidden) this.warn(fight.blocked(this.nameOf(pawn), this.nameOf(hidden)));
+        .find((other) => other && other.id !== pawnId && !isNoticed(before, other));
+      if (hidden && isNoticed(before, pawn))
+        this.warn(fight.blocked(this.nameOf(pawn), this.nameOf(hidden)));
       return;
     }
     for (const mark of before.marks) {
@@ -392,6 +412,11 @@ export class FightStore {
       spots.find(({ x, y }) => x === cell.x && y === cell.y) ??
       spots.find((place) => covers({ ...place, size: pawn.size }, cell));
     if (spot) this.move(pawn.id, { x: spot.x, y: spot.y });
+  }
+
+  /** Shows some cells to the players, or hides them again. */
+  uncover(cells: readonly Cell[]): void {
+    this.act((scene) => uncover(scene, cells, this.isUncovering()));
   }
 
   /** Passes to the next creature. */

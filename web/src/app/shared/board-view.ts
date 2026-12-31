@@ -1,12 +1,14 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { type Board, type Cell, heightOf, widthOf } from '@rules/board';
+import { type Board, type Cell, groundAt, heightOf, widthOf } from '@rules/board';
 import type { Creature } from '@rules/campaign';
 import type { PlacedArea } from '@rules/effect-area';
+import { isOnPicture } from '@rules/elements';
 import type { Frame } from '@rules/fight';
-import type { Pawn } from '@rules/map-state';
+import { type Pawn, cellsUnder } from '@rules/map-state';
+import type { PicturedBoard } from '@rules/picture';
+import { pieceUrl } from '../core/api';
 import { Language } from '../core/language';
-
-import { CELL, areasOf } from './areas';
+import { CELL, areasOf, coverOf } from './areas';
 import { Drawing } from './drawing';
 import { edgeOf, outlineOf } from './edge';
 import { PawnToken, RINGS } from './pawn';
@@ -41,7 +43,7 @@ let boards = 0;
   `,
 })
 export class BoardView {
-  readonly board = input.required<Board>();
+  readonly board = input.required<Board & Partial<PicturedBoard>>();
   readonly pawns = input<readonly Pawn[]>([]);
   readonly creatures = input<readonly Creature[]>([]);
   /** The pawns already prepared, when more than their name must be written on them. */
@@ -55,6 +57,12 @@ export class BoardView {
   readonly area = input<readonly Cell[]>([]);
   /** Its true shape, while the game master aims it. */
   readonly aim = input<PlacedArea | null>(null);
+  /** The cells that the players have not explored: darkened for the game master. */
+  readonly dark = input<readonly Cell[]>([]);
+  /** The rectangle being drawn to uncover some cells, or to hide them again. */
+  readonly swept = input<Frame | null>(null);
+  /** The door chosen, to open or to shut. */
+  readonly door = input<Cell | null>(null);
   readonly active = input<string | null>(null);
   readonly selected = input<readonly string[]>([]);
   /** A cell chosen for what stands on it. */
@@ -75,9 +83,24 @@ export class BoardView {
     return [x, y, width, height].map((side) => side * CELL).join(' ');
   });
   protected readonly areas = computed(() => areasOf(this.board()));
+  /** The picture under the map, cell by cell, wherever no other ground covers it. */
+  protected readonly pieces = computed(() => {
+    const board = this.board();
+    const { picture } = board;
+    if (!picture) return [];
+    return board.ground.flatMap((row, y) =>
+      [...row].flatMap((_, x) => {
+        const ground = groundAt(board, { x, y });
+        return ground && isOnPicture(ground) ? { x, y, url: pieceUrl(picture, { x, y }) } : [];
+      }),
+    );
+  });
+  protected readonly veil = computed(() => coverOf(this.dark()));
+  protected readonly frontier = computed(() => edgeOf(this.dark(), this.board()));
   /** The defeated first, the chosen and the active ones last: what matters is never covered. */
   protected readonly drawn = computed(() => {
     const chosen = new Set([...this.selected(), this.active()]);
+    const dark = new Set(this.dark().map(({ x, y }) => `${x},${y}`));
     /** Tells how high a pawn is in the pile. */
     const rank = ({ id, out }: Token) => (out ? 0 : chosen.has(id) ? 2 : 1);
     return [...(this.tokens() ?? tokensOf(this.pawns(), this.creatures()))]
@@ -86,6 +109,7 @@ export class BoardView {
         ...token,
         left: (token.x + token.size / 2) * CELL,
         middle: (token.y + token.size / 2) * CELL,
+        isDark: dark.size > 0 && cellsUnder(token).every(({ x, y }) => dark.has(`${x},${y}`)),
         isActive: token.id === this.active(),
         isSelected: this.selected().includes(token.id),
         ink: token.out || token.look.side === 'foe' ? '#fff' : '#1d1020',

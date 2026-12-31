@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
-import { type Element, isGround } from '@rules/elements';
-import { DRAWINGS, type Layer } from './drawings';
+import { type Element, isGround, isOnPicture } from '@rules/elements';
+import { DRAWINGS, type Layer, PAPER } from './drawings';
 
 /** The shapes of one element, in a cell of 100 by 100 units, to place inside any drawing. */
 @Component({
@@ -12,6 +12,7 @@ import { DRAWINGS, type Layer } from './drawings';
         [attr.fill]="layer.fill ?? 'none'"
         [attr.stroke]="layer.stroke"
         [attr.stroke-width]="layer.width"
+        [attr.stroke-dasharray]="layer.dash"
         stroke-linecap="round"
         stroke-linejoin="round"
       />
@@ -22,7 +23,7 @@ export class Drawing {
   readonly layers = input.required<readonly Layer[]>();
 }
 
-/** An element outside a map: in the list of what can be drawn. A thing lies on a plain stone. */
+/** An element outside a map: in the list of what can be drawn. A thing lies on a plain stone, a mark on paper. */
 @Component({
   selector: 'app-element-icon',
   imports: [Drawing],
@@ -42,6 +43,7 @@ export class ElementIcon {
   protected readonly layers = computed(() => {
     const element = this.element();
     const own = DRAWINGS[element][0]!;
+    if (isOnPicture(element)) return [PAPER, ...own];
     return isGround(element) ? own : [...DRAWINGS.flagstone[2]!, ...own];
   });
 }

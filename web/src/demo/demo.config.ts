@@ -45,7 +45,10 @@ function prepare(): void {
   const wanted = new URLSearchParams(location.search).get('lang');
   if (wanted === 'en' || wanted === 'fr') inject(Language).code.set(wanted);
   const store = inject(DemoStore);
-  findFilesWith((id) => store.addressOf(id));
+  findFilesWith(
+    (id) => store.addressOf(id),
+    (id, piece) => store.addressOf(`${id}/${piece}`),
+  );
 }
 
 export const demoConfig: ApplicationConfig = {

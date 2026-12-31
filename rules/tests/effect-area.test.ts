@@ -17,6 +17,7 @@ const EMPTY: MapState = {
   pawns: [],
   marks: [],
   fight: null,
+  fog: null,
 };
 const MAGE = { x: 1, y: 3, size: 1 };
 

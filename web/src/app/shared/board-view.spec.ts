@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { createBoard } from '@rules/board';
+import { createBoard, paint } from '@rules/board';
 import { BRANN, CRYPT, SKELETON } from '../testing/samples';
 import { BoardView } from './board-view';
 import { DRAWINGS } from './drawings';
@@ -71,5 +71,62 @@ describe('BoardView', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelectorAll('pattern')).toHaveLength(DRAWINGS.grass.length);
     expect(root.querySelectorAll('svg > path')).toHaveLength(DRAWINGS.grass.length);
+  });
+
+  it('darkens what the players have not explored, with a line where it begins', () => {
+    const dark = [0, 1, 2, 3].flatMap((y) => [2, 3, 4, 5].map((x) => ({ x, y })));
+    const { all } = draw({ pawns: CRYPT.pawns, creatures: [BRANN, SKELETON], dark });
+    expect(all('dark')).toHaveLength(1);
+    // Four sides between the second column and the third, and nothing along the border of the map.
+    const line = all('dark')[0]!.nextElementSibling!.getAttribute('d')!;
+    expect(line.match(/M/g)).toHaveLength(4);
+    expect(line).toContain('M200 0v100');
+    expect(all('pawn').map((pawn) => pawn.getAttribute('opacity'))).toEqual([null, '0.62']);
+    expect(all('tag').map((tag) => tag.getAttribute('opacity'))).toEqual([null, '0.62']);
+  });
+
+  it('keeps a large pawn clear as soon as one of its cells is explored', () => {
+    const [brann] = CRYPT.pawns;
+    const pawns = [{ ...brann!, size: 2 }];
+    const { all } = draw({ pawns, creatures: [BRANN], dark: [{ x: 1, y: 1 }] });
+    expect(all('pawn')[0]!.getAttribute('opacity')).toBeNull();
+  });
+
+  it('shows the rectangle being drawn, and the door chosen', () => {
+    const swept = { x: 1, y: 2, width: 3, height: 1 };
+    const { all } = draw({ swept, door: { x: 2, y: 0 } });
+    const [rectangle] = all('swept');
+    expect(['x', 'y', 'width', 'height'].map((side) => rectangle!.getAttribute(side))).toEqual([
+      '100',
+      '200',
+      '300',
+      '100',
+    ]);
+    expect(all('door')).toHaveLength(1);
+  });
+
+  it('draws a picture cell by cell, except where another ground covers it', () => {
+    const picture = { id: 'crypt', left: 1000, top: 2000 };
+    const board = paint(createBoard(4, 4, 'picture'), [{ x: 0, y: 0 }], 'water');
+    const { root, all } = draw({
+      board: { ...paint(board, [{ x: 1, y: 0 }], 'wallMark'), picture },
+    });
+    const pieces = all('piece');
+    expect(pieces).toHaveLength(15);
+    expect(pieces[0]!.getAttribute('href')).toBe('/api/pictures/crypt/1001-2000');
+    expect(root.querySelectorAll('pattern')).toHaveLength(2); // the water and the wall
+  });
+
+  it('draws nothing where the players know nothing', () => {
+    const board = {
+      ground: ['  ', ' i'],
+      things: ['  ', ' .'],
+      picture: { id: 'a', left: 5, top: 6 },
+    };
+    const { root, all } = draw({ board });
+    expect(all('piece').map((piece) => piece.getAttribute('href'))).toEqual([
+      '/api/pictures/a/6-7',
+    ]);
+    expect(root.querySelectorAll('pattern')).toHaveLength(0);
   });
 });

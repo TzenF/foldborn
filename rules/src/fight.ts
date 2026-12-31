@@ -14,12 +14,14 @@ import {
   canStand,
   cellsUnder,
   changePawn,
+  fitFog,
   isOut,
   movePawn,
   paintMap,
   setArea,
   tidyFight,
 } from './map-state.ts';
+import { isNoticed } from './fog.ts';
 import { reach, speedOf } from './moves.ts';
 import { type Sheet, type Slots, spendSlot, valueOf } from './sheet.ts';
 
@@ -57,11 +59,11 @@ export function vitalsOf(sheet: Sheet): Vitals {
 
 /** Puts a map and its players together. */
 export function sceneOf(map: MapState, creatures: Cast): Scene {
-  const { ground, things, pawns, marks, fight } = map;
+  const { ground, things, pawns, marks, fight, fog } = map;
   const heroes = creatures
     .filter(({ side }) => side === 'hero')
     .map(({ id, sheet }) => [id, vitalsOf(sheet)]);
-  return { ground, things, pawns, marks, fight, heroes: Object.fromEntries(heroes) };
+  return { ground, things, pawns, marks, fight, fog, heroes: Object.fromEntries(heroes) };
 }
 
 /** Finds a pawn from its identifier. */
@@ -132,7 +134,9 @@ export function startFight<S extends MapState>(
   const counts = new Map<string, number>();
   const numbers = new Map(
     [...pawns]
-      .sort((a, b) => Number(a.hidden) - Number(b.hidden) || a.number - b.number)
+      .sort(
+        (a, b) => Number(isNoticed(state, b)) - Number(isNoticed(state, a)) || a.number - b.number,
+      )
       .map(({ id, creatureId }) => {
         const number = (counts.get(creatureId) ?? 0) + 1;
         counts.set(creatureId, number);
@@ -257,7 +261,7 @@ export function endFight<S extends MapState>(state: S, creatures: Cast, keep: bo
   const known = new Set(creatures.map(({ id }) => id));
   if (!keep) {
     const pawns = before.pawns.filter(({ creatureId }) => known.has(creatureId));
-    return { ...state, ...before, pawns, fight: null };
+    return { ...state, ...before, pawns, fight: null, fog: fitFog(state.fog, before) };
   }
   const pawns = state.pawns
     .filter((pawn) => !isOut(pawn))
@@ -287,10 +291,11 @@ export function cellsLeft(state: MapState, creatures: Cast): number | null {
   return all === null ? null : Math.max(0, all - (state.fight?.moved ?? 0));
 }
 
-/** Leaves out what the players must not guess: unless it is hidden itself, a pawn goes where nobody seems to be. */
+/** Leaves out what the players must not guess: unless they do not see it either, a pawn goes where nobody seems to be. */
 function asSeen<S extends MapState>(state: S): S {
-  if (pawnOf(state, state.fight?.active)?.hidden) return state;
-  return { ...state, pawns: state.pawns.filter(({ hidden }) => !hidden) };
+  const active = pawnOf(state, state.fight?.active);
+  if (active && !isNoticed(state, active)) return state;
+  return { ...state, pawns: state.pawns.filter((pawn) => isNoticed(state, pawn)) };
 }
 
 /** A map, with how the players are doing when a fight knows it. */

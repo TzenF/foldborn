@@ -46,6 +46,36 @@ To add an element: `elements.ts` (its character is stored, so it never changes),
 words in `texts.ts`. The compiler and the tests ask for each of them. A drawing becomes one SVG pattern and the cells that
 use it one path, so a map of 40 by 40 stays light (`shared/areas.ts`).
 
+### A map on the reader's own picture
+
+The page of a new map cuts the picture itself (`Files.cut`): one JPEG per cell, inside the frame the game master lined up.
+The server keeps the pieces (`pictures`, `pieces`), never the whole: a player's browser can then receive exactly what
+was explored, instead of hiding a part of a picture it already has. The name of a piece is its column and its row
+counted from a corner drawn at random (`rules/src/picture.ts`), so an address says nothing of the size or the place.
+Several maps can share one picture; its pieces go away with the last of them.
+
+Such a map has the ground `picture` everywhere, and its size never changes. Five elements are **marks** (`MARKS`): wall,
+door, open door, difficult ground and void. They act like the others and only the game master sees them:
+`playersView` replaces them by the bare picture. The eraser gives the picture back. Walls are whole cells, as on
+the other maps: two rooms parted by a thin line lose a row of cells.
+
+### What is explored
+
+`fog` on a map is nothing, or whether the rest is hidden, how far the characters see, and the explored cells, one
+character per cell. Nothing is hidden until the game master ticks the box, so older maps do not change.
+
+- `sight.ts` finds what one creature sees: a cell counts when a third of it, at least, is in a straight line of its
+  own cells. Walls and closed doors stop the sight; a gate and furniture do not.
+- `explore` (`fog.ts`) runs after each action, on a map and in a fight, and adds what the players' characters see from
+  where they stand: the cell where a move ends counts, not the way there. It belongs to the same step of the undo
+  history, so one undo gives back the move and what it uncovered.
+- A cell hidden again by hand stays so until a character loses sight of it and sees it again: `explore` compares what
+  they saw before the action with what they see after.
+- `playersView` leaves out the dark cells and whoever stands there, then cuts the map one dark cell after the last
+  explored one (`sharedPart`): neither its size nor the place of the group in it travels. The page for the game master
+  draws the same view from the real coordinates.
+- The gate gives a piece of the picture only if its cell is explored (`piecesOf`).
+
 A **creature** belongs to a campaign: a character or a planned enemy. A **pawn** is that creature on one map. The three
 skeletons of a crypt are one creature and three pawns, numbered 1 to 3. A character has one pawn at most per map. A
 creature is a player (`hero`), an enemy (`foe`) or a neutral character (`other`).
@@ -107,7 +137,7 @@ is enough for one table.
 Phones, tablets and other computers on the same Wi-Fi follow through **the gate** (`server/src/gate.ts`): a second server,
 on port 4310, that listens only while an invitation is open. It is the only port open to other devices. It does not hide
 the rest of Foldborn, it does not know it: its routes are the page of the players, the code, what is on the table, and
-the pictures of the pawns shown at that moment. `gate.test.ts` reads every route of `app.ts` and tries it at the gate, so
+the pictures of the pawns and of the cells shown at that moment. `gate.test.ts` reads every route of `app.ts` and tries it at the gate, so
 a route added tomorrow is tried too.
 
 - **The invitation** is one row (`invitation`): a code of four digits, a secret token, the map on the table, hidden or not.
@@ -306,7 +336,8 @@ none if one of them changed in between. Going back is the same request with the 
 ## Files
 
 Pictures and PDFs are stored in the `files` table, so one backup holds everything. The server recognises a file by its
-first bytes, not by its name. The page cuts and shrinks pictures before sending them.
+first bytes, not by its name. The page cuts and shrinks pictures before sending them. The pieces of a map are apart, in
+`pieces`.
 
 ## The trash
 
@@ -384,8 +415,10 @@ Wi-Fi, where nothing answers unless they are invited.
   second kind of address (IPv6); otherwise, the second window remains.
 - If the answer to a save is lost on the way, the next save is refused as if another window had written: reloading shows
   what was saved, and the last action may have to be done again.
-- While a hidden enemy plays, the players' view names nobody and only says who comes next: they can guess that someone
+- While an enemy that is hidden or in the dark plays, the players' view names nobody and only says who comes next: they can guess that someone
   is there. The author chose to keep it so.
+- All the players share what one of their characters sees. Only the cell where a character lands uncovers the map, not the
+  way there, and a picture cannot be lined up again once its map is made.
 - `make restore` brings back every campaign at once: what was done since the copy, in any of them, is replaced.
 - A page left open during a return to a copy still shows the old state, and could save it again: it has to be reloaded.
 - The copies stay on this computer. Without one kept elsewhere, they are lost with it.

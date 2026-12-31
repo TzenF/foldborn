@@ -12,10 +12,11 @@ import {
 } from '@angular/core';
 
 import { type Cell, isInside, thingAt } from '@rules/board';
+import { darkCells, isExplored, isNoticed } from '@rules/fog';
 import { frameOf, healthOf, pawnOf, zoneOf } from '@rules/fight';
 import { type Pawn, isOut, markAt, pawnAt } from '@rules/map-state';
 import { distance } from '@rules/moves';
-import { playersView } from '@rules/players-view';
+import { playersView, sharedPart } from '@rules/players-view';
 import { canLeave } from '../../core/autosave';
 import { DEMO } from '../../core/demo';
 import { Language } from '../../core/language';
@@ -25,6 +26,7 @@ import { BoardView } from '../../shared/board-view';
 import { cellAt, pointAt } from '../../shared/cell-at';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
+import { Sweep } from '../../shared/sweep';
 import { tokensOf } from '../../shared/tokens';
 import { FightNotes, FightStore } from './fight-store';
 import { Finish } from './finish';
@@ -82,19 +84,28 @@ export class FightPage {
     if (this.ending()) return 'end';
     return this.store.scene().fight ? 'play' : 'setup';
   });
+  /** The picture the map is drawn on, if any. */
+  private readonly picture = computed(() => this.store.map()?.picture ?? null);
   /** What the players may know, worked out here with the very rule the server follows for their own window. */
   protected readonly seen = computed(() =>
     playersView(
       this.store.scene(),
       this.store.creatures(),
       this.store.campaign.value()?.world ?? 'medieval',
+      this.picture(),
     ),
+  );
+  /** The first cell on screen counts as this one: the players only have the part of the map that they know. */
+  private readonly corner = computed((): Cell =>
+    this.view() === 'players' ? sharedPart(this.store.scene()) : { x: 0, y: 0 },
   );
   /** Everything to draw on the map, for the view that is open. */
   protected readonly board = computed(() => {
     if (this.view() === 'players') {
       const seen = this.seen();
       return {
+        map: seen,
+        dark: [],
         tokens: seenTokens(seen, this.t()),
         signs: seenSigns(seen),
         zone: seen.zone,
@@ -115,10 +126,12 @@ export class FightPage {
     });
     const isAiming = !!this.store.aim();
     return {
+      map: { ...scene, picture: this.picture() },
+      dark: darkCells(scene),
       tokens,
       signs: scene.marks,
-      // One thing at a time: the cells in gold leave the map to the area.
-      zone: isAiming || this.store.hasArea() ? [] : zone,
+      // One thing at a time: the cells in gold leave the map to the area, and to what is being uncovered.
+      zone: isAiming || this.isSweeping() || this.store.hasArea() ? [] : zone,
       area: isAiming ? this.store.aimed() : (scene.fight?.area ?? []),
       aim: this.store.laid(),
       frame: frameOf(scene, zone, scene.fight?.whole ?? true),
@@ -128,10 +141,20 @@ export class FightPage {
   });
   /** The game master is aiming an area: the pointer and the keys move it, and nothing else. */
   protected readonly isAiming = computed(() => this.view() === 'master' && !!this.store.aim());
+  /** The game master is uncovering the map, or hiding it again: the pointer draws a rectangle. */
+  protected readonly isSweeping = computed(
+    () => this.view() === 'master' && this.store.panel() === 'fog',
+  );
+  protected readonly sweep = new Sweep();
   private readonly map = viewChild<ElementRef<HTMLElement>>('map');
   protected readonly selected = computed(() => this.store.chosen().map(({ id }) => id));
   /** The cell aimed at with the pointer or the arrow keys. */
   protected readonly target = signal<Cell | null>(null);
+  /** The same cell, where it is on screen. */
+  protected readonly aimedAt = computed(() => {
+    const cell = this.target();
+    return cell && !this.isAiming() ? this.onScreen(cell) : null;
+  });
   private readonly grabbed = signal<{ pawnId: string; by: Cell } | null>(null);
   private pressed: Cell | null = null;
   /** The pointer went down while aiming: the area is placed where it comes up. */
@@ -140,7 +163,7 @@ export class FightPage {
   protected readonly tip = computed(() => {
     const cell = this.target();
     const from = pawnOf(this.store.scene(), this.grabbed()?.pawnId ?? this.board().active);
-    if (!cell || !from) return '';
+    if (!cell || !from || this.isSweeping()) return '';
     // A large creature is reached at its closest cell.
     const cells = distance(from, this.pawnAt(cell) ?? cell);
     return cells ? this.t().fight.length(cells) : '';
@@ -156,15 +179,17 @@ export class FightPage {
     const cell = this.target();
     if (!cell) return '';
     const names = this.t().scenery.elements;
-    const thing = thingAt(this.store.scene(), cell);
+    const { x, y } = this.onScreen(cell);
+    const thing = thingAt(this.board().map, { x, y });
     const pawn = this.pawnAt(cell);
     const mark = this.view() === 'master' && markAt(this.store.scene(), cell);
     return [
-      `${cell.x + 1}, ${cell.y + 1}`,
+      `${x + 1}, ${y + 1}`,
       this.tip(),
       thing && names[thing],
       pawn && this.store.nameOf(pawn),
       mark && this.t().fight.marks[mark.kind],
+      !isExplored(this.store.scene(), cell) && this.t().explore.dark,
     ]
       .filter(Boolean)
       .join(', ');
@@ -177,9 +202,9 @@ export class FightPage {
       this.mapId();
       untracked(() => void this.load());
     });
-    // Whoever starts to aim goes on at once with the arrow keys.
+    // Whoever starts to aim or to uncover goes on at once with the arrow keys.
     effect(() => {
-      if (this.isAiming())
+      if (this.isAiming() || this.isSweeping())
         untracked(() => this.map()?.nativeElement.focus({ preventScroll: true }));
     });
     inject(DestroyRef).onDestroy(() => this.store.save.close());
@@ -229,10 +254,11 @@ export class FightPage {
       return this.store.aimAt(this.pointOf(event));
     }
     const cell = this.cellOf(event);
-    if (!isInside(this.store.scene(), cell)) return this.store.clear();
+    if (!this.isOnScreen(cell)) return this.isSweeping() ? undefined : this.store.clear();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     this.pressed = cell;
     this.target.set(cell);
+    if (this.isSweeping()) return this.sweep.start(cell);
     const pawn = this.pawnAt(cell);
     this.grabbed.set(
       pawn ? { pawnId: pawn.id, by: { x: cell.x - pawn.x, y: cell.y - pawn.y } } : null,
@@ -247,8 +273,9 @@ export class FightPage {
     }
     const cell = this.cellOf(event);
     const before = this.target();
+    if (this.pressed) this.sweep.reach(cell, this.store.scene());
     if (cell.x === before?.x && cell.y === before.y) return;
-    this.target.set(isInside(this.store.scene(), cell) ? cell : null);
+    this.target.set(this.isOnScreen(cell) ? cell : null);
   }
 
   /** Drops the pawn or the area where the pointer is, or takes this for a click when it did not move. */
@@ -256,6 +283,10 @@ export class FightPage {
     if (this.isThrowing) {
       this.release();
       return this.store.place();
+    }
+    if (this.pressed && this.sweep.isOn()) {
+      this.store.uncover(this.sweep.end());
+      return this.release();
     }
     const cell = this.cellOf(event);
     const from = this.pressed;
@@ -272,6 +303,7 @@ export class FightPage {
     this.grabbed.set(null);
     this.pressed = null;
     this.isThrowing = false;
+    this.sweep.drop();
   }
 
   /** Lets the arrow keys and Enter do what the pointer does. */
@@ -284,10 +316,19 @@ export class FightPage {
       return event.preventDefault();
     }
     const { frame } = this.board();
-    const cell = this.target() ?? { x: frame.x, y: frame.y };
+    const cell = this.target() ?? this.onMap(frame);
     if (step) {
       const next = this.target() ? { x: cell.x + step.x, y: cell.y + step.y } : cell;
-      if (isInside(this.store.scene(), next)) this.target.set(next);
+      if (!this.isOnScreen(next)) return event.preventDefault();
+      if (!event.shiftKey) this.sweep.drop();
+      else if (this.isSweeping()) {
+        if (!this.sweep.isOn()) this.sweep.start(cell);
+        this.sweep.reach(next, this.store.scene());
+      }
+      this.target.set(next);
+    } else if (this.isSweeping() && (event.key === 'Enter' || event.key === ' ')) {
+      if (!this.sweep.isOn()) this.sweep.start(cell);
+      this.store.uncover(this.sweep.end());
     } else if (event.key === 'Enter' && event.shiftKey) {
       const pawn = this.store.chosen()[0];
       if (pawn && this.view() === 'master') this.store.move(pawn.id, cell);
@@ -303,15 +344,32 @@ export class FightPage {
    */
   private click(cell: Cell, together: boolean): void {
     if (this.view() === 'master') this.store.pick(cell, together || this.store.several());
-    else if (this.seen().zone.some(({ x, y }) => x === cell.x && y === cell.y))
-      this.store.moveActive(cell);
+    else {
+      const { x, y } = this.onScreen(cell);
+      if (this.seen().zone.some((one) => one.x === x && one.y === y)) this.store.moveActive(cell);
+    }
+  }
+
+  /** Tells where a cell of the map is on screen. */
+  private onScreen({ x, y }: Cell): Cell {
+    return { x: x - this.corner().x, y: y - this.corner().y };
+  }
+
+  /** Tells which cell of the map is somewhere on screen. */
+  private onMap({ x, y }: Cell): Cell {
+    return { x: x + this.corner().x, y: y + this.corner().y };
+  }
+
+  /** Tells whether this view shows a cell, dark or not. */
+  private isOnScreen(cell: Cell): boolean {
+    return isInside(this.board().map, this.onScreen(cell));
   }
 
   /** Finds the pawn that this view shows on a cell. */
   private pawnAt(cell: Cell): Pawn | undefined {
     const scene = this.store.scene();
     if (this.view() === 'master') return pawnAt(scene, cell);
-    return pawnAt({ ...scene, pawns: scene.pawns.filter(({ hidden }) => !hidden) }, cell);
+    return pawnAt({ ...scene, pawns: scene.pawns.filter((pawn) => isNoticed(scene, pawn)) }, cell);
   }
 
   /** Writes the hit points of a pawn, for the game master. */
@@ -332,6 +390,6 @@ export class FightPage {
   /** Finds the cell under the pointer. */
   private cellOf(event: PointerEvent): Cell {
     const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    return cellAt(box, this.board().frame, event);
+    return this.onMap(cellAt(box, this.board().frame, event));
   }
 }

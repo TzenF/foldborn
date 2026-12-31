@@ -15,8 +15,9 @@ import type { NewChoice } from '../../rules/src/choices.ts';
 import { typeOf } from '../../rules/src/files.ts';
 import type { NewHandout } from '../../rules/src/handouts.ts';
 import type { Coins, NewLoot } from '../../rules/src/loot.ts';
-import { type MapState, isMapState } from '../../rules/src/map-state.ts';
+import { type MapState, isFog, isMapState } from '../../rules/src/map-state.ts';
 import type { NameChoice } from '../../rules/src/names.ts';
+import { MAX_PICTURE_BYTES, type NewPicture, isPicture } from '../../rules/src/picture.ts';
 import { type ChapterContent, MAX_IMPORT_BYTES, type NewChapter } from '../../rules/src/story.ts';
 import { lastBackup, makeBackup } from './adapters/backups.ts';
 import {
@@ -51,11 +52,12 @@ import {
   undoShare,
   writeLoot,
 } from './adapters/loot.ts';
-import { addMap, renameMap, saveMap } from './adapters/maps.ts';
+import { addMap, addPicturedMap, renameMap, saveMap } from './adapters/maps.ts';
+import { findPiece, fitsPicture } from './adapters/pictures.ts';
 import { listTrash, move } from './adapters/trash.ts';
 import type { Gate } from './gate.ts';
 import { readPlayersView } from './players.ts';
-import { BY_ID, BY_KIND, CHANGED, FILE_NAME, NEW } from './schemas.ts';
+import { BY_ID, BY_KIND, BY_PIECE, CHANGED, FILE_NAME, NEW } from './schemas.ts';
 
 type ById = { Params: { id: string } };
 type ByKind = { Params: { id: string; kind: TrashKind } };
@@ -168,9 +170,34 @@ export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
   app.post<ById & { Body: NewMap }>(
     '/api/campaigns/:id/maps',
     { schema: { params: BY_ID, body: NEW.map } },
-    async (request, reply) => {
-      if (!isBoard(request.body)) return reply.code(400).send({ message: 'Impossible map' });
-      return found(reply, await addMap(pool, request.params.id, trimmed(request.body)), 201);
+    async ({ params, body }, reply) => {
+      const { pictureId = null, fog = null } = body;
+      const isPossible =
+        isBoard(body) && isFog(fog, body) && (await fitsPicture(pool, params.id, pictureId, body));
+      if (!isPossible) return reply.code(400).send({ message: 'Impossible map' });
+      return found(reply, await addMap(pool, params.id, trimmed(body)), 201);
+    },
+  );
+  // A picture arrives already cut: the players only ever receive the pieces they have explored.
+  app.post<ById & { Body: NewPicture }>(
+    '/api/campaigns/:id/maps/picture',
+    { bodyLimit: MAX_PICTURE_BYTES, schema: { params: BY_ID, body: NEW.picture } },
+    async ({ params, body }, reply) => {
+      if (!isPicture(body)) return reply.code(400).send({ message: 'Impossible picture' });
+      return found(reply, await addPicturedMap(pool, params.id, trimmed(body)), 201);
+    },
+  );
+  app.get<{ Params: { id: string; piece: string } }>(
+    '/api/pictures/:id/:piece',
+    { schema: { params: BY_PIECE } },
+    async ({ params }, reply) => {
+      const piece = await findPiece(pool, params.id, params.piece);
+      if (!piece) return found(reply, undefined);
+      return reply
+        .type(piece.type)
+        .header('x-content-type-options', 'nosniff')
+        .header('cache-control', 'private, max-age=31536000, immutable')
+        .send(piece.content);
     },
   );
   app.put<ById & { Body: { name: string } }>(

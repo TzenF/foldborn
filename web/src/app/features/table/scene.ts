@@ -84,6 +84,7 @@ export class Scene {
     width: widthOf(this.view()),
     height: heightOf(this.view()),
   }));
+  private readonly extent = computed(() => `${this.board().width},${this.board().height}`);
   private readonly active = computed(() => this.view().fight?.active ?? null);
   private readonly followed = computed(() => {
     const { frame, pawns } = this.view();
@@ -111,6 +112,11 @@ export class Scene {
       this.active();
       this.chosen.set(null);
       this.panel().nativeElement.scrollTop = 0; // someone may have scrolled through the equipment
+    });
+    // What was looked at is counted from a corner of the map, which moves when they discover more of it.
+    effect(() => {
+      this.extent();
+      this.chosen.set(null);
     });
     inject(DestroyRef).onDestroy(() => this.fingers.clear());
   }

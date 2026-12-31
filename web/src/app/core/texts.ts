@@ -9,6 +9,7 @@ import type { DocumentProblem, Lost } from './documents';
 import { CAST_EN, CAST_FR } from './cast-texts';
 import { CHOICES_EN, CHOICES_FR } from './choice-texts';
 import { CLUES_EN, CLUES_FR, HANDOUTS_EN, HANDOUTS_FR, LAST_EN, LAST_FR } from './clue-texts';
+import { EXPLORE_EN, EXPLORE_FR, PICTURE_EN, PICTURE_FR } from './explore-texts';
 import { FIGHT_EN, FIGHT_FR } from './fight-texts';
 import { of } from './french';
 import { LOOT_EN, LOOT_FR } from './loot-texts';
@@ -26,6 +27,8 @@ export const EN = {
   clues: CLUES_EN,
   handouts: HANDOUTS_EN,
   last: LAST_EN,
+  explore: EXPLORE_EN,
+  picture: PICTURE_EN,
   fight: FIGHT_EN,
   states: STATES_EN,
   choices: CHOICES_EN,
@@ -481,6 +484,12 @@ export const EN = {
       machine: 'Machine',
       car: 'Car',
       streetlamp: 'Streetlamp',
+      picture: 'Picture',
+      wallMark: 'Wall',
+      doorMark: 'Door',
+      openDoorMark: 'Open door',
+      slowMark: 'Difficult terrain',
+      voidMark: 'Chasm',
     } satisfies Record<Element, string>,
     /** Other words that find an element. */
     words: {
@@ -554,6 +563,12 @@ export const EN = {
       machine: 'engine generator',
       car: 'vehicle road',
       streetlamp: 'light street',
+      picture: 'map',
+      wallMark: 'mark',
+      doorMark: 'mark',
+      openDoorMark: 'mark',
+      slowMark: 'mark',
+      voidMark: 'mark',
     } satisfies Record<Element, string>,
     first: {
       castle: 'For a castle',
@@ -906,6 +921,8 @@ export const FR: Texts = {
   clues: CLUES_FR,
   handouts: HANDOUTS_FR,
   last: LAST_FR,
+  explore: EXPLORE_FR,
+  picture: PICTURE_FR,
   fight: FIGHT_FR,
   states: STATES_FR,
   choices: CHOICES_FR,
@@ -1359,6 +1376,12 @@ export const FR: Texts = {
       machine: 'Machine',
       car: 'Voiture',
       streetlamp: 'Lampadaire',
+      picture: 'Image',
+      wallMark: 'Mur',
+      doorMark: 'Porte',
+      openDoorMark: 'Porte ouverte',
+      slowMark: 'Terrain difficile',
+      voidMark: 'Vide',
     },
     /** Other words that find an element. */
     words: {
@@ -1432,6 +1455,12 @@ export const FR: Texts = {
       machine: 'moteur générateur',
       car: 'véhicule route',
       streetlamp: 'lumière rue réverbère',
+      picture: 'carte',
+      wallMark: 'marque',
+      doorMark: 'marque',
+      openDoorMark: 'marque',
+      slowMark: 'marque',
+      voidMark: 'marque',
     },
     first: {
       castle: 'Pour un château',

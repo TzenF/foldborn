@@ -5,6 +5,7 @@ import { NEW, PNG, type TestedApi, testApi } from '../../server/tests/shared.ts'
 import { Backend } from '../src/backend.ts';
 import type { Data } from '../src/data.ts';
 import { MemoryKeeper } from '../src/keeper.ts';
+import { readPieces } from '../src/pictures.ts';
 
 const DAY = 86_400_000;
 let keeper = new MemoryKeeper();
@@ -41,14 +42,20 @@ const api: TestedApi = {
     }));
     return { status: 200, type: type.is, content };
   },
+  /** Reads a piece where it is kept. */
+  async piece(id, name) {
+    const file = await keeper.file(id);
+    const piece = file && readPieces(file)[name];
+    return piece ? Buffer.from(piece, 'base64') : null;
+  },
   /** Forgets everything. */
   async empty() {
     keeper = new MemoryKeeper();
   },
   /** Moves the trash back in time. */
   ageTrash: (days) =>
-    change(({ campaigns }) => {
-      for (const one of campaigns) one.deletedAt &&= Date.now() - days * DAY;
+    change(({ campaigns, maps }) => {
+      for (const one of [...campaigns, ...maps]) one.deletedAt &&= Date.now() - days * DAY;
     }),
   /** Moves the files back in time. */
   ageFiles: (days) =>

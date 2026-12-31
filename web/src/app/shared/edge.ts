@@ -1,16 +1,18 @@
-import type { Cell } from '@rules/board';
+import { type Board, type Cell, isInside } from '@rules/board';
 import type { PlacedArea } from '@rules/effect-area';
 import { CELL } from './areas';
 
-/** Draws the line around some cells, wherever they stop. */
-export function edgeOf(cells: readonly Cell[]): string {
+/** Draws the line around some cells, wherever they stop; on a board, not along its border. */
+export function edgeOf(cells: readonly Cell[], board?: Board): string {
   const inside = new Set(cells.map(({ x, y }) => `${x},${y}`));
   return [...inside]
     .map((key) => key.split(',').map(Number) as [number, number])
     .map(([x, y]) => {
       /** Draws a side of a cell when the cells stop there. */
       const side = (dx: number, dy: number, path: string) =>
-        inside.has(`${x + dx},${y + dy}`) ? '' : path;
+        inside.has(`${x + dx},${y + dy}`) || (board && !isInside(board, { x: x + dx, y: y + dy }))
+          ? ''
+          : path;
       const [left, top] = [x * CELL, y * CELL];
       return (
         side(0, -1, `M${left} ${top}h${CELL}`) +

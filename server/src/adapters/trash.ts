@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { TRASH_DAYS, type TrashItem, type TrashKind } from '../../../rules/src/campaign.ts';
 import { inTransaction } from './database.ts';
+import { dropUnused, pictureOf } from './pictures.ts';
 
 /** The only place where the name of a table enters a query: it comes from this list, never from a request. */
 const TABLES: Record<TrashKind, string> = {
@@ -43,6 +44,7 @@ export async function emptyOld(pool: pg.Pool): Promise<void> {
       TRASH_DAYS,
     ]);
   }
+  await dropUnused(pool);
 }
 
 /** Lists the trash, the latest thrown first. What a thrown campaign contains goes with it, without its own line. */
@@ -60,7 +62,8 @@ export async function listTrash(pool: pg.Pool): Promise<TrashItem[]> {
          FROM campaigns t WHERE t.deleted_at IS NOT NULL
        UNION ALL
        SELECT t.deleted_at, json_build_object('kind', 'maps', 'id', t.id, 'name', t.name,
-                'daysLeft', ${left}, 'campaign', c.name, 'ground', t.ground, 'things', t.things)
+                'daysLeft', ${left}, 'campaign', c.name, 'ground', t.ground, 'things', t.things,
+                'picture', ${pictureOf('t')})
          FROM maps t JOIN campaigns c ON c.id = t.campaign_id
         WHERE t.deleted_at IS NOT NULL AND c.deleted_at IS NULL
        UNION ALL

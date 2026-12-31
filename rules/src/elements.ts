@@ -28,6 +28,10 @@ const GROUND = {
   water: { symbol: 'e', effect: 'slow' },
   lava: { symbol: 'l', effect: 'fall' },
   chasm: { symbol: 'v', effect: 'fall' },
+  // The picture of the game master, and two marks on it.
+  picture: { symbol: 'i', effect: 'walk' },
+  slowMark: { symbol: 'x', effect: 'slow' },
+  voidMark: { symbol: 'o', effect: 'fall' },
 } as const satisfies Record<string, Kind>;
 
 /** What stands on a ground: a cell has one, or none. */
@@ -85,6 +89,9 @@ const THING = {
   machine: { symbol: 'g', effect: 'block' },
   car: { symbol: 'V', effect: 'block' },
   streetlamp: { symbol: 'y', effect: 'block' },
+  wallMark: { symbol: '1', effect: 'block', full: true },
+  doorMark: { symbol: '2', effect: 'open', full: true },
+  openDoorMark: { symbol: '3', effect: 'walk' },
 } as const satisfies Record<string, Kind>;
 
 export type Ground = keyof typeof GROUND;
@@ -94,11 +101,28 @@ export type Element = Ground | Thing;
 /** Stands for "nothing on this ground" in the rows of a map. */
 export const NOTHING = '.';
 
-export const GROUNDS = Object.keys(GROUND) as Ground[];
-export const THINGS = Object.keys(THING) as Thing[];
+/** What the game master says about their own picture, cell by cell. The picture shows it already: the players never see it. */
+export const MARKS = [
+  'wallMark',
+  'doorMark',
+  'openDoorMark',
+  'slowMark',
+  'voidMark',
+] as const satisfies readonly Element[];
+
+/** Tells whether an element only goes on the picture of the game master: a mark, or the picture itself. */
+export function isOnPicture(element: Element): boolean {
+  return element === 'picture' || MARKS.some((mark) => mark === element);
+}
+
+const ALL_GROUNDS = Object.keys(GROUND) as Ground[];
+const ALL_THINGS = Object.keys(THING) as Thing[];
+/** What can be drawn on any map. */
+export const GROUNDS = ALL_GROUNDS.filter((ground) => !isOnPicture(ground));
+export const THINGS = ALL_THINGS.filter((thing) => !isOnPicture(thing));
 const KINDS: Record<Element, Kind> = { ...GROUND, ...THING };
-const GROUND_OF = new Map(GROUNDS.map((ground) => [KINDS[ground].symbol, ground]));
-const THING_OF = new Map(THINGS.map((thing) => [KINDS[thing].symbol, thing]));
+const GROUND_OF = new Map(ALL_GROUNDS.map((ground) => [KINDS[ground].symbol, ground]));
+const THING_OF = new Map(ALL_THINGS.map((thing) => [KINDS[thing].symbol, thing]));
 
 /** The families everything is sorted into, for who looks without knowing a name. */
 export const FAMILIES = {
@@ -180,10 +204,21 @@ const OPENED: Partial<Record<Thing, Thing>> = {
   door: 'openDoor',
   gate: 'openGate',
   airlock: 'openAirlock',
+  doorMark: 'openDoorMark',
 };
 const CLOSED = new Map(Object.entries(OPENED).map(([closed, open]) => [open, closed as Thing]));
 
 /** Gives a door the other way round: open if it is closed, closed if it is open; nothing for the rest. */
 export function turned(thing: Thing): Thing | undefined {
   return OPENED[thing] ?? CLOSED.get(thing);
+}
+
+/** Tells whether nobody sees through a thing: a wall or a closed door. One sees through a window and over a table. */
+export function isOpaque(thing: Thing): boolean {
+  return isFull(thing) && thing !== 'window' && ['block', 'open'].includes(effectOf(thing));
+}
+
+/** Tells whether a thing closes a place: a wall, a window, any door. Whoever sees the place sees where it stops. */
+export function isEdge(thing: Thing): boolean {
+  return isOpaque(thing) || thing === 'window' || turned(thing) !== undefined;
 }

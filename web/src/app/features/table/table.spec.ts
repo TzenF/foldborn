@@ -13,7 +13,7 @@ describe('TablePage', () => {
   /** Puts a map in the window. */
   const seen = (state: typeof scene): TableView => ({
     kind: 'map',
-    view: playersView(state, CAST, 'medieval'),
+    view: playersView(state, CAST, 'medieval', null),
   });
   const waiting = seen(scene);
   const playing = seen(startFight(scene, CAST, { p1: 9, p2: 12 }));

@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { MAX_WORDS } from '@rules/campaign';
+import { typeOf } from '@rules/files';
+import { type Part, cellsOf } from '@rules/picture';
 import { Api } from './api';
 
 export type FileProblem = 'notPdf' | 'notPicture' | 'tooLarge' | 'failed';
@@ -14,6 +16,10 @@ export interface Square {
 
 const ICON_SIDE = 384;
 const LANDSCAPE_SIDE = 1920;
+/** The largest piece of a picture cut for a map, in pixels: a cell is never larger on a screen. */
+const PIECE_SIDE = 140;
+/** The heaviest picture that the server keeps. */
+const MAX_WEIGHT = 10 * 1024 * 1024;
 
 /** Reads the files of the reader, prepares the pictures, and keeps everything with the campaign. */
 @Injectable({ providedIn: 'root' })
@@ -34,6 +40,33 @@ export class Files {
   /** Opens a picture, whatever its name claims. */
   async open(file: Blob): Promise<ImageBitmap | 'notPicture'> {
     return createImageBitmap(file).catch(() => 'notPicture' as const);
+  }
+
+  /** Opens the picture of a map; tells why when it cannot be one. */
+  async openMap(file: File): Promise<ImageBitmap | 'pdf' | 'notPicture' | 'tooLarge'> {
+    const type = typeOf(new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+    if (type === 'application/pdf') return 'pdf';
+    if (!type) return 'notPicture';
+    return file.size > MAX_WEIGHT ? 'tooLarge' : this.open(file);
+  }
+
+  /** Cuts a part of a picture in one piece per cell, row by row, each one written in base 64. */
+  async cut(picture: ImageBitmap, part: Part, columns: number, rows: number): Promise<string[]> {
+    const [width, height] = [part.width / columns, part.height / rows];
+    const side = Math.max(1, Math.min(PIECE_SIDE, Math.round(width)));
+    const { canvas, brush } = board(side, side);
+    const pieces: string[] = [];
+    for (const { x, y } of cellsOf(columns, rows)) {
+      // The page stays alive between two rows.
+      if (!x) await new Promise((resolve) => setTimeout(resolve));
+      const [left, top] = [part.x + x * width, part.y + y * height];
+      // What is transparent becomes paper: a JPEG would make it black, like the ink.
+      brush.fillStyle = 'white';
+      brush.fillRect(0, 0, side, side);
+      brush.drawImage(picture, left, top, width, height, 0, 0, side, side);
+      pieces.push(canvas.toDataURL('image/jpeg', 0.85).split(',')[1]!);
+    }
+    return pieces;
   }
 
   /** Keeps a landscape, no larger than a screen, and tells its average colour. */

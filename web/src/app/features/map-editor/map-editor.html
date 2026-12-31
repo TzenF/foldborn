@@ -96,16 +96,21 @@
       (keydown)="type($event)"
     >
       <app-board-view
-        [board]="shown()"
+        [board]="drawn()"
         [pawns]="shown().pawns"
         [creatures]="creatures()"
         [signs]="shown().marks"
         [selected]="selectedId() ? [selectedId()!] : []"
         [picked]="mark() ?? null"
+        [door]="door()?.cell ?? null"
+        [dark]="dark()"
+        [swept]="sweep.frame()"
         [target]="target()"
       />
     </div>
-    <p id="board-help" class="visually-hidden">{{ t().boardHelp }}</p>
+    <p id="board-help" class="visually-hidden">
+      {{ t().boardHelp }} {{ showing() === null ? '' : t().explore.keys }}
+    </p>
     <p class="visually-hidden" aria-live="polite" data-testid="spoken">{{ spoken() }}</p>
 
     <p class="hint" data-testid="hint">{{ notice() || hint() }}</p>
@@ -128,6 +133,7 @@
         @case ('scenery') {
           <app-palette
             [place]="map()!.place"
+            [onPicture]="!!picture()"
             [used]="element()"
             (taken)="use({ kind: 'draw', brush: $event })"
           >
@@ -139,7 +145,7 @@
                   class="button"
                   data-testid="erase"
                   [attr.aria-pressed]="isErasing()"
-                  (click)="use({ kind: 'draw', brush: 'nothing' })"
+                  (click)="use({ kind: 'draw', brush: eraser() })"
                 >
                   {{ t().scenery.erase }}
                 </button>
@@ -190,6 +196,16 @@
                   <ng-container [ngTemplateOutlet]="move" />
                 </div>
               } @else {
+                @if (door(); as door) {
+                  <button
+                    type="button"
+                    class="button"
+                    data-testid="turn-door"
+                    (click)="turnDoor(door.cell)"
+                  >
+                    {{ isShut(door.thing) ? t().explore.open : t().explore.shut }}
+                  </button>
+                }
                 <ng-container [ngTemplateOutlet]="move" />
               }
             }
@@ -263,31 +279,42 @@
           }
         }
         @case ('map') {
-          <h2>{{ t().mapSize }}</h2>
-          <div class="pair">
-            <label class="field">
-              {{ t().start.width }}
-              <input
-                type="number"
-                data-testid="width"
-                [min]="limits.min"
-                [max]="limits.max"
-                [value]="width()"
-                (change)="resize($event, 'width')"
-              />
-            </label>
-            <label class="field">
-              {{ t().start.height }}
-              <input
-                type="number"
-                data-testid="height"
-                [min]="limits.min"
-                [max]="limits.max"
-                [value]="height()"
-                (change)="resize($event, 'height')"
-              />
-            </label>
-          </div>
+          <app-fog-settings
+            [fog]="shown().fog"
+            [isShown]="isOnTable()"
+            [tool]="showing()"
+            (turned)="hideUnexplored($event)"
+            (lit)="light($event)"
+            (used)="use({ kind: 'fog', shown: $event })"
+            (covered)="coverAll()"
+          />
+          @if (!picture()) {
+            <h2>{{ t().mapSize }}</h2>
+            <div class="pair">
+              <label class="field">
+                {{ t().start.width }}
+                <input
+                  type="number"
+                  data-testid="width"
+                  [min]="limits.min"
+                  [max]="limits.max"
+                  [value]="width()"
+                  (change)="resize($event, 'width')"
+                />
+              </label>
+              <label class="field">
+                {{ t().start.height }}
+                <input
+                  type="number"
+                  data-testid="height"
+                  [min]="limits.min"
+                  [max]="limits.max"
+                  [value]="height()"
+                  (change)="resize($event, 'height')"
+                />
+              </label>
+            </div>
+          }
           @if (!tales().length) {
             <app-note-loot [campaignId]="id()" (saved)="update($event)" />
           }
@@ -329,7 +356,7 @@
         @if (element(); as element) {
           <app-element-icon [element]="element" />
           <strong>{{ t().scenery.elements[element] }}</strong>
-          <span>{{ t().scenery.effects[effectOf(element)] }}</span>
+          <span>{{ effectOf(element) }}</span>
         } @else if (placed(); as creature) {
           <app-creature-token [look]="creature" />
           <strong>{{ creature.name }}</strong>
@@ -341,7 +368,11 @@
           <span>{{ t().fight.hintMark }}</span>
         } @else if (isErasing()) {
           <strong>{{ t().scenery.erase }}</strong>
-          <span>{{ t().scenery.hintErase }}</span>
+          <span>{{ picture() ? t().picture.hintErase : t().scenery.hintErase }}</span>
+        } @else if (door(); as door) {
+          <app-element-icon [element]="door.thing" />
+          <strong data-testid="door-name">{{ doorName(door.thing) }}</strong>
+          <span>{{ doorEffect(door.thing) }}</span>
         } @else {
           <strong>{{ t().scenery.move }}</strong>
           <span>{{ tab() === 'pawns' ? t().scenery.pickPawn : t().scenery.pick }}</span>

@@ -37,7 +37,7 @@ export class MemoryKeeper implements Keeper {
     this.data = copy;
     if (outcome.file) this.files.set(outcome.file.id, outcome.file.content);
     for (const id of this.files.keys())
-      if (!copy.files.some((file) => file.id === id)) this.files.delete(id);
+      if (![...copy.files, ...copy.pictures].some((kept) => kept.id === id)) this.files.delete(id);
     return outcome;
   }
 

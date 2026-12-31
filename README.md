@@ -63,6 +63,9 @@ passes the same tests as the server for the answers they share. [The online demo
 - an icon for each player, drawn or cut from your own picture, independent of the sheet;
 - 22 maps ready to use, for sixteen kinds of places from a castle to a drifting ship: take one, change everything, the
   model stays as it was. Or start from an empty ground, or from a copy of another map;
+- your own picture as a map: line up the grid, mark the walls and the doors, which the players never see, and play;
+- what the players have not explored stays hidden, if you want: their characters uncover the map as they move, a door
+  opens on the next room, and their screens never receive the rest;
 - 70 grounds and elements to draw with: those that suit the place come first, a search finds the others by name, and each
   one says whether you can walk on it;
 - a whole fight: groups of enemies placed in one click, some of them hidden, traps and notes, the order of the turns, how

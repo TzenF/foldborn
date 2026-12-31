@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import type { Campaign } from '@rules/campaign';
 import type { MapState } from '@rules/map-state';
 import { Api } from '../../core/api';
 import { OPENED, fakeInvitations } from '../../testing/invitation';
@@ -458,5 +459,159 @@ describe('MapEditor', () => {
   it('reminds that the players see this map while it is on the table', async () => {
     const { root } = await open();
     expect(byId(root, 'on-table').textContent).toContain('The players see this map');
+  });
+
+  describe('a map that hides what is not explored', () => {
+    /** The crypt, cut in two by a wall with a door: Brann on the left, the skeleton on the right. */
+    const CUT: Campaign = {
+      ...MILL,
+      maps: [{ ...CRYPT, things: ['######', '#.#..#', '#.+..#', '######'] }],
+    };
+    const OPEN_DOOR = ['######', '#.#..#', '#./..#', '######'];
+
+    /** Opens it and hides what Brann does not see. */
+    async function hide() {
+      const page = await open('crypt', undefined, undefined, CUT);
+      page.click('tab-map');
+      page.click('hide-unexplored');
+      return page;
+    }
+
+    it('keeps what the characters see, and one undo shows the whole map again', async () => {
+      const { root, click, saved } = await hide();
+      expect((await saved())!.fog).toEqual({
+        on: true,
+        far: null,
+        seen: ['ooo...', 'ooo...', 'ooo...', 'ooo...'],
+      });
+      expect(root.querySelector('[data-testid="dark"]')).not.toBeNull();
+      click('undo');
+      expect((await saved())!.fog).toBeNull();
+      expect(root.querySelector('[data-testid="dark"]')).toBeNull();
+    });
+
+    it('opens a door outside a fight, which shows what is behind it in one action', async () => {
+      const { root, click, point, saved } = await hide();
+      point('pointerdown', 2, 2);
+      point('pointerup', 2, 2);
+      expect(byId(root, 'door-name').textContent).toBe('Closed door');
+      expect(byId(root, 'chosen').textContent).toContain('It stops steps and sight');
+      expect(byId(root, 'hint').textContent).toContain('will appear on the screens');
+      expect(byId(root, 'turn-door').textContent!.trim()).toBe('Open');
+      click('turn-door');
+      expect(byId(root, 'turn-door').textContent!.trim()).toBe('Close');
+      point('pointerdown', 1, 1);
+      point('pointermove', 1, 2);
+      point('pointerup', 1, 2);
+      const after = (await saved())!;
+      expect(after.things).toEqual(OPEN_DOOR);
+      expect(after.fog!.seen[2]).toBe('oooooo');
+      click('undo');
+      expect((await saved())!.fog!.seen[2]).not.toBe('oooooo');
+    });
+
+    it('uncovers a rectangle by hand, a click being one cell, and hides it again', async () => {
+      const { root, click, point, saved } = await hide();
+      click('uncover');
+      expect(byId(root, 'uncover').getAttribute('aria-pressed')).toBe('true');
+      expect(byId(root, 'hint').textContent).toContain('what you want to uncover');
+      point('pointerdown', 5, 0);
+      point('pointermove', 3, 1);
+      expect(byId(root, 'swept').getAttribute('width')).toBe('300');
+      point('pointerup', 3, 1);
+      expect((await saved())!.fog!.seen).toEqual(['oooooo', 'oooooo', 'ooo...', 'ooo...']);
+      click('cover');
+      point('pointerdown', 4, 0);
+      point('pointerup', 4, 0);
+      expect((await saved())!.fog!.seen[0]).toBe('oooo.o');
+      click('undo');
+      click('undo');
+      expect((await saved())!.fog!.seen[0]).toBe('ooo...');
+      click('uncover');
+      point('pointerdown', 3, 3);
+      point('pointerup', 3, 3);
+      click('cover-all');
+      expect((await saved())!.fog!.seen[3]).toBe('ooo...');
+    });
+
+    it('uncovers with the keyboard alone, and says what is dark', async () => {
+      const { root, fixture, click, press, saved } = await hide();
+      click('uncover');
+      /** Goes to the right while Shift is held. */
+      const extend = () => {
+        const keys = { key: 'ArrowRight', shiftKey: true, bubbles: true };
+        byId(root, 'board').dispatchEvent(new KeyboardEvent('keydown', keys));
+        fixture.detectChanges();
+      };
+      for (let step = 0; step < 4; step += 1) press('ArrowRight');
+      expect(byId(root, 'spoken').textContent).toContain('not explored');
+      extend();
+      extend();
+      press('Enter');
+      expect((await saved())!.fog!.seen[0]).toBe('oooooo');
+      click('cover');
+      press('Enter');
+      expect((await saved())!.fog!.seen[0]).toBe('ooooo.');
+    });
+
+    it('lets go of the tool with Escape', async () => {
+      const { root, click, point } = await hide();
+      click('uncover');
+      point('pointerdown', 4, 1);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      point('pointermove', 5, 1);
+      expect(root.querySelector('[data-testid="swept"]')).toBeNull();
+      expect(byId(root, 'uncover').getAttribute('aria-pressed')).toBe('false');
+    });
+  });
+
+  describe('a map drawn on a picture', () => {
+    const PICTURE: Campaign = {
+      ...MILL,
+      maps: [
+        {
+          ...CRYPT,
+          ground: ['iiiiii', 'iiiiii', 'iiiiii', 'iiiiii'],
+          things: ['......', '......', '......', '......'],
+          picture: { id: 'plan', left: 1000, top: 2000 },
+        },
+      ],
+    };
+
+    it('offers its marks first, and the eraser gives the picture back', async () => {
+      const { root, click, point, saved } = await open('crypt', undefined, undefined, PICTURE);
+      expect(root.querySelectorAll('[data-testid="piece"]')).toHaveLength(24);
+      const shelves = [...root.querySelectorAll('app-palette h2')].map((title) =>
+        title.textContent!.trim(),
+      );
+      expect(shelves.slice(0, 2)).toEqual(['Mark the picture', 'Place on the picture']);
+      click('tool-wallMark');
+      expect(byId(root, 'chosen').textContent).toContain('It stops steps and sight');
+      expect(byId(root, 'hint').textContent).toContain('never see these marks');
+      point('pointerdown', 0, 0);
+      point('pointermove', 2, 0);
+      point('pointerup', 2, 0);
+      expect((await saved())!.things[0]).toBe('111...');
+      click('tool-slowMark');
+      point('pointerdown', 2, 0);
+      point('pointerup', 2, 0);
+      expect(await saved()).toMatchObject({ ground: ['iixiii', 'iiiiii', 'iiiiii', 'iiiiii'] });
+      click('erase');
+      expect(byId(root, 'erase').getAttribute('aria-pressed')).toBe('true');
+      point('pointerdown', 0, 0);
+      point('pointermove', 2, 0);
+      point('pointerup', 2, 0);
+      expect(await saved()).toMatchObject({
+        ground: ['iiiiii', 'iiiiii', 'iiiiii', 'iiiiii'],
+        things: ['......', '......', '......', '......'],
+      });
+    });
+
+    it('keeps the size it was cut at', async () => {
+      const { root, click } = await open('crypt', undefined, undefined, PICTURE);
+      click('tab-map');
+      expect(root.querySelector('[data-testid="width"]')).toBeNull();
+      expect(root.querySelector('[data-testid="hide-unexplored"]')).not.toBeNull();
+    });
   });
 });

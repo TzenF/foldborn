@@ -4,11 +4,14 @@ import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createBoard } from '../../rules/src/board.ts';
+import { createBoard, paint } from '../../rules/src/board.ts';
+import type { CombatMap } from '../../rules/src/campaign.ts';
+import { hideUnexplored, uncover } from '../../rules/src/fog.ts';
 import type { Handout } from '../../rules/src/handouts.ts';
 import type { Invitation } from '../../rules/src/invitation.ts';
 import { NEW_PAWN } from '../../rules/src/map-state.ts';
 import { sceneOf, startFight } from '../../rules/src/fight.ts';
+import { cellsOf, pieceOf } from '../../rules/src/picture.ts';
 import { EMPTY_SHEET } from '../../rules/src/sheet.ts';
 import { EMPTY_CHAPTER } from '../../rules/src/story.ts';
 import { connect, migrate } from '../src/adapters/database.ts';
@@ -208,7 +211,7 @@ describe('the invitation', () => {
     ];
     const { json: campaign } = await master('GET', `/campaigns/${hall.campaignId}`);
     const { version, ground, things, marks, fight: begun } = campaign.maps[0];
-    const state = { version, ground, things, marks, pawns, fight: begun, heroes: [] };
+    const state = { version, ground, things, marks, pawns, fight: begun, fog: null, heroes: [] };
     expect((await master('PUT', `/maps/${hall.id}/state`, state)).status).toBe(200);
     const { code } = await invite(hall.id);
     const { cookie } = await enter(code);
@@ -229,7 +232,7 @@ describe('the invitation', () => {
     const { cookie } = await enter((await invite(hall.id)).code);
     const before = (await look(cookie)).body;
     const { ground, things } = mine;
-    const state = { version: 1, ground, things, pawns: [], fight: null, heroes: [] };
+    const state = { version: 1, ground, things, pawns: [], fight: null, fog: null, heroes: [] };
     const marks = [{ id: FOE, x: 1, y: 1, kind: 'trap', text: 'SECRET', shown: true }];
     expect((await master('PUT', `/maps/${mine.id}/state`, { ...state, marks })).status).toBe(200);
     await soon();
@@ -453,6 +456,75 @@ describe('what is shown in place of the map', () => {
   });
 });
 
+describe('a map in the dark', () => {
+  /** Puts on the table a picture whose left half is explored by Wren, up to a marked wall. */
+  async function crypt() {
+    const { campaign, wren, spy } = await table();
+    const pieces = cellsOf(6, 4).map((_, at) =>
+      Buffer.concat([PNG, Buffer.from([at])]).toString('base64'),
+    );
+    const sent = { name: 'SECRET crypt', place: 'cave', width: 6, height: 4, pieces };
+    const map: CombatMap = (await master('POST', `/campaigns/${campaign.id}/maps/picture`, sent))
+      .json;
+    const wall = [0, 1, 2, 3].map((y) => ({ x: 2, y }));
+    const pawns = [
+      { ...NEW_PAWN, id: HERO, creatureId: wren.id, number: 1, x: 0, y: 1 },
+      { ...NEW_PAWN, id: FOE, creatureId: spy.id, number: 1, x: 4, y: 1 },
+    ];
+    const marked = { ...map, ...paint(map, wall, 'wallMark'), pawns };
+    const dark = hideUnexplored(marked, (id) => id === wren.id, true);
+    /** Saves a state of the map. */
+    const save = ({ ground, things, fog, version }: CombatMap) => {
+      const state = { ground, things, pawns, marks: [], fight: null, fog, version, heroes: [] };
+      return master('PUT', `/maps/${map.id}/state`, state);
+    };
+    expect((await save(dark)).status).toBe(200);
+    const { cookie } = await enter((await invite(map.id)).code);
+    /** Asks for the piece of a cell from another device. */
+    const ask = (x: number, y: number, headers: { cookie?: string } = { cookie }) =>
+      door.inject({
+        url: `/api/pictures/${map.picture!.id}/${pieceOf(map.picture!, { x, y })}`,
+        headers,
+      });
+    return { map: dark, cookie, save, ask };
+  }
+
+  it('only gives the pieces that are explored, to the screens of the table', async () => {
+    const { ask, cookie } = await crypt();
+    const given = await Promise.all(cellsOf(6, 4).map(({ x, y }) => ask(x, y)));
+    expect(given.map(({ statusCode }) => statusCode)).toEqual(
+      cellsOf(6, 4).map(({ x }) => (x < 3 ? 200 : 404)),
+    );
+    expect([...given[8]!.rawPayload]).toEqual([...PNG, 8]);
+    expect(given[8]!.headers['content-type']).toBe('image/png');
+    expect((await ask(0, 0, {})).statusCode).toBe(404);
+    // What the screens receive names none of the other pieces, nor the marks, nor who waits there.
+    const { body, json } = await look(cookie);
+    expect(body).not.toMatch(/SECRET|Spy|22222222/);
+    expect(json.view.ground).toEqual(['     ', ...Array(4).fill(' iii '), '     ']);
+    expect(json.view.things[1]).toBe(' ... ');
+  });
+
+  it('gives a piece once it is uncovered, and refuses it again once it is hidden', async () => {
+    const { map, save, ask } = await crypt();
+    const cell = [{ x: 5, y: 3 }];
+    const shown = uncover({ ...map, version: 2 }, cell, true);
+    await save(shown);
+    await soon();
+    expect((await ask(5, 3)).statusCode).toBe(200);
+    expect((await ask(4, 3)).statusCode).toBe(404);
+    await save({ ...uncover(shown, cell, false), version: 3 });
+    await soon();
+    expect((await ask(5, 3)).statusCode).toBe(404);
+  });
+
+  it('gives no piece while the map is off the table', async () => {
+    const { map, ask } = await crypt();
+    await master('PUT', '/invitation/table', { mapId: map.id, hidden: true });
+    expect((await ask(0, 0)).statusCode).toBe(404);
+  });
+});
+
 describe('the door open to the other devices', () => {
   it('refuses every address of Foldborn, read or written, even with the code', async () => {
     const { campaign, hall, wren, face, fight } = await table();
@@ -469,7 +541,10 @@ describe('the door open to the other devices', () => {
     for (const [, path] of routes) {
       for (const method of ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'] as const) {
         for (const id of [campaign.id, hall.id, wren.id, face]) {
-          const at = path.replace(/:kind(\([^)]*\))?/, 'maps').replace(/:\w+(\([^)]*\))?/g, id);
+          const at = path
+            .replace(/:kind(\([^)]*\))?/, 'maps')
+            .replace(':piece', '1000-1000')
+            .replace(/:\w+(\([^)]*\))?/g, id);
           const response = await door.inject({
             ...{ method, url: at, headers: { cookie } },
             ...(method !== 'GET' && { payload: { name: 'Changed', mapId: hall.id } }),

@@ -1,4 +1,4 @@
-import { MAX_SIDE } from '../../rules/src/board.ts';
+import { MAX_SIDE, MIN_SIDE } from '../../rules/src/board.ts';
 import { COLORS, FIGURES, MAX_NAME, MAX_TEXT, MAX_WORDS, SIDES } from '../../rules/src/campaign.ts';
 import {
   CASTERS,
@@ -22,6 +22,7 @@ import {
   MAX_STATES,
 } from '../../rules/src/map-state.ts';
 import { MAX_OWN_NAMES, NAME_LISTS } from '../../rules/src/names.ts';
+import { MAX_PIECE } from '../../rules/src/picture.ts';
 import { MAP_PLACE_NAMES } from '../../rules/src/places.ts';
 import {
   ABILITIES,
@@ -248,7 +249,23 @@ const FIGHT = object(
   { area: lines(CELL, MAX_SIDE * MAX_SIDE) },
 );
 
+/** What the players have explored of a map; the rules say whether it has its size (`isFog`). */
+const FOG = {
+  anyOf: [
+    { type: 'null' },
+    object({
+      on: YES_NO,
+      far: maybe(MAX_SIDE, 1),
+      seen: { ...ROWS, items: { ...ROWS.items, pattern: '^[o.]*$' } },
+    }),
+  ],
+};
+
 export const BY_ID = object({ id: UUID });
+export const BY_PIECE = object({
+  id: UUID,
+  piece: { type: 'string', pattern: '^\\d{1,5}-\\d{1,5}$' },
+});
 export const BY_KIND = object({
   id: UUID,
   kind: { enum: ['campaigns', 'maps', 'creatures', 'chapters'] },
@@ -323,7 +340,26 @@ export const NEW = {
   clue: object({ text: CLUE }),
   handout: object({ name: NAME, text: LETTER, imageId: NO_UUID }),
   campaign: object({ ...CAMPAIGN, imageId: { type: 'null' }, useImage: { const: false } }),
-  map: object({ name: NAME, place: { enum: MAP_PLACE_NAMES }, ...BOARD }),
+  map: object(
+    { name: NAME, place: { enum: MAP_PLACE_NAMES }, ...BOARD },
+    { pictureId: NO_UUID, fog: FOG },
+  ),
+  /** A picture in pieces; the rules say whether there is one per cell (`isPicture`). */
+  picture: object({
+    name: NAME,
+    place: { enum: MAP_PLACE_NAMES },
+    width: whole(MIN_SIDE, MAX_SIDE),
+    height: whole(MIN_SIDE, MAX_SIDE),
+    pieces: {
+      type: 'array',
+      maxItems: MAX_SIDE * MAX_SIDE,
+      items: {
+        type: 'string',
+        maxLength: Math.ceil(MAX_PIECE / 3) * 4,
+        pattern: '^[A-Za-z0-9+/]+={0,2}$',
+      },
+    },
+  }),
   creature: object({
     side: { enum: SIDES },
     name: NAME,
@@ -375,6 +411,7 @@ export const CHANGED = {
     ...VERSION,
     ...SETTING,
     fight: { anyOf: [{ type: 'null' }, FIGHT] },
+    fog: FOG,
     heroes: lines(VITALS),
   }),
   rest: object({

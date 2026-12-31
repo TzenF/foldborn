@@ -49,7 +49,8 @@ export class Finish {
   protected readonly left = computed(() => {
     const scene = this.store.scene();
     const creatures = this.store.creatures();
-    const map = scene.fight ? endFight(scene, creatures, this.keep()) : scene;
+    const state = scene.fight ? endFight(scene, creatures, this.keep()) : scene;
+    const map = { ...state, picture: this.store.map()?.picture ?? null };
     return { map, tokens: tokensOf(map.pawns, creatures) };
   });
   /** The chapter that was being played: what they find now was found there. */

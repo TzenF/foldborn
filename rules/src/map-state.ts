@@ -3,11 +3,13 @@ import {
   type Brush,
   type Cell,
   effectAt,
+  heightOf,
   isBlocking,
   isBoard,
   isInside,
   paint,
   resize,
+  widthOf,
 } from './board.ts';
 import type { Ground } from './elements.ts';
 
@@ -80,9 +82,21 @@ export interface Fight {
   readonly area?: readonly Cell[];
 }
 
+/** What hides from the players the part of the map that they have not explored. */
+export interface Fog {
+  /** False when they see everything again; what they had explored is kept for the next time. */
+  readonly on: boolean;
+  /** How many cells far their characters see; null without a limit. */
+  readonly far: number | null;
+  /** One line of text per row of the map: `o` for a cell they have explored, `.` for one they have not. */
+  readonly seen: readonly string[];
+}
+
 /** What changes on a map while it is drawn or played. */
 export interface MapState extends Setting {
   readonly fight: Fight | null;
+  /** Null as long as nothing was ever hidden. */
+  readonly fog: Fog | null;
 }
 
 export const MAX_SIZE = 4;
@@ -304,6 +318,14 @@ export function paintMap<S extends Setting>(state: S, cells: readonly Cell[], br
   return board === state ? state : { ...state, ground: board.ground, things: board.things };
 }
 
+/** Gives what is explored the size of a board: what is added is not explored. */
+export function fitFog(fog: Fog | null, board: Board): Fog | null {
+  const width = widthOf(board);
+  if (!fog || (fog.seen.length === heightOf(board) && fog.seen[0]?.length === width)) return fog;
+  const seen = board.ground.map((_, y) => (fog.seen[y] ?? '').slice(0, width).padEnd(width, '.'));
+  return { ...fog, seen };
+}
+
 /** Changes the size of a map; the pawns and the marks left outside are taken off. */
 export function resizeMap(
   state: MapState,
@@ -316,6 +338,7 @@ export function resizeMap(
   return tidyFight({
     ...setArea(state, []),
     ...board,
+    fog: fitFog(state.fog, board),
     pawns: state.pawns.filter((pawn) => cellsUnder(pawn).every((cell) => isInside(board, cell))),
     marks: state.marks.filter((mark) => isInside(board, mark)),
   });
@@ -337,9 +360,18 @@ function isSetting(state: Setting): boolean {
   );
 }
 
+/** Tells whether what is explored was written for a board. */
+export function isFog(fog: Fog | null, board: Board): boolean {
+  if (!fog) return true;
+  return (
+    fog.seen.length === heightOf(board) &&
+    fog.seen.every((row) => row.length === widthOf(board) && /^[o.]*$/.test(row))
+  );
+}
+
 /** Tells whether a state received from outside respects the rules above. */
 export function isMapState(state: MapState): boolean {
-  if (!isSetting(state)) return false;
+  if (!isSetting(state) || !isFog(state.fog, state)) return false;
   const { fight, pawns } = state;
   if (!fight) return true;
   const playing = new Set(fight.order.map(({ pawnId }) => pawnId));

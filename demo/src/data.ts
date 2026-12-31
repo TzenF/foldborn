@@ -3,6 +3,7 @@ import type { OwnChoice } from '../../rules/src/choices.ts';
 import type { StateTexts } from '../../rules/src/conditions.ts';
 import type { Loot, Purse } from '../../rules/src/loot.ts';
 import type { Names } from '../../rules/src/names.ts';
+import type { Picture } from '../../rules/src/picture.ts';
 import type { Item } from '../../rules/src/sheet.ts';
 import type { Chapter } from '../../rules/src/story.ts';
 
@@ -43,6 +44,11 @@ export interface StoredFile {
   readonly type: string;
   createdAt: number;
 }
+export interface StoredPicture extends Picture {
+  readonly campaignId: string;
+  readonly width: number;
+  readonly height: number;
+}
 
 /** Everything the server keeps in its database, in one piece and in the order it arrived. */
 export interface Data {
@@ -53,6 +59,7 @@ export interface Data {
   loot: StoredLoot[];
   choices: OwnChoice[];
   files: StoredFile[];
+  pictures: StoredPicture[];
   /** What is shown to the players in place of the map. */
   showing: { readonly handoutId: string; readonly since: number } | null;
 }
@@ -67,6 +74,7 @@ export function noData(): Data {
     loot: [],
     choices: [],
     files: [],
+    pictures: [],
     showing: null,
   };
 }

@@ -1,4 +1,4 @@
-import { isBoard } from '../../rules/src/board.ts';
+import { createBoard, isBoard } from '../../rules/src/board.ts';
 import {
   type CampaignContent,
   type CreatureContent,
@@ -23,8 +23,9 @@ import {
 } from '../../rules/src/handouts.ts';
 import { HOURS_OPEN } from '../../rules/src/invitation.ts';
 import type { Coins, NewLoot } from '../../rules/src/loot.ts';
-import { type MapState, isMapState } from '../../rules/src/map-state.ts';
+import { type MapState, isFog, isMapState } from '../../rules/src/map-state.ts';
 import type { NameChoice } from '../../rules/src/names.ts';
+import { type NewPicture, isPicture } from '../../rules/src/picture.ts';
 import { playersView } from '../../rules/src/players-view.ts';
 import type { ChapterContent, NewChapter } from '../../rules/src/story.ts';
 import { BY_ID, BY_KIND, CHANGED, FILE_NAME, NEW } from '../../server/src/schemas.ts';
@@ -53,6 +54,7 @@ import {
 import { fits } from './check.ts';
 import { type Data, Refusal, campaignOf, checkFiles, findIn, known, touch } from './data.ts';
 import type { Keeper, Outcome } from './keeper.ts';
+import { addPicture } from './pictures.ts';
 import {
   addLoot,
   countLoot,
@@ -78,6 +80,8 @@ interface Asked<Body> {
   readonly kind: TrashKind;
   readonly name: string;
   readonly body: Body;
+  /** Keeps a file apart from the data. */
+  readonly keepFile: (id: string, content: Uint8Array) => void;
 }
 
 interface Route {
@@ -87,7 +91,7 @@ interface Route {
   readonly schema?: object;
   /** The code of the answer when all goes well. */
   readonly status: number;
-  /** The body is a file, to keep apart. */
+  /** The body is a file, whose name is in the address. */
   readonly isFile: boolean;
   readonly work: (asked: Asked<never>) => unknown;
 }
@@ -221,10 +225,23 @@ on<NewMap>(
   'POST',
   '/campaigns/:id/maps',
   ({ data, id, body }) => {
-    possible(isBoard(body));
+    possible(isBoard(body) && isFog(body.fog ?? null, body));
     return addMap(data, id, trimmed(body));
   },
   { schema: NEW.map, status: 201 },
+);
+on<NewPicture>(
+  'POST',
+  '/campaigns/:id/maps/picture',
+  ({ data, id, body, keepFile }) => {
+    possible(isPicture(body));
+    const { name, place } = trimmed(body);
+    const { picture, file } = addPicture(data, id, body);
+    keepFile(picture.id, file);
+    const board = createBoard(body.width, body.height, 'picture');
+    return addMap(data, id, { name, place, ...board, pictureId: picture.id });
+  },
+  { schema: NEW.picture, status: 201 },
 );
 on<{ name: string }>(
   'PUT',
@@ -250,7 +267,8 @@ on<Versioned<MapState> & { heroes: HeroSave[] }>(
 function seenMap(data: Data, mapId: string) {
   const map = findMap(data, mapId);
   const creatures = listCreatures(data, map.campaignId);
-  return playersView(sceneOf(map, creatures), creatures, campaignOf(data, map.campaignId).world);
+  const { world } = campaignOf(data, map.campaignId);
+  return playersView(sceneOf(map, creatures), creatures, world, map.picture);
 }
 
 /** Finds what is shown in place of the map, unless it was forgotten there or thrown away. */
@@ -450,7 +468,7 @@ on('POST', '/trash/:kind/:id/restore', ({ data, kind, id }) => {
 on<Uint8Array>(
   'POST',
   '/campaigns/:id/files',
-  ({ data, id: campaignId, name, body }) => {
+  ({ data, id: campaignId, name, body, keepFile }) => {
     const type = typeOf(body);
     if (!type) throw new Refusal(415, 'Neither a picture nor a PDF');
     const isPdf = type === 'application/pdf';
@@ -465,6 +483,7 @@ on<Uint8Array>(
         one.campaignId !== campaignId || one.createdAt > Date.now() - DAY || used.has(one.id),
     );
     data.files.push(file);
+    keepFile(file.id, body);
     return { id: file.id };
   },
   { status: 201, isFile: true },
@@ -519,13 +538,15 @@ export class Backend {
   }
 
   /** Does what a request asks, or tells why not. */
-  private work(route: Route, asked: Asked<never>): Outcome & { readonly answer: Answer } {
+  private work(
+    route: Route,
+    asked: Omit<Asked<never>, 'keepFile'>,
+  ): Outcome & { readonly answer: Answer } {
+    let file: Outcome['file'];
     try {
-      const body = route.work(asked);
+      const body = route.work({ ...asked, keepFile: (id, content) => (file = { id, content }) });
       const answer = { status: route.status, body };
-      const keep = route.method !== 'GET';
-      if (!route.isFile) return { keep, answer };
-      return { keep, answer, file: { id: (body as { id: string }).id, content: asked.body } };
+      return { keep: route.method !== 'GET', answer, ...(file && { file }) };
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
       return { keep: false, answer: { status: error.status, body: { message: error.message } } };

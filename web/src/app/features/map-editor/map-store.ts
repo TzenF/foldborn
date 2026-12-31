@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import type { CombatMap } from '@rules/campaign';
+import { explore } from '@rules/fog';
 import { type MapState, withSizes } from '@rules/map-state';
 import { Api, type Versioned } from '../../core/api';
 import { Autosave } from '../../core/autosave';
@@ -11,7 +12,7 @@ class MapSave extends Autosave<MapState> {
 
   /** Starts without a map. */
   constructor(private readonly api: Api) {
-    super({ ground: [], things: [], pawns: [], marks: [], fight: null });
+    super({ ground: [], things: [], pawns: [], marks: [], fight: null, fog: null });
   }
 
   /** Sends the whole state of the map. */
@@ -27,18 +28,25 @@ export class MapStore {
   readonly state = this.save.current;
   private readonly history = new History<MapState>(this.save);
   readonly canUndo = this.history.canUndo;
+  /** Tells which creatures uncover the map. */
+  private isHero: (creatureId: string) => boolean = () => false;
 
   /** Starts from a map just read; the pawns take the size their sheet says, if it changed since. */
-  open(map: CombatMap, sizeOf: (creatureId: string) => number): void {
-    const { id, version, ground, things, pawns, marks, fight } = map;
+  open(
+    map: CombatMap,
+    sizeOf: (creatureId: string) => number,
+    isHero: (creatureId: string) => boolean,
+  ): void {
+    const { id, version, ground, things, pawns, marks, fight, fog } = map;
+    this.isHero = isHero;
     this.save.mapId = id;
-    this.save.open(version, withSizes({ ground, things, pawns, marks, fight }, sizeOf));
+    this.save.open(version, withSizes({ ground, things, pawns, marks, fight, fog }, sizeOf));
     this.history.forget();
   }
 
-  /** Accepts the result of an action; an action that changed nothing leaves no trace. */
+  /** Accepts the result of an action, with what it lets the players see; one that changed nothing leaves no trace. */
   commit(next: MapState): void {
-    this.history.commit(next);
+    this.history.commit(explore(this.state(), next, this.isHero));
   }
 
   /** Goes back to the state before the last action. */
