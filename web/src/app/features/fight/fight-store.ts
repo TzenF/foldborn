@@ -1,6 +1,13 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { type Cell, heightOf, thingAt, widthOf } from '@rules/board';
-import { type Campaign, type CombatMap, type Creature, creatureOf, nameOf } from '@rules/campaign';
+import {
+  type Campaign,
+  type CombatMap,
+  type Creature,
+  SIDES,
+  creatureOf,
+  nameOf,
+} from '@rules/campaign';
 import { type Noted, withNote, withPerson } from '@rules/cast';
 import { type Extras, withExtras } from '@rules/clues';
 import { type Area, areaIn, cellsIn, layArea, pawnsOn } from '@rules/effect-area';
@@ -8,14 +15,19 @@ import {
   type Scene,
   type Vitals,
   castWith,
+  changeFight,
+  joinAll,
+  joinFight,
   lostSpells,
   movesOf,
   nextTurn,
   owedRolls,
   pawnOf,
+  rollInitiative,
   sceneOf,
   slotsOf,
   vitalsOf,
+  waitingPawns,
   walk,
 } from '@rules/fight';
 import { explore, isNoticed, uncover } from '@rules/fog';
@@ -125,11 +137,11 @@ export interface Aim extends Area {
 /** How far from its caster an area shows up at first, in cells: it must stay on screen. */
 const FIRST_AIM = 4;
 
-/** What can be open in place of the turn: how to come in, who came, who a character is, what they can do. */
+/** What can be open in place of the turn or of the group: how to come in, who came, who a character is, what they can do. */
 export type FightPanel =
   'order' | 'tale' | 'invite' | 'linked' | 'who' | 'spells' | 'powers' | 'fog';
 
-/** Holds the fight being played, what the game master chose on the map, and what to undo. */
+/** Holds the map being played, with or without a fight, what the game master chose on the map, and what to undo. */
 @Injectable()
 export class FightStore {
   private readonly api = inject(Api);
@@ -142,6 +154,33 @@ export class FightStore {
   readonly mapId = signal('');
   readonly map = computed(() => this.campaign.value()?.maps.find(({ id }) => id === this.mapId()));
   readonly active = computed(() => pawnOf(this.scene(), this.scene().fight?.active));
+  /** Nobody has a turn: the map is being explored. */
+  readonly isExploring = computed(() => !this.scene().fight);
+  /** Meanwhile, only the part of the map where the group stands is on the screen of the game master. */
+  private readonly isCloser = signal(false);
+  readonly isWhole = computed(() => this.scene().fight?.whole ?? !this.isCloser());
+  /** Where the pages opened from here lead back. */
+  readonly from = computed(() => ({
+    map: this.mapId(),
+    fight: this.isExploring() ? 'explore' : 1,
+  }));
+  /** Those who stand on the map without a turn, the players' characters first and the hidden ones last. */
+  readonly onHold = computed(() => {
+    const scene = this.scene();
+    const ranks = new Map(
+      this.creatures().map(({ id, side }, at) => [id, [SIDES.indexOf(side), at] as const]),
+    );
+    /** Lists what decides, in this order. */
+    const keys = (pawn: Pawn) => [
+      isNoticed(scene, pawn) ? 0 : 1,
+      ...(ranks.get(pawn.creatureId) ?? []),
+      pawn.number,
+    ];
+    return waitingPawns(scene)
+      .map((pawn) => ({ pawn, keys: keys(pawn) }))
+      .sort((a, b) => a.keys.map((key, at) => key - b.keys[at]!).find((gap) => gap) ?? 0)
+      .map(({ pawn }) => pawn);
+  });
 
   /** What was chosen on the map: pawns, or a cell for what stands there. */
   private readonly ids = signal<readonly string[]>([]);
@@ -256,6 +295,40 @@ export class FightStore {
   /** Finds the creature of a pawn. */
   creatureOf(pawn: Pawn): Creature | undefined {
     return creatureOf(this.creatures(), pawn.creatureId);
+  }
+
+  /** Says why the players do not see a pawn; nothing when they do. */
+  unseen(pawn: Pawn): string {
+    const { hidden, inTheDark } = this.t().fight;
+    if (pawn.hidden) return hidden;
+    return isNoticed(this.scene(), pawn) ? '' : inTheDark;
+  }
+
+  /** Rolls the initiative of a creature. */
+  readonly roll = (creature: Creature): number => rollInitiative(creature, Math.random);
+
+  /** Gives a turn to someone who waits, where their dice put them. */
+  letIn(pawn: Pawn): void {
+    const total = this.roll(this.creatureOf(pawn)!);
+    this.act((scene, creatures) => joinFight(scene, creatures, pawn.id, total));
+  }
+
+  /** Gives a turn to everyone who waits, except the hidden ones, in one action to undo. */
+  letAllIn(): void {
+    this.act((scene, creatures) => joinAll(scene, creatures, this.roll));
+  }
+
+  /** Shows the whole map, or only the part where the pawns are. */
+  toggleWhole(): void {
+    if (this.isExploring()) this.isCloser.update((isCloser) => !isCloser);
+    else this.act((scene) => changeFight(scene, { whole: !scene.fight?.whole }));
+  }
+
+  /** Opens a panel, or closes it. */
+  open(panel: FightPanel): void {
+    const wanted = this.panel() === panel ? null : panel;
+    this.clear();
+    this.panel.set(wanted);
   }
 
   /** Lets go of everything that was chosen, and takes the area away. */

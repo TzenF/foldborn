@@ -1,6 +1,6 @@
 @let hero = turn();
 @if (!view().fight) {
-  <h1 class="waiting" data-testid="waiting">{{ t().fight.waiting }}</h1>
+  <h1 class="waiting" data-testid="waiting">{{ t().fight.exploring }}</h1>
 } @else if (active(); as pawn) {
   <h1 data-testid="playing" [class.long]="isLongName()">{{ pawn.name }}</h1>
   <p class="whose">

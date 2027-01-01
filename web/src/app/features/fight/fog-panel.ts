@@ -4,7 +4,7 @@ import { Language } from '../../core/language';
 import { ByHand } from '../../shared/by-hand';
 import { FightStore } from './fight-store';
 
-/** The tools that show a part of the map to the players during a fight, or hide it again. */
+/** The tools that show a part of the map to the players while it is played, or hide it again. */
 @Component({
   selector: 'app-fight-fog',
   imports: [ByHand],
@@ -23,7 +23,7 @@ import { FightStore } from './fight-store';
       </p>
     </app-by-hand>
     <button type="button" class="link" data-testid="back-to-turn" (click)="store.clear()">
-      {{ t().explore.backTo(playing()) }}
+      {{ playing() ? t().explore.backTo(playing()) : t().fight.backToGroup }}
     </button>
   `,
   styles: `

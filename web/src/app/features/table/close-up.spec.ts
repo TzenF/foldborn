@@ -1,4 +1,4 @@
-import { cellIn, closeUp, pinched } from './close-up';
+import { cellIn, closeUp, middleOfGroup, pinched } from './close-up';
 
 const PHONE = { width: 390, height: 468 };
 const BOARD = { width: 24, height: 15 };
@@ -18,6 +18,24 @@ describe('what a screen shows of the map', () => {
     expect(closeUp(FRAME, PHONE, { x: 0.5, y: 0.5 })).toMatchObject({ x: 0, y: 0 });
     const corner = closeUp(FRAME, PHONE, { x: 23.5, y: 14.5 });
     expect([corner.x + corner.width, corner.y + corner.height]).toEqual([24, 15]);
+  });
+
+  it('looks at the middle of the group while nobody has a turn', () => {
+    expect(middleOfGroup([], PHONE)).toBeNull();
+    const near = [
+      { x: 4, y: 4 },
+      { x: 8, y: 6, size: 2 },
+    ];
+    expect(middleOfGroup(near, PHONE)).toEqual({ x: 6.75, y: 5.75 });
+  });
+
+  it('stays with the most of them when they are too far apart', () => {
+    const apart = [
+      { x: 0, y: 2 },
+      { x: 21, y: 9 },
+      { x: 23, y: 10 },
+    ];
+    expect(middleOfGroup(apart, PHONE)).toEqual({ x: 21.5, y: 9.5 });
   });
 
   it('keeps in place the point between two fingers', () => {

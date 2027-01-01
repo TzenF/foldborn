@@ -1,18 +1,55 @@
-import { Component, computed, inject } from '@angular/core';
-import { joinFight, leaveFight, pawnOf, rollInitiative, shiftTurn } from '@rules/fight';
+import { Component, ElementRef, computed, inject, viewChild, viewChildren } from '@angular/core';
+import { joinFight, leaveFight, pawnOf, shiftTurn } from '@rules/fight';
 import { type Pawn, isOut } from '@rules/map-state';
 import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
+import { cursor } from '../../shared/cursor';
 import { NumberField } from '../../shared/fields';
 import { FightStore } from './fight-store';
 
-/** The order of the turns, changed by hand while the fight goes on. */
+/** Those who wait for a turn, and the order of the turns, changed by hand while the fight goes on. */
 @Component({
   selector: 'app-fight-order',
   imports: [CreatureToken, NumberField],
   template: `
-    <h2>{{ t().fight.order }}</h2>
-    <p class="soft">{{ t().fight.orderHelp }}</p>
+    @let waiting = store.onHold();
+    @if (waiting.length) {
+      <h2>{{ t().fight.waitFor(waiting.length) }}</h2>
+      @for (pawn of waiting; track pawn.id) {
+        @let name = store.nameOf(pawn);
+        <div class="waiting" data-testid="waiting-pawn">
+          <app-creature-token [look]="store.creatureOf(pawn)!" />
+          <strong>
+            {{ name }}
+            @if (store.unseen(pawn); as why) {
+              <small>{{ why }}</small>
+            }
+          </strong>
+          <button
+            #entry
+            type="button"
+            class="link"
+            data-testid="let-in"
+            [attr.aria-label]="t().fight.letNameIn(name)"
+            (click)="letIn($index, pawn)"
+          >
+            {{ t().fight.letIn }}
+          </button>
+        </div>
+      }
+      @if (canAllCome()) {
+        <button type="button" class="button" data-testid="let-all-in" (click)="letAllIn()">
+          {{ t().fight.letAllIn }}
+        </button>
+      }
+      @if (hasHidden()) {
+        <p class="soft">{{ t().fight.hiddenWait }}</p>
+      }
+    }
+    <h2 #title tabindex="-1">{{ t().fight.order }}</h2>
+    @if (!waiting.length) {
+      <p class="soft">{{ t().fight.orderHelp }}</p>
+    }
     <ol>
       @for (turn of turns(); track turn.pawn.id) {
         <li [class.active]="turn.pawn.id === store.active()?.id" data-testid="place">
@@ -56,18 +93,6 @@ import { FightStore } from './fight-store';
         </li>
       }
     </ol>
-    @if (without().length) {
-      <h3>{{ t().fight.without }}</h3>
-      @for (pawn of without(); track pawn.id) {
-        <div class="without">
-          <app-creature-token [look]="store.creatureOf(pawn)!" />
-          <strong>{{ store.nameOf(pawn) }}</strong>
-          <button type="button" class="link" data-testid="join" (click)="join(pawn)">
-            {{ t().fight.giveTurn }}
-          </button>
-        </div>
-      }
-    }
   `,
   styles: `
     @use 'tokens' as *;
@@ -75,9 +100,26 @@ import { FightStore } from './fight-store';
     h2 {
       font-size: $title-sm;
     }
-    h3 {
-      margin: $space-4 0 $space-1;
-      font-size: $text-lg;
+    h2:not(:first-child) {
+      margin-top: $space-4;
+    }
+    h2:focus {
+      outline: 0; // the cursor only waits there
+    }
+    .button {
+      width: 100%;
+      margin-top: $space-3;
+    }
+    small {
+      display: block;
+      color: $color-soft;
+      font-size: $text-sm;
+      font-weight: 400;
+    }
+    .link {
+      flex: none;
+      min-height: $control-sm;
+      padding: 0 $space-3;
     }
     p {
       margin: $space-1 0 $space-2;
@@ -89,7 +131,7 @@ import { FightStore } from './fight-store';
       list-style: none;
     }
     li,
-    .without {
+    .waiting {
       display: flex;
       align-items: center;
       gap: $space-1;
@@ -152,10 +194,16 @@ export class Order {
       return { pawn, creature, initiative, name: this.store.nameOf(pawn) };
     });
   });
-  protected readonly without = computed(() => {
-    const playing = new Set(this.store.scene().fight?.order.map(({ pawnId }) => pawnId));
-    return this.store.scene().pawns.filter((pawn) => !playing.has(pawn.id) && !isOut(pawn));
-  });
+  /** Someone who waits is in sight of the players: letting everyone in does something. */
+  protected readonly canAllCome = computed(() =>
+    this.store.onHold().some((pawn) => !this.store.unseen(pawn)),
+  );
+  protected readonly hasHidden = computed(() =>
+    this.store.onHold().some((pawn) => this.store.unseen(pawn)),
+  );
+  private readonly entries = viewChildren<ElementRef<HTMLElement>>('entry');
+  private readonly title = viewChild<ElementRef<HTMLElement>>('title');
+  private readonly cursorTo = cursor();
 
   /** Gives a pawn another total, and the place that goes with it. */
   protected set(pawnId: string, total: number | null): void {
@@ -173,8 +221,15 @@ export class Order {
     this.store.act((scene) => leaveFight(scene, pawnId));
   }
 
-  /** Gives a pawn a turn, where its dice put it. */
-  protected join(pawn: Pawn): void {
-    this.set(pawn.id, rollInitiative(this.store.creatureOf(pawn)!, Math.random));
+  /** Gives a turn to someone who waits; the cursor goes on to the next one. */
+  protected letIn(at: number, pawn: Pawn): void {
+    this.store.letIn(pawn);
+    this.cursorTo(() => this.entries()[at] ?? this.entries().at(-1) ?? this.title());
+  }
+
+  /** Gives a turn to everyone who waits, except the hidden ones. */
+  protected letAllIn(): void {
+    this.store.letAllIn();
+    this.cursorTo(() => this.title());
   }
 }

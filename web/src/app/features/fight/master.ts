@@ -13,7 +13,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { MAX_SIDE } from '@rules/board';
 import { conditionOf, isHeld } from '@rules/conditions';
-import { allowance, cellsLeft, changeFight, healthOf, rise, riseOf, setCells } from '@rules/fight';
+import { allowance, cellsLeft, healthOf, rise, riseOf, setCells } from '@rules/fight';
 import { removeMark } from '@rules/map-state';
 import { DEATH_SAVES, powersIn, readRecharge, sentences } from '@rules/sheet';
 import { chapterOn, chaptersOn } from '@rules/story';
@@ -35,7 +35,8 @@ import { Stranger } from '../names/stranger';
 import { AimPanel } from './aim-panel';
 import { DeathSaves } from './death-saves';
 import { FogPanel } from './fog-panel';
-import { type FightPanel, FightStore, aimOf } from './fight-store';
+import { Explorers } from './explorers';
+import { FightStore, aimOf } from './fight-store';
 import { Group } from './group';
 import { Order } from './order';
 import { Powers } from './powers';
@@ -48,7 +49,7 @@ import { ThingPanel } from './thing';
 /** The radius of an area that comes from no spell, before the game master changes it, in cells. */
 const FREE_SIZE = 3;
 
-/** The panel of the game master: whose turn it is, or what can be done to what they just clicked. */
+/** The panel of the game master: the group, or whose turn it is, or what can be done to what they just clicked. */
 @Component({
   selector: 'app-fight-master',
   imports: [
@@ -58,6 +59,7 @@ const FREE_SIZE = 3;
     CampaignSearch,
     CreatureToken,
     DeathSaves,
+    Explorers,
     FogPanel,
     Group,
     Invite,
@@ -81,6 +83,8 @@ const FREE_SIZE = 3;
   styleUrl: './master.scss',
 })
 export class Master {
+  /** The exploration stops, and the turns begin. */
+  readonly start = output();
   readonly finish = output();
   readonly reload = output();
   protected readonly t = inject(Language).texts;
@@ -93,6 +97,20 @@ export class Master {
     const pawn = this.store.active();
     return pawn && this.store.creatureOf(pawn);
   });
+  /** What the button that closes another panel says. */
+  protected readonly wayBack = computed(() => {
+    const { explore, resume } = this.t().fight;
+    return this.store.isExploring() ? explore : resume;
+  });
+  /** Where the pages opened from here lead back: to the map, and to the pawn they were about. */
+  protected readonly from = computed(() => {
+    const pawn = this.store.chosen()[0] ?? this.store.active();
+    return { ...this.store.from(), pawn: pawn?.id };
+  });
+  /** What the demo says about the turn being played. */
+  protected readonly tips = computed(() =>
+    this.store.isExploring() ? null : this.demo?.tips(this.store.mapId()),
+  );
   /** The one whose portrait can be read: the pawn chosen, else the one who plays. */
   protected readonly person = computed(() => {
     const pawn = this.store.chosen()[0];
@@ -212,11 +230,6 @@ export class Master {
     if (pawn) this.store.act((scene) => setCells(scene, pawn.id, cells));
   }
 
-  /** Shows the whole map, or only the part where the pawns are. */
-  protected toggleWhole(): void {
-    this.store.act((scene) => changeFight(scene, { whole: !scene.fight?.whole }));
-  }
-
   /** Takes a trap or a note away. */
   protected dropMark(markId: string): void {
     this.store.act((scene) => removeMark(scene, markId));
@@ -226,13 +239,6 @@ export class Master {
   /** Opens what can be shown to the players. */
   protected prepareShow(): void {
     this.store.part.set('handouts');
-    this.open('tale');
-  }
-
-  /** Opens a panel, or closes it. */
-  protected open(panel: FightPanel): void {
-    const wanted = this.store.panel() === panel ? null : panel;
-    this.store.clear();
-    this.store.panel.set(wanted);
+    this.store.open('tale');
   }
 }

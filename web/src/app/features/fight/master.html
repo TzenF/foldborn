@@ -28,15 +28,11 @@
     </p>
   }
   @if (store.panel() === 'invite') {
-    <app-invite
-      [mapId]="store.mapId()"
-      [back]="t().table.backToFight"
-      (closed)="store.panel.set(null)"
-    />
-  } @else if (pawn && who) {
-    @if (store.panel() === 'fog') {
-      <app-fight-fog />
-    } @else if (isBusy()) {
+    <app-invite [mapId]="store.mapId()" [back]="wayBack()" (closed)="store.panel.set(null)" />
+  } @else if (store.panel() === 'fog') {
+    <app-fight-fog />
+  } @else if (isBusy()) {
+    @if (pawn && who) {
       <div class="now" [class]="who.side" data-testid="now">
         <app-creature-token [look]="who" />
         <p>
@@ -55,60 +51,73 @@
           ×
         </button>
       </div>
-      @if (demo?.tips(store.mapId()); as tips) {
-        <ng-container [ngComponentOutlet]="tips" />
-      }
-      @if (store.aim(); as aim) {
-        <app-fight-aim [aim]="aim" />
-      } @else if (store.panel() === 'spells') {
-        <app-fight-spells [creature]="who" />
-      } @else if (store.panel() === 'powers') {
-        <h2 class="powers">{{ t().fight.powers }}</h2>
-        <app-fight-powers [powers]="powers()" />
-      } @else if (store.panel() === 'order') {
-        <app-fight-order />
-      } @else if (store.panel() === 'linked') {
-        <app-linked
-          [mapId]="store.mapId()"
-          [campaign]="store.campaign.value()!"
-          (more)="store.panel.set('invite')"
-          (closed)="store.panel.set(null)"
-        />
-      } @else if (store.panel() === 'tale') {
-        <app-map-tale
-          [campaign]="store.campaign.value()!"
-          [mapId]="store.mapId()"
-          [chapters]="tales()"
-          [from]="{ map: store.mapId(), fight: 1 }"
-          [(part)]="store.part"
-          (noted)="store.noted($event)"
-          (saved)="store.hang($event)"
-          (found)="store.update($event)"
-        />
-      } @else if (store.panel() === 'who') {
-        <app-portrait
-          [campaignId]="campaignId()"
-          [creature]="person()!"
-          [from]="{ map: store.mapId(), pawn: (store.chosen()[0] ?? pawn).id, fight: 1 }"
-          [back]="t().cast.backToFight"
-          (noted)="store.noted($event)"
-          (closed)="store.panel.set(null)"
-        />
-      } @else if (store.several()) {
-        <app-fight-group />
-      } @else if (store.chosen()[0]; as target) {
-        <app-fight-target [pawn]="target" />
-      } @else if (store.mark(); as mark) {
-        <app-mark-form
-          [mark]="mark"
-          (changed)="store.setMark($event)"
-          (removed)="dropMark(mark.id)"
-          (closed)="store.clear()"
-        />
-      } @else if (store.thing(); as thing) {
-        <app-fight-thing [thing]="thing" [cell]="store.cell()!" />
-      }
     } @else {
+      <div class="can">
+        <button type="button" class="link" data-testid="close" (click)="store.clear()">
+          {{ t().fight.backToGroup }}
+        </button>
+        @if (store.chosen().length === 1 && !store.several() && store.panel() !== 'who') {
+          <button type="button" class="link" data-testid="who-is" (click)="store.panel.set('who')">
+            {{ t().cast.whoIs }}
+          </button>
+        }
+      </div>
+    }
+    @if (tips(); as tips) {
+      <ng-container [ngComponentOutlet]="tips" />
+    }
+    @if (store.aim(); as aim) {
+      <app-fight-aim [aim]="aim" />
+    } @else if (store.panel() === 'spells' && who) {
+      <app-fight-spells [creature]="who" />
+    } @else if (store.panel() === 'powers') {
+      <h2 class="powers">{{ t().fight.powers }}</h2>
+      <app-fight-powers [powers]="powers()" />
+    } @else if (store.panel() === 'order') {
+      <app-fight-order />
+    } @else if (store.panel() === 'linked') {
+      <app-linked
+        [mapId]="store.mapId()"
+        [campaign]="store.campaign.value()!"
+        (more)="store.panel.set('invite')"
+        (closed)="store.panel.set(null)"
+      />
+    } @else if (store.panel() === 'tale') {
+      <app-map-tale
+        [campaign]="store.campaign.value()!"
+        [mapId]="store.mapId()"
+        [chapters]="tales()"
+        [from]="store.from()"
+        [(part)]="store.part"
+        (noted)="store.noted($event)"
+        (saved)="store.hang($event)"
+        (found)="store.update($event)"
+      />
+    } @else if (store.panel() === 'who' && person(); as person) {
+      <app-portrait
+        [campaignId]="campaignId()"
+        [creature]="person"
+        [from]="from()"
+        [back]="wayBack()"
+        (noted)="store.noted($event)"
+        (closed)="store.panel.set(null)"
+      />
+    } @else if (store.several()) {
+      <app-fight-group />
+    } @else if (store.chosen()[0]; as target) {
+      <app-fight-target [pawn]="target" />
+    } @else if (store.mark(); as mark) {
+      <app-mark-form
+        [mark]="mark"
+        (changed)="store.setMark($event)"
+        (removed)="dropMark(mark.id)"
+        (closed)="store.clear()"
+      />
+    } @else if (store.thing(); as thing) {
+      <app-fight-thing [thing]="thing" [cell]="store.cell()!" />
+    }
+  } @else {
+    @if (pawn && who) {
       <div class="title">
         <h2 data-testid="active">{{ store.nameOf(pawn) }}</h2>
         <a
@@ -246,121 +255,139 @@
         @if (spells().length || (powers().length && isHero())) {
           <div class="can">
             @if (spells().length) {
-              <button type="button" class="link" data-testid="spells" (click)="open('spells')">
+              <button
+                type="button"
+                class="link"
+                data-testid="spells"
+                (click)="store.open('spells')"
+              >
                 {{ t().fight.openSpells(spells().length) }}
               </button>
             }
             @if (powers().length && isHero()) {
-              <button type="button" class="link" data-testid="powers" (click)="open('powers')">
+              <button
+                type="button"
+                class="link"
+                data-testid="powers"
+                (click)="store.open('powers')"
+              >
                 {{ t().fight.openPowers(powers().length) }}
               </button>
             }
           </div>
         }
       }
-      @if (demo?.tips(store.mapId()); as tips) {
-        <ng-container [ngComponentOutlet]="tips" />
-      } @else {
-        <p class="help">
-          <strong>{{ t().fight.click }}</strong>&ngsp;<span class="soft">{{
-            t().fight.clickHelp
-          }}</span>
-        </p>
-      }
-      <ul class="doings">
+    } @else {
+      <app-fight-explorers />
+    }
+    @if (tips(); as tips) {
+      <ng-container [ngComponentOutlet]="tips" />
+    } @else if (pawn) {
+      <p class="help">
+        <strong>{{ t().fight.click }}</strong>&ngsp;<span class="soft">{{
+          t().fight.clickHelp
+        }}</span>
+      </p>
+    }
+    <ul class="doings">
+      @if (pawn) {
         <li>
           <button type="button" class="link" data-testid="place-area" (click)="aimFree()">
             {{ t().fight.placeArea }}
           </button>
         </li>
         <li>
-          <button type="button" class="link" data-testid="who-is" (click)="open('who')">
+          <button type="button" class="link" data-testid="who-is" (click)="store.open('who')">
             {{ t().cast.whoIs }}
           </button>
         </li>
-        @if (store.scene().fog?.on) {
-          <li>
-            <button type="button" class="link" data-testid="open-fog" (click)="open('fog')">
-              {{ t().explore.title }}
-            </button>
-          </li>
-        }
-        @if (canShow()) {
-          <li>
-            <button type="button" class="link" data-testid="to-show-open" (click)="prepareShow()">
-              {{ t().handouts.open }}
-            </button>
-          </li>
-        }
+      }
+      @if (store.scene().fog?.on) {
         <li>
-          <button type="button" class="link" data-testid="open-search" (click)="search.open()">
-            {{ t().search.openWhole }}
+          <button type="button" class="link" data-testid="open-fog" (click)="store.open('fog')">
+            {{ t().explore.title }}
           </button>
         </li>
+      }
+      @if (canShow()) {
         <li>
-          <button type="button" class="link" data-testid="open-stranger" (click)="stranger.open()">
-            {{ t().names.open }}
+          <button type="button" class="link" data-testid="to-show-open" (click)="prepareShow()">
+            {{ t().handouts.open }}
           </button>
         </li>
+      }
+      <li>
+        <button type="button" class="link" data-testid="open-search" (click)="search.open()">
+          {{ t().search.openWhole }}
+        </button>
+      </li>
+      <li>
+        <button type="button" class="link" data-testid="open-stranger" (click)="stranger.open()">
+          {{ t().names.open }}
+        </button>
+      </li>
+      @if (pawn) {
         <li>
-          <button type="button" class="link" data-testid="order" (click)="open('order')">
+          <button type="button" class="link" data-testid="order" (click)="store.open('order')">
             {{ t().fight.changeOrder }}
           </button>
         </li>
+      }
+      <li>
+        <a
+          class="link"
+          data-testid="edit-map"
+          [routerLink]="['/campaigns', campaignId(), 'maps', store.mapId()]"
+        >
+          {{ t().fight.editMap }}
+        </a>
+      </li>
+      @if (!demo) {
         <li>
-          <a
-            class="link"
-            data-testid="edit-map"
-            [routerLink]="['/campaigns', campaignId(), 'maps', store.mapId()]"
-          >
-            {{ t().fight.editMap }}
-          </a>
+          @if (invitations.now(); as now) {
+            <button type="button" class="link" data-testid="linked" (click)="store.open('linked')">
+              {{ t().table.following }} ({{ now.screens }})
+            </button>
+          } @else {
+            <button type="button" class="link" data-testid="invite" (click)="store.open('invite')">
+              {{ t().table.invite }}
+            </button>
+          }
         </li>
-        @if (!demo) {
-          <li>
-            @if (invitations.now(); as now) {
-              <button type="button" class="link" data-testid="linked" (click)="open('linked')">
-                {{ t().table.following }} ({{ now.screens }})
-              </button>
-            } @else {
-              <button type="button" class="link" data-testid="invite" (click)="open('invite')">
-                {{ t().table.invite }}
-              </button>
-            }
-          </li>
-        }
-        <li>
-          <button type="button" class="link" data-testid="whole" (click)="toggleWhole()">
-            {{ store.scene().fight?.whole ? t().fight.closeUp : t().fight.wholeMap }}
-          </button>
-        </li>
-        <li>
-          <a
-            class="link"
-            data-testid="table"
-            target="_blank"
-            [routerLink]="['/table', store.mapId()]"
-          >
-            {{ t().fight.openTable }}
-          </a>
-        </li>
+      }
+      <li>
+        <button type="button" class="link" data-testid="whole" (click)="store.toggleWhole()">
+          @if (!store.isWhole()) {
+            {{ t().fight.wholeMap }}
+          } @else {
+            {{ pawn ? t().fight.closeUp : t().fight.groupOnly }}
+          }
+        </button>
+      </li>
+      <li>
+        <a
+          class="link"
+          data-testid="table"
+          target="_blank"
+          [routerLink]="['/table', store.mapId()]"
+        >
+          {{ t().fight.openTable }}
+        </a>
+      </li>
+      @if (pawn) {
         <li>
           <button type="button" class="link" data-testid="finish" (click)="finish.emit()">
             {{ t().fight.finish }}
           </button>
         </li>
-      </ul>
-      @if (demo; as demo) {
-        <p class="soft at-home" data-testid="no-phones">{{ demo.noPhones() }}</p>
       }
+    </ul>
+    @if (demo; as demo) {
+      <p class="soft at-home" data-testid="no-phones">{{ demo.noPhones() }}</p>
     }
   }
 </div>
-<app-search
-  #search
-  [campaign]="store.campaign.value()!"
-  [from]="{ map: store.mapId(), fight: 1, pawn: pawn?.id }"
-/>
+<app-search #search [campaign]="store.campaign.value()!" [from]="from()" />
 <app-stranger
   #stranger
   [campaign]="store.campaign.value()!"
@@ -386,13 +413,19 @@
         class="button"
         data-testid="read"
         [attr.aria-expanded]="store.panel() === 'tale'"
-        (click)="open('tale')"
+        (click)="store.open('tale')"
       >
         {{ store.panel() === 'tale' ? t().closeStory : t().readStory }}
       </button>
     }
   </div>
-  <button type="button" class="button button-main" data-testid="next" (click)="store.next()">
-    {{ t().fight.next }}
-  </button>
+  @if (store.isExploring()) {
+    <button type="button" class="button button-main" data-testid="start" (click)="start.emit()">
+      {{ t().fight.start }}
+    </button>
+  } @else {
+    <button type="button" class="button button-main" data-testid="next" (click)="store.next()">
+      {{ t().fight.next }}
+    </button>
+  }
 </footer>

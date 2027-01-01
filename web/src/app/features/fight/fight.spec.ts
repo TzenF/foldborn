@@ -155,7 +155,14 @@ describe('FightPage', () => {
     const read = (id: string) => byId(root, id).textContent!.replace(/\s+/g, ' ').trim();
     /** Tells whether something is on the page. */
     const has = (id: string) => !!root.querySelector(`[data-testid="${id}"]`);
-    return { fixture, root, click, write, point, pick, drag, press, saved, read, has };
+    /** Lets everyone in from the page where the players roll their dice, hidden or not, except Mira. */
+    const letIn = () => {
+      for (const name of ['Skeleton 1', 'Skeleton 2', 'Ghost 1', 'Shipwrecker']) {
+        root.querySelector<HTMLElement>(`[aria-label="Let ${name} in"]`)?.click();
+        fixture.detectChanges();
+      }
+    };
+    return { fixture, root, click, write, point, pick, drag, press, saved, read, has, letIn };
   }
 
   /** Opens the page and begins the fight: Brann, then the skeletons, then the ghost. */
@@ -165,6 +172,8 @@ describe('FightPage', () => {
     campaign = HALL,
   ) {
     const page = await open(campaign, undefined, demo);
+    page.click('start');
+    page.letIn();
     const totals = [20, 15, 10, 5];
     page.root
       .querySelectorAll<HTMLInputElement>('app-fight-setup input')
@@ -175,42 +184,213 @@ describe('FightPage', () => {
     return page;
   }
 
+  describe('before any turn', () => {
+    it('explores: anyone goes anywhere, and nothing is in gold nor counted', async () => {
+      const { root, drag, point, read, has, saved } = await open();
+      expect(read('exploring')).toBe('Exploration Nobody has a turn: move anyone you like.');
+      expect(read('explorers')).toBe('Brann 41 of 44');
+      expect(root.querySelector('app-turns')).toBeNull();
+      expect(['zone', 'on-hold', 'order', 'finish', 'place-area', 'next'].filter(has)).toEqual([]);
+      drag([1, 1], [4, 1 + 1]);
+      drag([1, 1], [2, 1]);
+      drag([2, 1], [1, 2 - 1]);
+      point('pointermove', 2, 1);
+      expect(read('spoken')).toBe('3, 2');
+      const { state } = await saved();
+      expect(state.fight).toBeNull();
+      expect(state.pawns[0]).toMatchObject({ x: 1, y: 1 });
+    });
+
+    it('hurts a player as in a fight, and writes it on their sheet', async () => {
+      const { pick, click, write, read, has, saved } = await open();
+      pick(1, 1);
+      expect([has('now'), has('let-in'), has('who-is')]).toEqual([false, false, true]);
+      write('points', '3');
+      click('hurt');
+      click('close');
+      expect(read('explorers')).toBe('Brann 38 of 44');
+      expect((await saved()).heroes).toMatchObject([{ id: 'brann', hp: 38 }]);
+    });
+
+    it('takes a pawn placed by mistake off the map, and one undo puts it back', async () => {
+      const { pick, click, has, saved } = await open();
+      pick(3, 1);
+      click('take-off');
+      expect(has('explorers')).toBe(true);
+      expect((await saved()).state.pawns.map(({ id }) => id)).not.toContain('p2');
+      click('undo');
+      expect((await saved()).state.pawns[1]).toMatchObject({ id: 'p2', x: 3, y: 1 });
+    });
+
+    it('warns of a trap, and shows the group closer to the game master alone', async () => {
+      const { root, drag, read, click, saved } = await open();
+      drag([1, 1], [2, 2]);
+      expect(read('notices')).toContain('Brann stops on a trap');
+      await saved();
+      api.saveMap.mockClear();
+      expect(read('whole')).toBe('Show the group only');
+      click('whole');
+      expect(read('whole')).toBe('Show the whole map');
+      await saved();
+      expect(api.saveMap).not.toHaveBeenCalled();
+      expect(root.querySelector('app-board-view')).not.toBeNull();
+    });
+
+    it('tells the players nothing but the name of the mode and how the group is', async () => {
+      const { root, press, has, read } = await open();
+      press('v');
+      expect(read('exploring')).toBe('Exploration');
+      expect(read('waiting')).toBe('Exploration');
+      expect(read('group')).toBe('Brann');
+      expect(has('undo')).toBe(false);
+      for (const secret of ['Ghost', 'Spikes', '41'])
+        expect(root.textContent).not.toContain(secret);
+      expect(read('start')).toBe('Start a fight');
+    });
+
+    it('leads the pages it opens back to the exploration', async () => {
+      const { root, pick } = await open();
+      pick(1, 1);
+      expect(byId(root, 'sheet').getAttribute('href')).toContain('fight=explore');
+    });
+
+    it('says when the phones are looking at something else', async () => {
+      const { fixture, has, click } = await open();
+      const { now } = TestBed.inject(Invitations);
+      now.set({ ...OPENED, hidden: false, map: { id: 'other', name: 'Hall' } });
+      fixture.detectChanges();
+      expect(has('on-table')).toBe(true);
+      click('table-put');
+      await settle(fixture);
+      expect(api.putOnTable).toHaveBeenLastCalledWith('crypt', false);
+      expect(has('on-table')).toBe(false);
+    });
+  });
+
   describe('before the first turn', () => {
-    it('waits for every total, then follows them', async () => {
-      const { root, read, click, saved, fixture } = await open();
+    it('only waits for the dice of the players: no turn comes to the others', async () => {
+      const { root, read, click, write, saved, has } = await open();
+      click('start');
+      const waiting = [...root.querySelectorAll('[data-testid="waiting-pawn"] strong')];
+      expect(waiting.map((name) => name.textContent)).toEqual([
+        'Skeleton 1',
+        'Skeleton 2',
+        'Mira',
+        'Ghost 1',
+      ]);
+      expect(byId<HTMLButtonElement>(root, 'begin').disabled).toBe(true);
+      expect(read('missing')).toBe('Still missing: Brann');
+      write('hero-total', '12');
+      click('begin');
+      expect(read('playing')).toBe('Brann');
+      click('next');
+      const { state } = await saved();
+      expect(state.fight).toMatchObject({ round: 2, active: 'p1', order: [{ pawnId: 'p1' }] });
+      expect(has('on-hold')).toBe(false);
+    });
+
+    it('lets someone in with a die of their own, that can be changed or taken back', async () => {
+      const { root, read, click, write, letIn, has } = await open();
+      click('start');
+      write('hero-total', '12');
+      letIn();
       const fields = [...root.querySelectorAll<HTMLInputElement>('app-fight-setup input')];
-      expect(fields.map((field) => field.ariaLabel ?? field.getAttribute('aria-label'))).toEqual([
+      expect(fields.map((field) => field.getAttribute('aria-label'))).toEqual([
         'Initiative of Brann',
         'Initiative of Skeleton 1',
         'Initiative of Skeleton 2',
         'Initiative of Ghost 1',
       ]);
-      type(fields[0]!, '12');
-      fixture.detectChanges();
-      expect(byId<HTMLButtonElement>(root, 'begin').disabled).toBe(true);
-      expect(read('missing')).toBe('Still missing: Skeleton × 2, Ghost 1');
-      type(fields[1]!, '15');
-      fixture.detectChanges();
-      expect(read('missing')).toBe('Still missing: Skeleton 2, Ghost 1');
-      ['15', '9', '14'].forEach((total, at) => type(fields[at + 1]!, total));
-      fixture.detectChanges();
-      click('begin');
-      expect((await saved()).state.fight).toMatchObject({
-        round: 1,
-        active: 'p2',
-        order: [{ pawnId: 'p2' }, { pawnId: 'p4' }, { pawnId: 'p1' }, { pawnId: 'p3' }],
-      });
-      expect(read('playing')).toBe('Skeleton 1');
+      expect(fields.every(({ value }) => value !== '')).toBe(true);
+      write('other-total', '');
+      expect(read('missing')).toBe('Still missing: Skeleton 1');
+      click('hold-back');
+      expect(has('missing')).toBe(false);
+      expect(root.querySelectorAll('[data-testid="waiting-pawn"]')).toHaveLength(2);
     });
 
-    it('rolls the dice of the enemies, never those of the players', async () => {
+    it('lets everyone in at once, except the hidden ones', async () => {
       const { root, click } = await open();
-      click('roll');
-      const values = [...root.querySelectorAll<HTMLInputElement>('app-fight-setup input')].map(
-        ({ value }) => value,
-      );
-      expect(values[0]).toBe('');
-      expect(values.slice(1).every((value) => value !== '')).toBe(true);
+      click('start');
+      click('let-all-in');
+      const names = [...root.querySelectorAll('[data-testid="waiting-pawn"] strong')];
+      expect(names.map((name) => name.textContent)).toEqual(['Ghost 1']);
+      expect(root.querySelectorAll('[data-testid="entered"]')).toHaveLength(3);
+    });
+
+    it('goes back to the exploration', async () => {
+      const { fixture, click, has } = await open();
+      click('start');
+      await settle(fixture);
+      expect(cursorIn()).toBe('hero-total');
+      click('back');
+      await settle(fixture);
+      expect([has('explorers'), cursorIn()]).toEqual([true, 'board']);
+    });
+  });
+
+  describe('those who wait', () => {
+    /** Begins a fight with Brann alone, seen by the game master. */
+    async function alone() {
+      const page = await open();
+      page.click('start');
+      page.write('hero-total', '12');
+      page.click('begin');
+      page.press('v');
+      const ids = async () => (await page.saved()).state.fight!.order.map(({ pawnId }) => pawnId);
+      return { ...page, ids };
+    }
+
+    it('are counted beside the turns, and come in one by one', async () => {
+      const { pick, read, click, ids, has } = await alone();
+      expect(read('on-hold')).toBe('4 waiting');
+      pick(3, 1);
+      click('let-in');
+      expect(await ids()).toHaveLength(2);
+      expect(await ids()).toContain('p2');
+      expect([read('on-hold'), has('let-in'), has('target-name')]).toEqual([
+        '3 waiting',
+        false,
+        true,
+      ]);
+      click('undo');
+      expect(await ids()).toEqual(['p1']);
+    });
+
+    it('come in all at once, except the hidden ones, and one undo takes them all back', async () => {
+      const { click, read, ids } = await alone();
+      click('on-hold');
+      click('let-all-in');
+      expect((await ids()).sort()).toEqual(['p1', 'p2', 'p3', 'p5']);
+      expect(read('on-hold')).toBe('1 waiting');
+      expect(read('waiting-pawn')).toContain('hidden');
+      click('undo');
+      expect(await ids()).toEqual(['p1']);
+      expect(read('on-hold')).toBe('4 waiting');
+    });
+
+    it('are let in with the keyboard alone: the cursor goes on to the next one', async () => {
+      const { root, fixture, click } = await alone();
+      click('on-hold');
+      for (const left of [3, 2, 1, 0]) {
+        click('let-in');
+        await settle(fixture);
+        expect(root.querySelectorAll('[data-testid="waiting-pawn"]')).toHaveLength(left);
+        if (left) expect(cursorIn()).toBe('let-in');
+      }
+      expect(document.activeElement!.textContent).toBe('The order of the turns');
+    });
+
+    it('wait again with the cross, and a defeated one does not wait any more', async () => {
+      const { click, pick, read, ids } = await alone();
+      click('on-hold');
+      click('let-in');
+      click('skip', (await ids()).indexOf('p2'));
+      expect(await ids()).toEqual(['p1']);
+      expect(read('on-hold')).toBe('4 waiting');
+      pick(3, 1);
+      click('set-out');
+      expect(read('on-hold')).toBe('3 waiting');
     });
   });
 
@@ -234,6 +414,7 @@ describe('FightPage', () => {
       TestBed.resetTestingModule();
       const wrecker = { ...HERO, name: 'Shipwrecker' };
       const page = await open({ ...HALL, creatures: [wrecker, FOE, GHOST, MIRA] });
+      page.click('start');
       page.root
         .querySelectorAll<HTMLInputElement>('app-fight-setup input')
         .forEach((field, at) => type(field, `${20 - at}`));
@@ -546,6 +727,8 @@ describe('FightPage', () => {
       /** Opens the spells of the one who plays. */
       async function spells(...first: { max: number; used: number }[]) {
         const page = await fight('master', null, casters(...first));
+        await settle(page.fixture);
+        byId(page.root, 'spells').focus();
         page.click('spells');
         /** Reads the buttons that spend a slot, and whether they can be pressed. */
         const buttons = () =>
@@ -686,12 +869,12 @@ describe('FightPage', () => {
       it('changes nothing in the view of the players', async () => {
         const { click, press, root } = await spells(FOUR);
         press('v');
-        const seen = root.querySelector('aside')!.textContent;
+        const seen = root.querySelector('app-players-panel')!.textContent;
         press('v');
         click('read-spell', 1);
         click('spend-slot');
         press('v');
-        expect(root.querySelector('aside')!.textContent).toBe(seen);
+        expect(root.querySelector('app-players-panel')!.textContent).toBe(seen);
       });
     });
 
@@ -816,6 +999,7 @@ describe('FightPage', () => {
       ];
       const hero = { ...HERO, sheet: { ...HERO.sheet, attacks } };
       const page = await open({ ...HALL, creatures: [hero, FOE, GHOST, MIRA] });
+      page.click('start');
       page.root
         .querySelectorAll<HTMLInputElement>('app-fight-setup input')
         .forEach((field, at) => type(field, `${20 - at}`));
@@ -999,7 +1183,7 @@ describe('FightPage', () => {
       expect(read('notices')).toContain('Ghost 1 is hidden on that cell');
     });
 
-    it('changes the order, and gives a turn to a neutral character', async () => {
+    it('changes the order, and lets a neutral character in', async () => {
       const { click, saved, root, fixture } = await fight();
       click('order');
       click('later', 0);
@@ -1007,7 +1191,7 @@ describe('FightPage', () => {
       expect(await ids()).toEqual(['p2', 'p1', 'p3', 'p4']);
       click('skip', 2);
       expect(await ids()).toEqual(['p2', 'p1', 'p4']);
-      click('join', 1);
+      root.querySelector<HTMLElement>('[aria-label="Let Mira in"]')!.click();
       expect(await ids()).toContain('p5');
       const field = root.querySelector<HTMLInputElement>('[aria-label="Initiative of Brann"]')!;
       type(field, '30');
@@ -1086,6 +1270,20 @@ describe('FightPage', () => {
       expect(read('copy')).toContain('Safety copy made');
     });
 
+    it('goes on exploring from where everyone stands', async () => {
+      const { click, drag, has, saved, read } = await fight();
+      drag([3, 1], [2, 1]);
+      click('finish');
+      click('end');
+      await saved();
+      click('explore');
+      expect([has('zone'), has('next')]).toEqual([false, false]);
+      expect(read('exploring')).toContain('Exploration');
+      const { state } = await saved();
+      expect(state.fight).toBeNull();
+      expect(state.pawns[1]).toMatchObject({ id: 'p2', x: 2, y: 1 });
+    });
+
     it('goes on when the game master changes their mind', async () => {
       const { click, has } = await fight();
       click('finish');
@@ -1113,6 +1311,7 @@ describe('FightPage', () => {
     it('see the landscape when they come before the fight', async () => {
       const { fixture, click, read } = await open();
       api.invite.mockClear();
+      click('start');
       click('invite');
       await settle(fixture);
       expect(api.invite).toHaveBeenCalledWith('crypt', true);

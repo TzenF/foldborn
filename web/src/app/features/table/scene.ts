@@ -17,11 +17,11 @@ import { BoardView } from '../../shared/board-view';
 import { PlayersPanel } from '../fight/players-panel';
 import { seenPlaces, seenSigns, seenTokens } from '../fight/seen';
 import { Turns } from '../fight/turns';
-import { type Size, closeUp, pinched } from './close-up';
+import { type Size, closeUp, middleOf, middleOfGroup, pinched } from './close-up';
 
 /**
- * What the players see, on any screen: the order of the turns, the map, and the one who plays. On their own device they
- * can look at the map more closely, which changes nothing for anyone else.
+ * What the players see, on any screen: the order of the turns, the map, and the one who plays, or the whole group while
+ * nobody has a turn. On their own device they can look at the map more closely, which changes nothing for anyone else.
  */
 @Component({
   selector: 'app-scene',
@@ -59,7 +59,11 @@ import { type Size, closeUp, pinched } from './close-up';
           (pointerdown)="$event.stopPropagation()"
           (click)="toggle()"
         >
-          {{ chosen() ? t().table.backToTurn : t().table.wholeMap }}
+          @if (!chosen()) {
+            {{ t().table.wholeMap }}
+          } @else {
+            {{ seen.fight ? t().table.backToTurn : t().table.backToGroup }}
+          }
         </button>
       }
     </main>
@@ -75,7 +79,7 @@ export class Scene {
   protected readonly tokens = computed(() => seenTokens(this.view(), this.t()));
   protected readonly signs = computed(() => seenSigns(this.view()));
   protected readonly places = computed(() => seenPlaces(this.view()));
-  /** What the reader chose to look at, until the next turn. */
+  /** What the reader chose to look at, until the next turn or until the fight begins or ends. */
   protected readonly chosen = signal<Frame | null>(null);
   private readonly map = viewChild.required<ElementRef<HTMLElement>>('map');
   private readonly panel = viewChild.required('panel', { read: ElementRef<HTMLElement> });
@@ -88,9 +92,11 @@ export class Scene {
   private readonly active = computed(() => this.view().fight?.active ?? null);
   private readonly followed = computed(() => {
     const { frame, pawns } = this.view();
+    if (!this.free()) return frame;
     const pawn = pawns.find(({ id }) => id === this.active());
-    const middle = pawn && { x: pawn.x + pawn.size / 2, y: pawn.y + pawn.size / 2 };
-    return this.free() ? closeUp(frame, this.screen(), middle ?? null) : frame;
+    const group = this.view().fight ? [] : pawns.filter(({ side }) => side === 'hero');
+    const middle = pawn ? middleOf(pawn) : middleOfGroup(group, this.screen());
+    return closeUp(frame, this.screen(), middle);
   });
   protected readonly isClose = computed(() => this.followed() !== this.view().frame);
   protected readonly shown = computed(() => this.chosen() ?? this.followed());
@@ -121,7 +127,7 @@ export class Scene {
     inject(DestroyRef).onDestroy(() => this.fingers.clear());
   }
 
-  /** Shows the whole map, or comes back to the one who plays. */
+  /** Shows the whole map, or comes back to the one who plays or to the group. */
   protected toggle(): void {
     this.chosen.update((chosen) => (chosen ? null : { x: 0, y: 0, ...this.board() }));
   }
@@ -140,7 +146,7 @@ export class Scene {
     this.fingers.set(event.pointerId, this.placeOf(event));
     const after = [...this.fingers.values()];
     const gap = gapOf(before);
-    this.look(middleOf(before), middleOf(after), gap ? gapOf(after) / gap : 1);
+    this.look(between(before), between(after), gap ? gapOf(after) / gap : 1);
   }
 
   /** Lets go of a finger. */
@@ -171,7 +177,7 @@ export class Scene {
 }
 
 /** Finds the middle of one or two fingers. */
-function middleOf([one, two = one]: readonly Cell[]): Cell {
+function between([one, two = one]: readonly Cell[]): Cell {
   return { x: (one!.x + two!.x) / 2, y: (one!.y + two!.y) / 2 };
 }
 

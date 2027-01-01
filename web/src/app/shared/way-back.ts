@@ -17,14 +17,14 @@ import { Language } from '../core/language';
       "
       [queryParams]="{ pawn: pawn() }"
     >
-      {{ fight() ? t().fight.resume : t().backToMap }}
+      {{ !fight() ? t().backToMap : fight() === 'explore' ? t().fight.explore : t().fight.resume }}
     </a>
   `,
 })
 export class WayBack {
   readonly campaignId = input.required<string>();
   readonly map = input.required<string>();
-  /** Set when that map is being played. */
+  /** Set when that map is being played: `explore` while nobody has a turn. */
   readonly fight = input<string>();
   /** The pawn that was chosen there. */
   readonly pawn = input<string>();

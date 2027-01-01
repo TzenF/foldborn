@@ -15,9 +15,6 @@ header {
   align-items: baseline;
   justify-content: space-between;
   gap: $space-2 $space-6;
-  a {
-    font-weight: 700;
-  }
 }
 h1 {
   flex: 1;
@@ -31,18 +28,16 @@ h1 {
 h2 {
   font-size: $title-md;
 }
-.others {
-  margin: $space-6 0 $space-2;
-  font-size: $title-sm;
-}
 // The same height in both columns: the pawns stay side by side.
 .help {
   min-height: 3.375rem;
   margin: $space-2 0 $space-3;
   line-height: 1.25;
-  .button {
-    width: 100%;
-  }
+}
+.all {
+  display: grid;
+  gap: $space-3;
+  margin: $space-4 0 $space-6;
 }
 .line {
   display: flex;
@@ -60,6 +55,9 @@ h2 {
   }
   > span > .soft {
     display: block;
+  }
+  .button {
+    flex: none;
   }
   .link {
     min-height: $control-sm;

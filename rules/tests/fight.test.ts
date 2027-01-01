@@ -12,6 +12,7 @@ import {
   frameOf,
   heal,
   hurt,
+  joinAll,
   joinFight,
   leaveFight,
   lostSpells,
@@ -30,6 +31,7 @@ import {
   shiftTurn,
   slotsOf,
   startFight,
+  waitingPawns,
   walk,
   wordOf,
 } from '../src/fight.ts';
@@ -199,6 +201,75 @@ describe('the order of the turns', () => {
     const oda = CAST[1]!;
     expect(rollInitiative(oda, () => 0)).toBe(4);
     expect(rollInitiative(oda, () => 0.999)).toBe(23);
+  });
+});
+
+describe('those who wait', () => {
+  /** Starts a fight where only the two players have a turn. */
+  const between = (state: MapState = BOARD) =>
+    startFight(sceneOf(state, CAST), CAST, { b: 15, o: 12 });
+  /** Lists those who wait. */
+  const waiting = (state: MapState) => waitingPawns(state).map(({ id }) => id);
+
+  it('are all the pawns still standing without a turn, and no turn ever comes to them', () => {
+    expect(waiting(BOARD)).toEqual(['b', 'o', 's1', 's2', 's3', 'g', 'm']);
+    let scene = between();
+    expect(waiting(scene)).toEqual(['s1', 's2', 's3', 'g', 'm']);
+    for (let turn = 0; turn < 5; turn += 1) {
+      expect(['b', 'o']).toContain(scene.fight!.active);
+      scene = nextTurn(scene).state;
+    }
+    expect(scene.fight!.round).toBe(3);
+    expect(waiting(hurt(scene, CAST, 's2', 99))).toEqual(['s1', 's3', 'g', 'm']);
+    expect(waiting(leaveFight(scene, 'o'))).toContain('o');
+  });
+
+  it('come in one at a time: the turn goes on, and who should have played before plays next round', () => {
+    const scene = joinFight(between(), CAST, 's2', 19);
+    expect(scene.fight).toMatchObject({ active: 'b', round: 1 });
+    expect(waiting(scene)).toEqual(['s1', 's3', 'g', 'm']);
+    const last = nextTurn(scene).state;
+    expect(last.fight!.active).toBe('o');
+    expect(nextTurn(last).state.fight).toMatchObject({ active: 's2', round: 2 });
+  });
+
+  it('come in all at once, except the hidden ones', () => {
+    const totals: Record<string, number> = { skeleton: 14, ogre: 3, mira: 20 };
+    const scene = joinAll(between(), CAST, ({ id }) => totals[id]!);
+    expect(order(scene)).toEqual(['m', 'b', 's2', 's3', 'o', 'g']);
+    expect(scene.fight!.active).toBe('b');
+    expect(waiting(scene)).toEqual(['s1']);
+    const shown = { ...scene, pawns: scene.pawns.map((one) => ({ ...one, hidden: false })) };
+    expect(waiting(shown)).toEqual(['s1']);
+  });
+
+  it('stay out while the players have not explored the cell where they stand', () => {
+    const seen = Array.from({ length: 14 }, (_, y) => (y < 4 ? 'o' : '.').repeat(20));
+    const scene = joinAll(between({ ...BOARD, fog: { on: true, far: null, seen } }), CAST, () => 1);
+    expect(waiting(scene)).toEqual(['s1', 's3', 'm']);
+  });
+
+  it('are never told to the players', () => {
+    const view = playersView(between(), CAST, 'medieval', null);
+    expect(view.fight).toMatchObject({ order: ['b', 'o'], active: 'b', next: 'o' });
+    expect(Object.keys(view.fight!)).toEqual(['round', 'order', 'active', 'next', 'turn']);
+  });
+});
+
+describe('a map without a fight', () => {
+  it('lets anyone go anywhere, and shows neither a turn nor a cell in gold', () => {
+    const scene = walk(sceneOf(BOARD, CAST), CAST, 'b', { x: 19, y: 13 });
+    const again = walk(scene, CAST, 'b', { x: 3, y: 2 });
+    expect(pawnOf(again, 'b')).toMatchObject({ x: 3, y: 2 });
+    expect(again.fight).toBeNull();
+    const view = playersView(again, CAST, 'medieval', null);
+    expect(view).toMatchObject({ fight: null, zone: [], area: [] });
+  });
+
+  it('keeps how long a state lasts, until the turns begin', () => {
+    const scene = addState(sceneOf(BOARD, CAST), 'b', { name: 'Poisoned', rounds: 3 });
+    const begun = startFight(scene, CAST, { b: 15 });
+    expect(pawnOf(begun, 'b')!.states).toEqual([{ name: 'Poisoned', rounds: 3 }]);
   });
 });
 

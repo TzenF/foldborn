@@ -96,7 +96,8 @@ form {
   .button {
     padding: $space-1 $space-2;
     line-height: 1.05;
-    &:only-child {
+    // The last one takes the whole line when it is alone there.
+    &:last-child:nth-child(odd) {
       grid-column: 1 / -1;
     }
   }

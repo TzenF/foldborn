@@ -30,7 +30,7 @@ export const FIGHT_EN = {
   leftParty: (names: string) => `There was no room for ${names}.`,
   hide: 'Hide',
   reveal: 'Reveal',
-  start: 'Start the fight',
+  play: 'Play this map',
   resume: 'Back to the fight',
 
   // Traps and notes
@@ -45,15 +45,40 @@ export const FIGHT_EN = {
   trapShown: 'The players see where it is, never your text.',
   removeMark: 'Take it away',
 
+  // Exploring: the map is played, and nobody has a turn
+  exploring: 'Exploration',
+  noTurns: 'Nobody has a turn: move anyone you like.',
+  moveAnyone: 'Drag a pawn wherever you like.',
+  moveAnyoneHelp: 'Click it to hurt it, hide it or take it off.',
+  noPlayers: 'No player is on this map yet.',
+  groupOnly: 'Show the group only',
+  backToGroup: 'Back to the group',
+  takeOff: 'Take off the map',
+  start: 'Start a fight',
+  explore: 'Back to exploration',
+  keepExploring: 'Go on exploring',
+
+  // Those who wait for a turn
+  waitFor: (count: number): string => (count === 1 ? 'Waiting for a turn' : 'They wait for a turn'),
+  waitHelp: 'No turn comes to them. Let them in now, or whenever you like during the fight.',
+  waitCount: (count: number) => `${count} waiting`,
+  letIn: 'Let in',
+  letNameIn: (name: string) => `Let ${name} in`,
+  letInTurns: 'Let into the turns',
+  letInHelp: (playing: string) =>
+    `The app rolls the die and finds the place that goes with it.${playing ? ` ${playing} finishes their turn.` : ''}`,
+  letAllIn: 'Let everyone in',
+  hiddenWait: 'The hidden ones keep waiting.',
+  comeIn: 'They come in with',
+  holdBack: 'Hold back',
+  holdNameBack: (name: string) => `Hold ${name} back`,
+
   // Who plays first
   whoFirst: 'Who plays first?',
-  back: 'Back to the map',
   heroesRoll: 'They roll their dice. Type the total each one says, bonus included.',
-  rollAll: 'Roll all their dice',
   totalOf: (name: string) => `Initiative of ${name}`,
   hidden: 'hidden',
-  noTurn: 'No turn',
-  giveTurn: 'Give a turn',
+  inTheDark: 'in the dark',
   order: 'The order of the turns',
   missing: (names: string) => `Still missing: ${names}`,
   begin: 'Begin the fight',
@@ -84,7 +109,6 @@ export const FIGHT_EN = {
   afterwards: 'Next',
   getsReady: 'is getting ready',
   group: 'The group',
-  waiting: 'No fight right now',
 
   // The game master's view
   left: (length: string, cells: number) =>
@@ -264,7 +288,6 @@ export const FIGHT_EN = {
   earlier: (name: string) => `${name} plays earlier`,
   later: (name: string) => `${name} plays later`,
   skip: (name: string) => `Take the turn of ${name} away`,
-  without: 'Without a turn',
 
   // The end
   end: 'End of the fight',
@@ -286,7 +309,6 @@ export const FIGHT_EN = {
   copiedHelp: 'The last thirty are kept on your computer, in the “backups” folder.',
   copyFailed: 'The safety copy could not be made. Nothing is lost: the campaign is saved as usual.',
   copyAgain: 'Try the copy again',
-  toMap: 'Open the map',
   running: 'A fight is under way',
   playedNow: (round: number, name: string) => `Round ${round}, ${name} is playing`,
   goBack: 'Resume the fight',
@@ -323,7 +345,7 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   leftParty: (names) => `Il manquait de la place pour ${names}.`,
   hide: 'Cacher',
   reveal: 'Révéler',
-  start: 'Lancer le combat',
+  play: 'Jouer cette carte',
   resume: 'Revenir au combat',
 
   addMark: 'Poser un piège ou une note',
@@ -337,14 +359,38 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   trapShown: 'Les joueurs voient où il est, jamais ton texte.',
   removeMark: 'Enlever',
 
+  exploring: 'Exploration',
+  noTurns: 'Personne n’a de tour : déplace qui tu veux.',
+  moveAnyone: 'Fais glisser un pion où tu veux.',
+  moveAnyoneHelp: 'Clique dessus pour le blesser, le cacher ou le retirer.',
+  noPlayers: 'Aucun joueur n’est encore sur cette carte.',
+  groupOnly: 'Voir seulement le groupe',
+  backToGroup: 'Revenir au groupe',
+  takeOff: 'Retirer de la carte',
+  start: 'Passer en combat',
+  explore: 'Revenir en exploration',
+  keepExploring: 'Continuer l’exploration',
+
+  waitFor: (count) => (count === 1 ? 'Il attend' : 'Ils attendent'),
+  waitHelp:
+    'Le tour ne passe pas sur eux. Fais-les entrer maintenant, ou quand tu veux pendant le combat.',
+  waitCount: (count) => (count === 1 ? '1 attend' : `${count} attendent`),
+  letIn: 'Faire entrer',
+  letNameIn: (name) => `Faire entrer ${name}`,
+  letInTurns: 'Faire entrer dans les tours',
+  letInHelp: (playing) =>
+    `L’appli lance son dé et lui donne sa place.${playing ? ` ${playing} finit son tour.` : ''}`,
+  letAllIn: 'Faire entrer tout le monde',
+  hiddenWait: 'Ceux qui sont cachés attendent encore.',
+  comeIn: 'Ils entrent avec',
+  holdBack: 'Faire attendre',
+  holdNameBack: (name) => `Faire attendre ${name}`,
+
   whoFirst: 'Qui joue en premier ?',
-  back: 'Revenir à la carte',
   heroesRoll: 'Ils lancent leurs dés. Tape le total que chacun annonce, avec son bonus.',
-  rollAll: 'Lancer tous leurs dés',
   totalOf: (name) => `Initiative ${of(name)}`,
   hidden: 'caché',
-  noTurn: 'Sans tour',
-  giveTurn: 'Lui donner un tour',
+  inTheDark: 'dans le noir',
   order: 'L’ordre des tours',
   missing: (names) => `Il manque le dé de : ${names}`,
   begin: 'Commencer le combat',
@@ -373,7 +419,6 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   afterwards: 'Ensuite',
   getsReady: 'se prépare',
   group: 'Le groupe',
-  waiting: 'Pas de combat en ce moment',
 
   left: (length, cells) => `Il lui reste ${length}, soit ${cells} case${cells > 1 ? 's' : ''}`,
   unknownSpeed: 'Sa fiche ne dit pas sa vitesse. Combien de cases peut-il traverser ?',
@@ -532,7 +577,6 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   earlier: (name) => `${name} joue plus tôt`,
   later: (name) => `${name} joue plus tard`,
   skip: (name) => `Retirer le tour ${of(name)}`,
-  without: 'Sans tour',
 
   end: 'Fin du combat',
   sumUp: (rounds, fallen, standing) =>
@@ -554,7 +598,6 @@ export const FIGHT_FR: typeof FIGHT_EN = {
   copyFailed:
     'La copie de sécurité n’a pas pu se faire. Rien n’est perdu : la campagne est enregistrée comme d’habitude.',
   copyAgain: 'Réessayer la copie',
-  toMap: 'Ouvrir la carte',
   running: 'Un combat est en cours',
   playedNow: (round, name) => `Round ${round}, c’est ${to(name)}`,
   goBack: 'Reprendre le combat',

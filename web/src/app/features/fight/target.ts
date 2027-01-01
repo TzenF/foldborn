@@ -10,18 +10,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MAX_NAME, MAX_WORDS } from '@rules/campaign';
-import {
-  addState,
-  heal,
-  healthOf,
-  hurt,
-  joinFight,
-  removeState,
-  rollInitiative,
-  setOut,
-  wordOf,
-} from '@rules/fight';
-import { MAX_ROUNDS, MAX_STATES, type Pawn, changePawn, isOut } from '@rules/map-state';
+import { addState, heal, healthOf, hurt, removeState, setOut, wordOf } from '@rules/fight';
+import { MAX_ROUNDS, MAX_STATES, type Pawn, changePawn, isOut, removePawn } from '@rules/map-state';
 import { NUMBERS } from '@rules/sheet';
 import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
@@ -80,12 +70,19 @@ export class Target {
     const word = wordOf(this.store.scene(), this.store.creatures(), this.pawn());
     return word ? this.t().fight.words[word] : this.t().fight.nothing;
   });
-  protected readonly plays = computed(() =>
-    this.store.scene().fight?.order.some(({ pawnId }) => pawnId === this.pawnId()),
+  /** The turns go on without this pawn. */
+  protected readonly isWaiting = computed(() =>
+    this.store.onHold().some(({ id }) => id === this.pawnId()),
   );
+  /** Who plays in the meantime. */
+  protected readonly playing = computed(() => {
+    const pawn = this.store.active();
+    return pawn ? this.store.nameOf(pawn) : '';
+  });
 
   private readonly opener = viewChild<ElementRef<HTMLElement>>('opener');
   private readonly field = viewChild<ElementRef<HTMLElement>>('name');
+  private readonly person = viewChild<ElementRef<HTMLElement>>('person');
   private readonly cursorTo = cursor();
 
   /** Opens the form of a state, or closes it. */
@@ -130,8 +127,14 @@ export class Target {
   }
 
   /** Lets the pawn play from now on, where its dice put it. */
-  protected join(): void {
-    const total = rollInitiative(this.creature()!, Math.random);
-    this.store.act((scene, creatures) => joinFight(scene, creatures, this.pawnId(), total));
+  protected letIn(): void {
+    this.store.letIn(this.pawn());
+    this.cursorTo(() => this.person());
+  }
+
+  /** Takes the pawn off the map; its sheet stays in the campaign. */
+  protected takeOff(): void {
+    this.store.act((scene) => removePawn(scene, this.pawnId()));
+    this.store.clear();
   }
 }

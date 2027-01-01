@@ -13,7 +13,7 @@ import {
 
 import { type Cell, isInside, thingAt } from '@rules/board';
 import { darkCells, isExplored, isNoticed } from '@rules/fog';
-import { frameOf, healthOf, pawnOf, zoneOf } from '@rules/fight';
+import { type Frame, type Scene, frameOf, healthOf, pawnOf, zoneOf } from '@rules/fight';
 import { type Pawn, isOut, markAt, pawnAt } from '@rules/map-state';
 import { distance } from '@rules/moves';
 import { playersView, sharedPart } from '@rules/players-view';
@@ -24,6 +24,7 @@ import { Notes } from '../../core/notes';
 import { nameTab } from '../../core/tab-title';
 import { BoardView } from '../../shared/board-view';
 import { cellAt, pointAt } from '../../shared/cell-at';
+import { cursor } from '../../shared/cursor';
 import { Problem } from '../../shared/problem';
 import { SaveStatusLine } from '../../shared/save-status';
 import { Sweep } from '../../shared/sweep';
@@ -31,6 +32,7 @@ import { tokensOf } from '../../shared/tokens';
 import { FightNotes, FightStore } from './fight-store';
 import { Finish } from './finish';
 import { Master } from './master';
+import { OnHold } from './on-hold';
 import { PlayersPanel } from './players-panel';
 import { seenPlaces, seenSigns, seenTokens } from './seen';
 import { Setup } from './setup';
@@ -53,12 +55,13 @@ function isWriting({ target }: Event): boolean {
 }
 
 /**
- * The page where a fight is played, on one computer turned towards the players. It opens on what they may see; the game
- * master switches to their own view with a button or a key, and the red frame then says that secrets are on screen.
+ * The page where a map is played, on one computer turned towards the players: they explore it without turns, then fight
+ * turn by turn, as often as the game master wants. A fight opens on what the players may see; the game master switches to
+ * their own view with a button or a key, and the red frame then says that secrets are on screen.
  */
 @Component({
   selector: 'app-fight-page',
-  imports: [BoardView, Finish, Master, PlayersPanel, Problem, SaveStatusLine, Setup, Turns],
+  imports: [BoardView, Finish, Master, OnHold, PlayersPanel, Problem, SaveStatusLine, Setup, Turns],
   providers: [FightStore, { provide: Notes, useClass: FightNotes }],
   templateUrl: './fight.html',
   styleUrl: './fight.scss',
@@ -79,10 +82,12 @@ export class FightPage {
   private readonly demo = inject(DEMO);
   /** The end of the fight, from the question to the safety copy. */
   protected readonly ending = signal(false);
+  /** The players are rolling their dice: the turns are about to begin. */
+  protected readonly starting = signal(false);
   protected readonly stage = computed(() => {
     if (!this.store.map()) return null;
     if (this.ending()) return 'end';
-    return this.store.scene().fight ? 'play' : 'setup';
+    return this.starting() && this.store.isExploring() ? 'setup' : 'play';
   });
   /** The picture the map is drawn on, if any. */
   private readonly picture = computed(() => this.store.map()?.picture ?? null);
@@ -134,7 +139,7 @@ export class FightPage {
       zone: isAiming || this.isSweeping() || this.store.hasArea() ? [] : zone,
       area: isAiming ? this.store.aimed() : (scene.fight?.area ?? []),
       aim: this.store.laid(),
-      frame: frameOf(scene, zone, scene.fight?.whole ?? true),
+      frame: this.frame(scene, zone),
       active: scene.fight?.active ?? null,
       places,
     };
@@ -147,6 +152,7 @@ export class FightPage {
   );
   protected readonly sweep = new Sweep();
   private readonly map = viewChild<ElementRef<HTMLElement>>('map');
+  private readonly cursorTo = cursor();
   protected readonly selected = computed(() => this.store.chosen().map(({ id }) => id));
   /** The cell aimed at with the pointer or the arrow keys. */
   protected readonly target = signal<Cell | null>(null);
@@ -159,8 +165,9 @@ export class FightPage {
   private pressed: Cell | null = null;
   /** The pointer went down while aiming: the area is placed where it comes up. */
   private isThrowing = false;
-  /** How far the cell aimed at is, from the pawn being moved or the one whose turn it is. */
+  /** How far the cell aimed at is, from the pawn being moved or the one whose turn it is; nobody counts while exploring. */
   protected readonly tip = computed(() => {
+    if (this.store.isExploring()) return '';
     const cell = this.target();
     const from = pawnOf(this.store.scene(), this.grabbed()?.pawnId ?? this.board().active);
     if (!cell || !from || this.isSweeping()) return '';
@@ -208,12 +215,18 @@ export class FightPage {
         untracked(() => this.map()?.nativeElement.focus({ preventScroll: true }));
     });
     inject(DestroyRef).onDestroy(() => this.store.save.close());
-    nameTab(() => this.t().pages.tabs.fight, this.store.campaign.value);
+    nameTab(() => {
+      const { exploring, fight } = this.t().pages.tabs;
+      return this.store.isExploring() ? exploring : fight;
+    }, this.store.campaign.value);
   }
 
-  /** Reads the fight; the game master who comes back from a sheet finds their own view again. */
+  /** Reads the map; the game master who comes back from a sheet finds their own view again. */
   protected async load(): Promise<void> {
+    const isAgain = this.store.mapId() === this.mapId();
     await this.store.load(this.id(), this.mapId());
+    // While exploring, only the game master has something to do. Reading again never shows secrets by itself.
+    if (this.store.isExploring() && !isAgain) this.view.set('master');
     // The tips of the demo are for the game master.
     if (this.demo?.tips(this.mapId())) this.view.set('master');
     const pawnId = this.pawn();
@@ -225,6 +238,27 @@ export class FightPage {
   /** Lets the reader leave once everything is saved, or if they accept to lose the last changes. */
   canLeave(): Promise<boolean> {
     return canLeave([this.store.save], this.t().leaveUnsaved);
+  }
+
+  /** Asks for the dice of the players, or goes back to the exploration. */
+  protected prepare(isStarting: boolean): void {
+    this.store.clear();
+    this.starting.set(isStarting);
+    if (!isStarting) this.cursorTo(() => this.map());
+  }
+
+  /** Begins the turns in front of the players. */
+  protected begin(): void {
+    this.starting.set(false);
+    this.show('players');
+    this.cursorTo(() => this.map());
+  }
+
+  /** Comes back from the end of the fight: to its turns, or to the exploration when it is over. */
+  protected leaveEnd(): void {
+    this.ending.set(false);
+    this.show('master');
+    this.cursorTo(() => this.map());
   }
 
   /** Opens one of the two views. */
@@ -348,6 +382,14 @@ export class FightPage {
       const { x, y } = this.onScreen(cell);
       if (this.seen().zone.some((one) => one.x === x && one.y === y)) this.store.moveActive(cell);
     }
+  }
+
+  /** Chooses the part of the map that the game master sees: while exploring, the closer one is around the group. */
+  private frame(scene: Scene, zone: readonly Cell[]): Frame {
+    const pawns = this.store.isExploring()
+      ? scene.pawns.filter(({ creatureId }) => this.store.isHero(creatureId))
+      : scene.pawns;
+    return frameOf({ ...scene, pawns }, zone, this.store.isWhole());
   }
 
   /** Tells where a cell of the map is on screen. */

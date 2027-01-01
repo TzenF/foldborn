@@ -27,14 +27,22 @@
       who.side === 'hero' ? 'heroes' : 'foes',
       who.id,
     ]"
-    [queryParams]="{ map: store.mapId(), pawn: one.id, fight: 1 }"
+    [queryParams]="{ map: store.mapId(), pawn: one.id, fight: store.from().fight }"
   >
     {{ t().fight.sheet }}
   </a>
 </div>
-<button type="button" class="link" data-testid="who-is" (click)="store.panel.set('who')">
-  {{ t().cast.whoIs }}
-</button>
+@if (!store.isExploring()) {
+  @if (isWaiting()) {
+    <button type="button" class="button" data-testid="let-in" (click)="letIn()">
+      {{ t().fight.letInTurns }}
+    </button>
+    <p class="soft">{{ t().fight.letInHelp(playing()) }}</p>
+  }
+  <button #person type="button" class="link" data-testid="who-is" (click)="store.panel.set('who')">
+    {{ t().cast.whoIs }}
+  </button>
+}
 @if (now.hp === null) {
   <p class="soft">{{ t().fight.noPoints }}</p>
 } @else {
@@ -165,9 +173,9 @@
       {{ isOut() ? t().fight.stand : t().fight.defeat }}
     </button>
   }
-  @if (!plays() && !isOut()) {
-    <button type="button" class="button" data-testid="join" (click)="join()">
-      {{ t().fight.giveTurn }}
+  @if (store.isExploring()) {
+    <button type="button" class="button" data-testid="take-off" (click)="takeOff()">
+      {{ t().fight.takeOff }}
     </button>
   }
 </div>

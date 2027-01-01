@@ -214,6 +214,26 @@ export function joinFight<S extends MapState>(
   });
 }
 
+/** Lists the pawns still standing that have no turn: they wait until the game master lets them in. */
+export function waitingPawns({ pawns, fight }: MapState): Pawn[] {
+  const playing = new Set(fight?.order.map(({ pawnId }) => pawnId));
+  return pawns.filter((pawn) => !playing.has(pawn.id) && !isOut(pawn));
+}
+
+/** Gives a turn to everyone who waits, except those the players do not see: an ambush stays a surprise. */
+export function joinAll<S extends MapState>(
+  state: S,
+  creatures: Cast,
+  roll: (creature: Creature) => number,
+): S {
+  return waitingPawns(state)
+    .filter((pawn) => isNoticed(state, pawn))
+    .reduce((joined, pawn) => {
+      const creature = creatureOf(creatures, pawn.creatureId);
+      return creature ? joinFight(joined, creatures, pawn.id, roll(creature)) : joined;
+    }, state);
+}
+
 /** Takes the turn of a pawn away; it stays on the map. The last turn of all cannot go. */
 export function leaveFight<S extends MapState>(state: S, pawnId: string): S {
   if (!state.fight || state.fight.order.length < 2) return state;

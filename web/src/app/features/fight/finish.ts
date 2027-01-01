@@ -21,7 +21,7 @@ import { FightStore } from './fight-store';
   styleUrl: './finish.scss',
 })
 export class Finish {
-  /** The fight goes on. */
+  /** The fight goes on, or the exploration when the fight is over. */
   readonly back = output();
   protected readonly language = inject(Language);
   protected readonly t = this.language.texts;

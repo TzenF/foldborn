@@ -12,7 +12,6 @@ export const TABLE_EN = {
   noAddress:
     'This computer is on no Wi-Fi that Foldborn knows of. Join one, then run “make up” again.',
   otherAddress: 'Does not open? Another address',
-  backToFight: 'Back to the fight',
   linked: (count: number) =>
     count === 0 ? 'No screen yet' : count === 1 ? 'One screen follows' : `${count} screens follow`,
   following: 'The players follow',
@@ -58,6 +57,7 @@ export const TABLE_EN = {
   neverFound: 'Check that this device is on the same Wi-Fi as the game master’s computer.',
   wholeMap: 'The whole map',
   backToTurn: 'Back to the turn',
+  backToGroup: 'Back to the group',
 };
 
 export const TABLE_FR: typeof TABLE_EN = {
@@ -72,7 +72,6 @@ export const TABLE_FR: typeof TABLE_EN = {
   noAddress:
     'Foldborn ne trouve cet ordinateur sur aucun Wi-Fi. Rejoins-en un, puis relance « make up ».',
   otherAddress: 'Ça ne s’ouvre pas ? Autre adresse',
-  backToFight: 'Retour au combat',
   linked: (count) =>
     count === 0
       ? 'Aucun écran pour l’instant'
@@ -121,4 +120,5 @@ export const TABLE_FR: typeof TABLE_EN = {
   neverFound: 'Vérifie que cet appareil est sur le même Wi-Fi que l’ordinateur du MJ.',
   wholeMap: 'Toute la carte',
   backToTurn: 'Revenir au tour',
+  backToGroup: 'Revenir au groupe',
 };

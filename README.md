@@ -70,6 +70,9 @@ passes the same tests as the server for the answers they share. [The online demo
   opens on the next room, and their screens never receive the rest;
 - 70 grounds and elements to draw with: those that suit the place come first, a search finds the others by name, and each
   one says whether you can walk on it;
+- a map to explore, where nobody has a turn and anyone goes anywhere, then a fight as soon as you say so, and the
+  exploration again after it, from where everyone stands;
+- a fight where only the players have turns at first: you let the others in when you want, one by one or all at once;
 - a whole fight: groups of enemies placed in one click, some of them hidden, traps and notes, the order of the turns, how
   far each one can go, hit points, states that end by themselves, doors that open and walls that break, with an undo;
 - the spells and the abilities of the one who plays, enemies included, read without leaving the fight; an area of effect

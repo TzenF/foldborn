@@ -3,19 +3,27 @@
 }
 @switch (stage()) {
   @case ('setup') {
-    <app-fight-setup (begun)="show('players')" />
+    <app-fight-setup (begun)="begin()" (back)="prepare(false)" />
   }
   @case ('end') {
-    <app-fight-finish (back)="ending.set(false)" />
+    <app-fight-finish (back)="leaveEnd()" />
   }
   @case ('play') {
     @let shown = board();
     <header>
-      <app-turns
-        [round]="store.scene().fight!.round"
-        [places]="shown.places"
-        [active]="shown.active"
-      />
+      @if (store.scene().fight; as fight) {
+        <app-turns [round]="fight.round" [places]="shown.places" [active]="shown.active" />
+        @if (view() === 'master' && store.onHold().length) {
+          <app-fight-on-hold />
+        }
+      } @else {
+        <p class="mode" data-testid="exploring">
+          <strong>{{ t().fight.exploring }}</strong>&ngsp;
+          @if (view() === 'master') {
+            <span class="soft">{{ t().fight.noTurns }}</span>
+          }
+        </p>
+      }
       <div class="views" role="group" [attr.aria-label]="t().fight.view">
         <button
           type="button"
@@ -87,12 +95,18 @@
             [saves]="[store.save]"
             (reload)="load()"
           />
-          <button type="button" class="button" data-testid="next" (click)="store.next()">
-            {{ t().fight.next }}
-          </button>
+          @if (store.isExploring()) {
+            <button type="button" class="button" data-testid="start" (click)="prepare(true)">
+              {{ t().fight.start }}
+            </button>
+          } @else {
+            <button type="button" class="button" data-testid="next" (click)="store.next()">
+              {{ t().fight.next }}
+            </button>
+          }
         </footer>
       } @else {
-        <app-fight-master (finish)="ending.set(true)" (reload)="load()" />
+        <app-fight-master (start)="prepare(true)" (finish)="ending.set(true)" (reload)="load()" />
       }
     </aside>
   }

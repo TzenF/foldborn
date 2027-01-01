@@ -22,7 +22,9 @@
           "
           [queryParams]="{ pawn: pawn(), chapter: chapter(), who: who() }"
         >
-          {{ fight() ? t().fight.resume : t().backToMap }}
+          {{
+            !fight() ? t().backToMap : fight() === 'explore' ? t().fight.explore : t().fight.resume
+          }}
         </a>
       } @else if (chapter()) {
         <a

@@ -15,7 +15,7 @@ the same menu (`features/campaign/campaign-bar.ts`): session, story, characters,
 settings. A page that belongs to one of them (a chapter, a sheet, a new map) shows the menu too, with its own name for
 the browser tab in `tab`. Only a map and a fight take the whole screen, with one button to leave. A page adds a button
 to go back only when the reader comes from somewhere the menu does not know: the fight, the map or the chapter named in
-the address (`map`, `fight`, `chapter`).
+the address (`map`, `fight`, `chapter`). `fight` is `explore` when that map was played without turns.
 
 `/campaigns/:id` is the next session. `/campaigns/:id/universe` creates a campaign and `/campaigns/:id/settings` changes
 it: it is the same page, which shows the menu once the campaign is ready. The campaign opened last is remembered by the
@@ -79,6 +79,21 @@ character per cell. Nothing is hidden until the game master ticks the box, so ol
 A **creature** belongs to a campaign: a character or a planned enemy. A **pawn** is that creature on one map. The three
 skeletons of a crypt are one creature and three pawns, numbered 1 to 3. A character has one pawn at most per map. A
 creature is a player (`hero`), an enemy (`foe`) or a neutral character (`other`).
+
+## Exploring, then fighting
+
+One page plays a map (`features/fight`), in two modes. **Exploring is the absence of a fight**: `fight` is null, so nothing
+new is stored. Nobody has a turn, no cell is in gold, no distance is counted, and everything else works as in a fight:
+hurting, hiding, uncovering the map, undoing. An area of effect starts from the one who plays, so it waits for a fight.
+
+A fight begins with the players' characters only. The others **wait**: they are the pawns still standing that are not in
+`fight.order` (`waitingPawns`), worked out each time and stored nowhere. `joinFight` lets one in where its dice put it,
+and whoever plays keeps their turn; `joinAll` lets in everyone the players can see, in one step of the undo history. The
+hidden ones, and those in the part of the map still in the dark, would give themselves away: they are let in one by one.
+The players' view never says that someone waits. When the fight ends, the same page goes back to exploring.
+
+On a phone, the map is framed around the one who plays, or around the group while exploring (`middleOfGroup`): when they
+are too far apart, around the character who has the most of the others near them.
 
 ## A fight
 

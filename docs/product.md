@@ -24,6 +24,7 @@ automated, are not the target.
 | Decision                                                                                                            | Reason                                                                                |
 | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | The players’ view shows where they are, how far they can go and what they carry. It never lists what they could do. | Ideas have to come from the players. A first mockup that listed actions was refused.  |
+| A map is explored without turns. A fight begins when the game master says so, with turns for the players only.      | Most of a session is not a fight, and someone met on the way is not yet an enemy.     |
 | A fight opens on the players’ view, and the game master’s view has a red frame.                                     | One secret shown by mistake spoils the surprise.                                      |
 | The lists of choices also accept free text.                                                                         | Each campaign has its own world: a list may help, never lock in.                      |
 | A computer alone is enough. Players’ phones and tablets are a bonus.                                                | Not every table has a second screen.                                                  |

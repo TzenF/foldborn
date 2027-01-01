@@ -27,6 +27,21 @@ header {
   padding: 0 $space-4;
   background: $color-ground-deep;
 }
+.mode {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 $space-6;
+  line-height: 1.1;
+  strong {
+    font: 400 #{$title-md}/#{1} $font-title;
+  }
+}
+app-fight-on-hold {
+  flex: none;
+  margin-right: auto;
+}
 .views {
   display: flex;
   flex: none;

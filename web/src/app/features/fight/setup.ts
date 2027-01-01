@@ -7,28 +7,30 @@ import {
   output,
   signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import type { Side } from '@rules/campaign';
-import { orderOf, pawnOf, rollInitiative, startFight } from '@rules/fight';
-import { type Pawn, isOut } from '@rules/map-state';
+import { orderOf, pawnOf, startFight } from '@rules/fight';
+import type { Pawn } from '@rules/map-state';
 import { DEMO } from '../../core/demo';
 import { Invitations } from '../../core/invitations';
 import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
+import { cursor } from '../../shared/cursor';
 import { NumberField } from '../../shared/fields';
 import { Invite } from '../invite/invite';
 import { FightStore } from './fight-store';
 
-/** Who plays first: the players say their dice, the enemies roll theirs, and the order builds itself. */
+/** Who plays first: the players say their dice, the others wait unless they are let in, and the order builds itself. */
 @Component({
   selector: 'app-fight-setup',
-  imports: [RouterLink, CreatureToken, Invite, NumberField],
+  imports: [CreatureToken, Invite, NumberField],
   templateUrl: './setup.html',
   styleUrl: './setup.scss',
 })
 export class Setup {
   readonly begun = output();
+  /** The exploration goes on. */
+  readonly back = output();
   protected readonly t = inject(Language).texts;
   protected readonly store = inject(FightStore);
   protected readonly invitations = inject(Invitations);
@@ -38,23 +40,29 @@ export class Setup {
   protected readonly limits = [-20, 99] as const;
   /** The totals known so far, by pawn. */
   protected readonly totals = signal<Readonly<Record<string, number | null>>>({});
-  protected readonly heroes = computed(() => this.standing('hero'));
-  protected readonly foes = computed(() => this.standing('foe'));
-  protected readonly others = computed(() => this.standing('other'));
-  /** The players and the enemies whose total is still unknown. A neutral character plays only if asked to. */
-  protected readonly missing = computed(() => {
-    const waiting = [
-      ...this.heroes(),
-      ...this.foes(),
-      ...this.others().filter(({ id }) => id in this.totals()),
-    ].filter(({ id }) => (this.totals()[id] ?? null) === null);
-    return [...new Set(waiting.map(({ creatureId }) => creatureId))].map((id) => {
-      const [first, ...others] = waiting.filter(({ creatureId }) => creatureId === id);
-      return others.length
-        ? `${this.store.creatureOf(first!)!.name} × ${others.length + 1}`
-        : this.store.nameOf(first!);
-    });
-  });
+  /** The players' characters: the fight waits for the dice of each of them. */
+  protected readonly heroes = computed(() => this.standing(true));
+  private readonly others = computed(() => this.standing(false));
+  /** No turn will come to these ones. */
+  protected readonly waiting = computed(() =>
+    this.others().filter(({ id }) => !(id in this.totals())),
+  );
+  /** These ones play from the first round. */
+  protected readonly entered = computed(() =>
+    this.others().filter(({ id }) => id in this.totals()),
+  );
+  protected readonly canAllCome = computed(() =>
+    this.waiting().some((pawn) => !this.store.unseen(pawn)),
+  );
+  protected readonly hasHidden = computed(() =>
+    this.waiting().some((pawn) => this.store.unseen(pawn)),
+  );
+  /** Those who play from the first round and whose total is still unknown. */
+  protected readonly missing = computed(() =>
+    [...this.heroes(), ...this.entered()]
+      .filter(({ id }) => (this.totals()[id] ?? null) === null)
+      .map((pawn) => this.store.nameOf(pawn)),
+  );
   protected readonly order = computed(() => {
     const scene = this.store.scene();
     return orderOf(scene, this.store.creatures(), this.known()).map((turn) => ({
@@ -68,8 +76,14 @@ export class Setup {
     ),
   );
 
-  /** Follows the screens of the players while the order is being made. */
+  private readonly roll = viewChild<ElementRef<HTMLElement>>('roll');
+  private readonly entries = viewChildren<ElementRef<HTMLElement>>('entry');
+  private readonly beginning = viewChild<ElementRef<HTMLElement>>('beginning');
+  private readonly cursorTo = cursor();
+
+  /** Waits for the first total, and follows the screens of the players while the order is being made. */
   constructor() {
+    this.cursorTo(() => this.roll() ?? this.entries()[0]);
     this.invitations.follow(inject(DestroyRef));
   }
 
@@ -84,15 +98,24 @@ export class Setup {
     this.totals.update((totals) => ({ ...totals, [pawnId]: total }));
   }
 
-  /** Rolls the dice of some pawns. */
-  protected roll(pawns: readonly Pawn[]): void {
-    for (const pawn of pawns)
-      this.set(pawn.id, rollInitiative(this.store.creatureOf(pawn)!, Math.random));
+  /** Lets someone play from the first round; the cursor goes on to the next one. */
+  protected letIn(at: number, pawn: Pawn): void {
+    this.set(pawn.id, this.store.roll(this.store.creatureOf(pawn)!));
+    this.cursorTo(() => this.entries()[at] ?? this.entries().at(-1) ?? this.beginning());
   }
 
-  /** Takes the turn of a neutral character away. */
-  protected drop(pawnId: string): void {
+  /** Lets everyone play from the first round, except the hidden ones. */
+  protected letAllIn(): void {
+    for (const pawn of this.waiting())
+      if (!this.store.unseen(pawn))
+        this.set(pawn.id, this.store.roll(this.store.creatureOf(pawn)!));
+    this.cursorTo(() => this.entries()[0] ?? this.beginning());
+  }
+
+  /** Makes someone wait again. */
+  protected holdBack(pawnId: string): void {
     this.totals.update(({ [pawnId]: _, ...others }) => others);
+    this.cursorTo(() => this.entries()[this.waiting().findIndex(({ id }) => id === pawnId)]);
   }
 
   /** Begins the fight in front of the players. */
@@ -102,14 +125,8 @@ export class Setup {
     this.begun.emit();
   }
 
-  /** Lists the pawns of one side that can fight, in the order of the campaign. */
-  private standing(side: Side): Pawn[] {
-    const pawns = this.store.scene().pawns.filter((pawn) => !isOut(pawn));
-    return this.store
-      .creatures()
-      .filter((creature) => creature.side === side)
-      .flatMap(({ id }) =>
-        pawns.filter(({ creatureId }) => creatureId === id).sort((a, b) => a.number - b.number),
-      );
+  /** Lists the pawns that can fight: the players' characters, or all the others. */
+  private standing(isHero: boolean): Pawn[] {
+    return this.store.onHold().filter(({ creatureId }) => this.store.isHero(creatureId) === isHero);
   }
 }

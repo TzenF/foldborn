@@ -7,6 +7,7 @@ import { Scene } from './scene';
 
 const CAST = [BRANN, SKELETON];
 const first = startFight(sceneOf(CRYPT, CAST), CAST, { p1: 12, p2: 9 });
+const EXPLORING = playersView(sceneOf(CRYPT, CAST), CAST, 'medieval', null);
 const [ONE, TWO] = [first, nextTurn(first).state].map((s) =>
   playersView(s, CAST, 'medieval', null),
 );
@@ -91,6 +92,21 @@ describe('Scene', () => {
     fixture.componentRef.setInput('view', TWO);
     fixture.detectChanges();
     expect(width(box())).toBeLessThan(600);
+    expect(byId(root, 'whole').textContent!.trim()).toBe('The whole map');
+  });
+
+  it('stays close to the group while nobody has a turn, then follows the turns', () => {
+    const { fixture, root, box, finger } = open(true);
+    fixture.componentRef.setInput('view', EXPLORING);
+    fixture.detectChanges();
+    expect(root.querySelector('app-turns')).toBeNull();
+    expect(width(box())).toBeLessThan(600);
+    finger('pointerdown', 1, 50);
+    finger('pointermove', 1, 20);
+    finger('pointerup', 1, 20);
+    expect(byId(root, 'whole').textContent!.trim()).toBe('Back to the group');
+    fixture.componentRef.setInput('view', TWO);
+    fixture.detectChanges();
     expect(byId(root, 'whole').textContent!.trim()).toBe('The whole map');
   });
 
