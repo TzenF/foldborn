@@ -1,6 +1,7 @@
 import {
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -33,6 +34,7 @@ import {
   creatureOf,
   nameOf,
 } from '@rules/campaign';
+import { type Foes, difficultyOf, powerText } from '@rules/difficulty';
 import {
   type Element,
   type Thing,
@@ -45,6 +47,7 @@ import {
 import { changeThing, joinFight, rollInitiative } from '@rules/fight';
 import { coverAll, darkCells, hideUnexplored, isExplored, lightUpTo, uncover } from '@rules/fog';
 import {
+  MAX_GROUP,
   type MapState,
   type Mark,
   type Pawn,
@@ -82,10 +85,13 @@ import { SaveStatusLine } from '../../shared/save-status';
 import { Stepper } from '../../shared/stepper';
 import { Sweep } from '../../shared/sweep';
 import { cellAt } from '../../shared/cell-at';
+import { cursor } from '../../shared/cursor';
 import { OnTable } from '../invite/on-table';
 import { NoteLoot } from '../loot/note-loot';
 import { type Added, Stranger } from '../names/stranger';
 import { CampaignSearch } from '../search/campaign-search';
+import { FightAhead } from './fight-ahead';
+import { FightWhy } from './fight-why';
 import { FogSettings } from './fog-settings';
 import { MapStore } from './map-store';
 import { MapTale, type TalePart } from './map-tale';
@@ -104,8 +110,6 @@ type Tool =
 type Tab = 'scenery' | 'pawns' | 'map';
 
 const MOVE: Tool = { kind: 'move' };
-/** How many creatures one click can place. */
-const MAX_GROUP = 20;
 const ARROWS: Record<string, Cell> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },
@@ -124,6 +128,8 @@ const ARROWS: Record<string, Cell> = {
     CreatureDialog,
     CreatureToken,
     ElementIcon,
+    FightAhead,
+    FightWhy,
     FogSettings,
     MapTale,
     MarkForm,
@@ -150,6 +156,9 @@ export class MapEditor {
   readonly pawn = input<string>();
   /** The chapter the reader comes from: its text opens beside the map. */
   readonly chapter = input<string>();
+  /** The enemy just added on its own page, to take in hand first, and how many of it. */
+  readonly place = input<string>();
+  readonly many = input<string>();
   protected readonly t = inject(Language).texts;
   protected readonly store = inject(MapStore);
   protected readonly campaign = new Loaded<Campaign>();
@@ -181,10 +190,10 @@ export class MapEditor {
   protected readonly heroes = computed(() =>
     this.creatures().filter(({ side }) => side === 'hero'),
   );
-  protected readonly foes = computed(() => this.creatures().filter(({ side }) => side === 'foe'));
   /** Everyone who can stand on the map, by side. */
   protected readonly groups = computed(() => {
     const t = this.t();
+    const foes = this.creatures().filter(({ side }) => side === 'foe');
     const others = this.creatures().filter(({ side }) => side === 'other');
     /** Prepares the list of one side. */
     const group = (side: Side, title: string, add: string, list: readonly Creature[]) => ({
@@ -195,7 +204,7 @@ export class MapEditor {
     });
     return [
       group('hero', t.heroes, t.addHero, this.heroes()),
-      group('foe', t.foes, t.addFoe, this.foes()),
+      group('foe', t.foes, t.addFoe, foes),
       group('other', t.fight.others, t.fight.addOther, others),
     ];
   });
@@ -241,6 +250,23 @@ export class MapEditor {
     const tool = this.tool();
     return tool.kind === 'place' ? creatureOf(this.creatures(), tool.creatureId) : undefined;
   });
+  /** The fight that waits on this map. */
+  protected readonly ahead = computed(() => difficultyOf(this.creatures(), this.shown().pawns));
+  /** The group that was just placed, and that stays in hand in case the DM wants another one. */
+  private readonly arrived = signal<{ tool: Tool; count: number; ids: string[] } | null>(null);
+  /** The enemies in hand that could join the fight; once they are placed, they count there. */
+  protected readonly hand = computed((): Foes | null => {
+    const creature = this.placed();
+    const count = this.count();
+    const last = this.arrived();
+    const isSame = last?.tool === this.tool() && last.count === count;
+    if (creature?.side !== 'foe') return null;
+    if (isSame && this.shown().pawns.some(({ id }) => last.ids.includes(id))) return null;
+    return { creature, count };
+  });
+  /** The panel tells where the difficulty of that fight comes from. */
+  protected readonly explained = signal(false);
+  protected readonly powerText = powerText;
   /** A stroke being drawn: shown at once, saved when the pointer is released. */
   private readonly draft = signal<MapState | null>(null);
   protected readonly shown = computed(() => this.draft() ?? this.store.state());
@@ -314,6 +340,9 @@ export class MapEditor {
       .join(', ');
   });
 
+  private readonly board = viewChild<ElementRef<HTMLElement>>('board');
+  private readonly aheadView = viewChild(FightAhead);
+  private readonly cursorTo = cursor();
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private last: Cell | null = null;
@@ -341,7 +370,24 @@ export class MapEditor {
       const pawn = map.pawns.find(({ id }) => id === this.pawn());
       this.selectedId.set(pawn?.id ?? null);
       if (pawn) this.tab.set('pawns');
+      this.takeInHand();
     } else if (!this.campaign.problem()) this.campaign.problem.set('notFound');
+  }
+
+  /** Gets ready to place the enemy the reader comes back with. */
+  private takeInHand(): void {
+    const creature = creatureOf(this.creatures(), this.place() ?? '');
+    if (!creature) return;
+    this.tab.set('pawns');
+    this.use({ kind: 'place', creatureId: creature.id });
+    this.count.set(Math.max(1, Math.min(MAX_GROUP, Number(this.many()) || 1)));
+    this.cursorTo(() => this.board());
+    // Once it is in hand, opening the same address again must not take it a second time.
+    void this.router.navigate([], {
+      queryParams: { place: null, many: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   /** Lets the reader leave once everything is saved, or if they accept to lose the last changes. */
@@ -429,6 +475,14 @@ export class MapEditor {
     if (tab === this.tab()) return;
     this.tab.set(tab);
     this.tool.set(MOVE);
+    this.explained.set(false);
+  }
+
+  /** Tells where the difficulty of the fight comes from, or goes back to the pawns. */
+  protected explain(on: boolean): void {
+    if (on) this.useMove();
+    this.explained.set(on);
+    if (!on) this.cursorTo(() => this.aheadView()?.button());
   }
 
   /** Hides from the players what they have not explored, or shows them the whole map. */
@@ -682,7 +736,7 @@ export class MapEditor {
       if (!this.sweep.isOn()) this.sweep.start(cell);
       this.endSweep();
     } else if (tool.kind === 'party') this.placeAbsent(cell);
-    else this.place(tool.creatureId, cell);
+    else this.put(tool.creatureId, cell);
   }
 
   /** Places every player still missing around a cell, in one action, and names those who had no room. */
@@ -714,7 +768,7 @@ export class MapEditor {
   }
 
   /** Places a player, or as many of the others as asked. */
-  private place(creatureId: string, cell: Cell): void {
+  private put(creatureId: string, cell: Cell): void {
     const state = this.store.state();
     const creature = creatureOf(this.creatures(), creatureId);
     if (!creature) return;
@@ -727,6 +781,7 @@ export class MapEditor {
         : placePawn(state, { ...wanted, id: ids[0]!, unique }, cell);
     const arrived = ids.filter((id) => placed.pawns.some((pawn) => pawn.id === id));
     this.store.commit(arrived.reduce((joined, id) => this.join(joined, id, creatureId), placed));
+    this.arrived.set({ tool: this.tool(), count: this.count(), ids: arrived });
     const left = ids.length - arrived.length;
     this.notice.set(!unique && left ? this.t().fight.leftGroup(left) : '');
     if (unique && placed !== state) this.useMove();

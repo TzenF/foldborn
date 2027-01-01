@@ -16,6 +16,7 @@ import { HeroPage } from '../hero-page';
 import { HeroStore } from '../hero-store';
 import { Abilities } from '../sheet/abilities';
 import { Attacks } from '../sheet/attacks';
+import { PowerField } from './power-field';
 
 /** The short sheet of an enemy, or of anyone who is not a player: what a fight needs, on one screen. */
 @Component({
@@ -31,6 +32,7 @@ import { Attacks } from '../sheet/attacks';
     CreatureToken,
     NumberField,
     Place,
+    PowerField,
     Problem,
     SaveStatusLine,
     TextField,
@@ -48,6 +50,8 @@ export class FoePage extends HeroPage {
   readonly who = input<string>();
   /** Set when that map is being played. */
   readonly fight = input<string>();
+  /** The field the reader came for: `power`, or none. */
+  readonly to = input<string>();
   protected readonly maxName = MAX_NAME;
   protected readonly maxWords = MAX_WORDS;
   protected readonly limits = NUMBERS;

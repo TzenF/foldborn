@@ -1,4 +1,4 @@
-import type { Both } from './foes.ts';
+import type { Both } from './both.ts';
 import type { ReadyGain } from './ready.ts';
 
 /** One of the lineages of a species. */

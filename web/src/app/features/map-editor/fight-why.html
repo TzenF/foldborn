@@ -1,0 +1,64 @@
+@let words = t().foe;
+@let forecast = this.forecast();
+<div class="all" data-testid="why-panel">
+  <h2>{{ forecast.rank ? words.ranks[forecast.rank] : words.unknownRank }}</h2>
+  @if (forecast.rank) {
+    <p>{{ words.says[forecast.rank] }}</p>
+  }
+  <app-gauge numbers [fight]="fight()" [now]="forecast.now" />
+  @if (forecast.strong; as strong) {
+    <p class="warning" data-testid="strong">
+      <strong>{{ strongTitle(strong) }}</strong> {{ words.strongHelp }}
+    </p>
+  }
+  @if (forecast.isCrowd) {
+    <p class="warning" data-testid="crowd">{{ words.crowd }}</p>
+  }
+  <section>
+    <h3>{{ words.yourGroup }}</h3>
+    <p class="soft" data-testid="group">{{ group() }}</p>
+    @if (fight().isWholeGroup) {
+      <p class="soft" data-testid="whole-group">{{ words.wholeGroup }}</p>
+    }
+    @if (unknown().length) {
+      <p class="note" data-testid="no-level">{{ words.noLevel(unknown()) }}</p>
+    }
+  </section>
+  <section>
+    <h3>{{ words.placedFoes }}</h3>
+    <ul>
+      @for (foe of foes(); track foe.id) {
+        <li data-testid="foe-line">
+          <span>
+            {{ words.many(foe.count, foe.name) }}
+            @if (foe.xp === null) {
+              <small>{{ words.without(foe.count) }}</small>
+            } @else if (foe.count > 1) {
+              <small>{{ words.each(foe.count, words.xp(foe.xp)) }}</small>
+            }
+          </span>
+          @if (foe.xp === null) {
+            <a
+              class="link"
+              data-testid="give-power"
+              [routerLink]="['/campaigns', campaignId(), 'foes', foe.id]"
+              [queryParams]="{ map: mapId(), pawn: foe.pawn, chapter: chapter(), to: 'power' }"
+            >
+              {{ words.whichPower(foe.count) }}
+            </a>
+          } @else {
+            <b>{{ words.xp(foe.xp * foe.count) }}</b>
+          }
+        </li>
+      }
+      <li data-testid="total">
+        <strong>{{ words.total }}</strong>
+        <b>{{ words.xp(forecast.now) }}</b>
+      </li>
+    </ul>
+  </section>
+  <p class="soft">{{ words.ignored }} {{ wounded() }}</p>
+</div>
+<button #back type="button" class="button" data-testid="why-close" (click)="closed.emit()">
+  {{ words.backToPawns }}
+</button>

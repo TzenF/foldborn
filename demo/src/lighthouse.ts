@@ -1,9 +1,10 @@
+import type { Both } from '../../rules/src/both.ts';
 import type { Creature, NewCreature } from '../../rules/src/campaign.ts';
 import { addNote } from '../../rules/src/cast.ts';
 import { addSpell, fill, withLineage } from '../../rules/src/choices.ts';
 import { addState, castSpell, nextTurn, sceneOf, startFight } from '../../rules/src/fight.ts';
-import { type Both, readyFoe } from '../../rules/src/foes.ts';
 import { type MapState, NEW_PAWN, type Pawn } from '../../rules/src/map-state.ts';
+import { monsterSheet } from '../../rules/src/monsters.ts';
 import { readyChoices } from '../../rules/src/ready.ts';
 import { readySpells } from '../../rules/src/ready-spells.ts';
 import { EMPTY_SHEET, type Sheet, type SheetText } from '../../rules/src/sheet.ts';
@@ -11,6 +12,7 @@ import { EMPTY_CHAPTER, justAdded } from '../../rules/src/story.ts';
 import { CAMPAIGN_ID, FIRST_TURN, idOf } from './addresses.ts';
 import { addCampaign } from './campaigns.ts';
 import { type Data, type StoredChapter, type StoredCreature, noData } from './data.ts';
+import { LIGHTHOUSE_FOES } from './lighthouse-foes.ts';
 import { MAPS, type MapKey } from './lighthouse-maps.ts';
 import {
   ANSWERS,
@@ -149,9 +151,11 @@ export function lighthouse(language: Language): Data {
   }
   for (const key of Object.keys(ENEMIES) as EnemyKey[]) {
     const { from, name, texts } = ENEMIES[key];
-    const { figure, sheet } = readyFoe(from, language);
-    const whole = { ...sheet, ...sayAll(texts) };
-    add(key, { side: 'foe', name: say(name), figure, imageId: null, sheet: whole });
+    const monster = LIGHTHOUSE_FOES[from];
+    // The wreckers have no power: the gauge of the map shows what it says of an enemy without one.
+    const power = key === 'wrecker' ? null : monster.power;
+    const sheet = { ...monsterSheet(monster, language), ...sayAll(texts), power };
+    add(key, { side: 'foe', name: say(name), figure: monster.figure, imageId: null, sheet });
   }
 
   const cast: Record<ChapterKey, readonly CreatureKey[]> = {

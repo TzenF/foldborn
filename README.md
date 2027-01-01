@@ -46,7 +46,9 @@ passes the same tests as the server for the answers they share. [The online demo
 - a page to tell what happened last time: the summary, what the players chose, what they learned;
 - a picture or a letter shown to the players in two clicks, on their screens or full screen on yours;
 - the maps of each chapter on its page, one click away, and the text of the chapter beside them, for the game master only;
-- enemies with a short sheet that fits on one screen, twelve of them ready to use;
+- the 330 monsters of the free 2024 rules, found by name, kind or power, their short sheet already filled in, and your own
+  enemies copied from one campaign to another;
+- a gauge that says whether the fight will be easy, moderate or hard for your players, before it starts, and why;
 - players created with the campaign, each with a full fifth edition sheet: bonuses work themselves out and can be
   corrected by hand, and free fields hold whatever your universe counts;
 - species, classes, subclasses, backgrounds, languages and 339 spells to choose from: each one says what it allows, fills
@@ -138,6 +140,6 @@ The code is under the [MIT license](LICENSE).
 
 The fonts are Germania One and Alegreya Sans (SIL Open Font License), served with the project so that it works offline.
 
-The enemies, species, classes, backgrounds and spells ready to use and the texts of the conditions include material from
+The monsters, species, classes, backgrounds and spells ready to use and the texts of the conditions include material from
 the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0
 International License, available at <https://creativecommons.org/licenses/by/4.0/legalcode>.

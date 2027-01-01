@@ -1,5 +1,5 @@
 import type { SpellChoice } from './choices.ts';
-import type { Both } from './foes.ts';
+import type { Both } from './both.ts';
 import { SPELLS } from './spell-list.ts';
 
 /** How the words of a higher slot start on a sheet. */

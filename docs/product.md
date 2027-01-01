@@ -21,12 +21,13 @@ automated, are not the target.
 
 ## What was decided, and why
 
-| Decision                                                                                                            | Reason                                                                               |
-| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| The players’ view shows where they are, how far they can go and what they carry. It never lists what they could do. | Ideas have to come from the players. A first mockup that listed actions was refused. |
-| A fight opens on the players’ view, and the game master’s view has a red frame.                                     | One secret shown by mistake spoils the surprise.                                     |
-| The lists of choices also accept free text.                                                                         | Each campaign has its own world: a list may help, never lock in.                     |
-| A computer alone is enough. Players’ phones and tablets are a bonus.                                                | Not every table has a second screen.                                                 |
+| Decision                                                                                                            | Reason                                                                                |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| The players’ view shows where they are, how far they can go and what they carry. It never lists what they could do. | Ideas have to come from the players. A first mockup that listed actions was refused.  |
+| A fight opens on the players’ view, and the game master’s view has a red frame.                                     | One secret shown by mistake spoils the surprise.                                      |
+| The lists of choices also accept free text.                                                                         | Each campaign has its own world: a list may help, never lock in.                      |
+| A computer alone is enough. Players’ phones and tablets are a bonus.                                                | Not every table has a second screen.                                                  |
+| The app says how hard a fight will be, and never refuses one.                                                       | A beginner cannot tell a fair fight from a deadly one, but the story belongs to them. |
 
 ## The order of work
 

@@ -9,7 +9,7 @@ import {
   type Lineages,
   type Weapon,
 } from './choices.ts';
-import type { Both } from './foes.ts';
+import type { Both } from './both.ts';
 import { CAST_WITH, LINEAGES, type ReadyLineages } from './ready-lineages.ts';
 import { ROLES } from './ready-roles.ts';
 import { type Ability, SKILL_NAMES, type Skill } from './sheet.ts';

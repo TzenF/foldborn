@@ -105,6 +105,8 @@ export const MAX_STATES = 20;
 export const MAX_BLOWS = 20;
 export const MAX_ROUNDS = 99;
 export const MAX_NUMBER = 999;
+/** How many creatures one click can place. */
+export const MAX_GROUP = 20;
 
 /** What a pawn has when it arrives. */
 export const NEW_PAWN = {

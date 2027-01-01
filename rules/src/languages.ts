@@ -1,5 +1,5 @@
 import { type Chosen, plain } from './choices.ts';
-import type { Both } from './foes.ts';
+import type { Both } from './both.ts';
 import type { Sheet } from './sheet.ts';
 
 /** The languages of the free rules that anyone may know. */

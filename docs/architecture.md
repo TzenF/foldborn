@@ -275,16 +275,49 @@ stored. Bonuses are computed each time they are shown (`computed`); a correction
 `corrected`, so the calculation is never lost. A sheet saved before a field existed is completed when it is read
 (`completeSheet`): adding a field needs no migration.
 
-An enemy has the same sheet as a player and a shorter page (`features/hero/foe`). The enemies ready to use are in
-`rules/src/foes.ts`; starting from one copies it, so the model never changes. Its spells use the pages of the players, under
-`foes/:heroId/spells` and `foes/:heroId/choices/spells`. An enemy has no level, so nothing can work out the difficulty of
-its spells: the game master writes it, with the bonus to attack.
+An enemy has the same sheet as a player and a shorter page (`features/hero/foe`). Its spells use the pages of the players,
+under `foes/:heroId/spells` and `foes/:heroId/choices/spells`. An enemy has no level, so nothing can work out the
+difficulty of its spells: the game master writes it, with the bonus to attack.
 
 The icon (`figure`, `color`, `image_id`) lives beside the sheet, never in it: changing a class never changes a face.
 
 On a phone the page folds everything below the hit points into rows, each with a summary (`features/hero/sheet/folded.ts`).
 What is opened stays so until the page is left. `core/narrow.ts` says when the screen is a phone's. The parts are the same
 templates placed in two layouts: what can be changed on a computer can be changed on a phone.
+
+### The monsters of the rules
+
+The 330 monsters of the SRD 5.2.1 are in `rules/src/monster-list.ts`: in the code, never in the database. Each one holds
+its figures, its texts in both languages and the official English text, word for word. A test reads that text again and
+compares every figure with the sheet, so a typing mistake cannot slip in. The list weighs 1 MB: only
+`import('@rules/monster-list')` may load it, from the page that adds an enemy and from the sheet of an enemy without a
+power.
+
+`monsterSheet` turns a monster into a sheet in the language of the reader. The copy is independent: changing it never
+changes the model, and a later correction of the list never changes a campaign. The demo keeps the three it uses in
+`demo/src/lighthouse-foes.ts`, and a test compares them with the list.
+
+The page that adds an enemy (`features/foes`) offers the monsters, the enemies of every campaign to copy, and an empty
+sheet. It comes from a map (`?map=`), where the group is then ready to be placed, or from the characters.
+
+### How hard a fight will be
+
+`rules/src/difficulty.ts` follows the 2024 rules: each player's level gives a budget of experience points, each enemy's
+power (the “challenge rating”) gives what it is worth, and the two are compared. Only `power` is stored, on the sheet; the
+points and the words are worked out each time they are shown.
+
+- The players who count are those placed on the map. When none is, the whole campaign counts.
+- A player without a level, or an enemy without a power, does not count, and the gauge names them. When nobody has a
+  level, there is no gauge, only the reason.
+- Hidden enemies count, neutral characters do not. Wounds, spells already cast, ground and traps change nothing, and the
+  page says so.
+- The level of the group is the average, rounded down. An enemy whose power is above it gets a warning, and so do more
+  than two enemies per player. Nothing is ever refused.
+- The gauge prepares a fight. It leaves when the fight starts.
+
+`twinOf` recognizes an enemy made before powers existed, by its name or by the start of its name with the same hit points.
+Its sheet then offers the power of the rules, and waits for a click. Neither the power nor the gauge is ever sent to the
+players: a test in `server/tests/gate.test.ts` looks for them in everything a phone receives.
 
 ### What a character can choose
 

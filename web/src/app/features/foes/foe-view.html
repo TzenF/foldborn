@@ -1,0 +1,67 @@
+@let words = t().foe;
+@let sheet = model().sheet;
+<div class="who">
+  <app-creature-token [look]="model().look" />
+  <div>
+    <h2 data-testid="shown">{{ model().name }}</h2>
+    @if (about()) {
+      <p class="about">{{ about() }}</p>
+    }
+  </div>
+</div>
+@if (alone()) {
+  <p class="alone" data-testid="alone">{{ alone() }}</p>
+}
+<dl class="numbers" data-testid="numbers">
+  @for (number of numbers(); track number.name) {
+    <div>
+      <dt>{{ number.name }}</dt>
+      <dd>
+        <strong>{{ number.value }}</strong>
+        @if (number.note) {
+          <span>{{ number.note }}</span>
+        }
+      </dd>
+    </div>
+  }
+</dl>
+<dl class="abilities">
+  @for (ability of abilities(); track ability.name) {
+    <div>
+      <dt>{{ ability.name }}</dt>
+      <dd>{{ ability.bonus || '–' }}</dd>
+    </div>
+  }
+</dl>
+@if (sheet.resistances) {
+  <p class="resists">{{ sheet.resistances }}</p>
+}
+@if (attacks().length) {
+  <h3>{{ words.attacks }}</h3>
+  <ul>
+    @for (attack of attacks(); track $index) {
+      <li data-testid="attack">
+        <strong>{{ attack.name }}</strong>
+        <b>{{ attack.dice }}</b>
+        <p>{{ attack.about }}</p>
+      </li>
+    }
+  </ul>
+}
+@if (powers().length) {
+  <h3>{{ words.abilities }}</h3>
+  @for (power of powers(); track $index) {
+    <p class="power" data-testid="ability">
+      @if (power.name) {
+        <strong>{{ power.name }}</strong>
+      }
+      {{ power.text }}
+    </p>
+  }
+}
+@if (model().text; as text) {
+  <details>
+    <summary data-testid="full-text">{{ words.fullText }}</summary>
+    <p class="text" lang="en">{{ text }}</p>
+  </details>
+}

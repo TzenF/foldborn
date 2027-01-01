@@ -1,0 +1,125 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  line-height: 1.3;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  margin-bottom: $space-3;
+  app-creature-token {
+    flex: none;
+    width: 5.25rem;
+  }
+}
+h2 {
+  font-size: clamp(2.25rem, 1.6rem + 2vw, 3.25rem);
+  overflow-wrap: anywhere;
+}
+.about {
+  margin-top: $space-1;
+  color: $color-soft;
+  font-size: $text-lg;
+}
+.alone {
+  margin-bottom: $space-3;
+  color: $color-hero;
+  font-weight: 700;
+}
+dl,
+dd {
+  margin: 0;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: $space-4;
+  margin-bottom: $space-4;
+  padding: $space-3 $space-4;
+  background: $color-ground;
+  strong {
+    display: block;
+    font: 400 2.125rem/1 $font-title;
+  }
+}
+dt,
+.numbers span {
+  color: $color-soft;
+  font-size: $text-sm;
+  line-height: 1.15;
+}
+.abilities {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: $space-1;
+  text-align: center;
+  div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  dd {
+    font: 400 #{$text-lg}/#{1.1} $font-title;
+  }
+  dt {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.resists {
+  margin-top: $space-3;
+  font-weight: 700;
+}
+h3 {
+  margin: $space-4 0 $space-1;
+  font-size: $text-lg;
+}
+ul {
+  display: grid;
+  gap: $space-2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 $space-3;
+  b {
+    color: $color-hero;
+  }
+  p {
+    flex: 1 0 100%;
+    color: $color-soft;
+  }
+}
+.power {
+  margin-bottom: $space-2;
+}
+details {
+  margin-top: $space-4;
+}
+summary {
+  @include facet(color-mix(in srgb, $color-soft 16%, transparent));
+  display: inline-block;
+  margin-bottom: $space-3;
+  padding: 0 $space-4;
+  font-weight: 700;
+  line-height: $control;
+  cursor: pointer;
+}
+.text {
+  white-space: pre-line;
+}
+@media (max-width: $phone) {
+  .numbers {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .abilities {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

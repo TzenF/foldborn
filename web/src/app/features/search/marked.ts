@@ -17,7 +17,7 @@ import type { Span } from '@rules/words';
 
     mark {
       background: none;
-      color: $color-hero;
+      color: var(--mark, $color-hero);
       font-weight: 700;
     }
   `,

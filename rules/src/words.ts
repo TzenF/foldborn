@@ -38,3 +38,18 @@ export function formsOf(word: string): string[] {
   if (/ies$/.test(word)) forms.push(`${word.slice(0, -3)}y`);
   return forms;
 }
+
+/** Finds every word typed somewhere in a name, even inside another word; null when one of them is missing. */
+export function spansIn(name: string, typed: string): Span[] | null {
+  const words = wordsOf(name);
+  const found = wordsOf(typed).map(({ text }) => {
+    for (const form of formsOf(text))
+      for (const word of words) {
+        const at = word.text.indexOf(form);
+        if (at >= 0) return { start: word.start + at, end: word.start + at + form.length };
+      }
+    return null;
+  });
+  if (found.some((span) => !span)) return null;
+  return found.flatMap((span) => span ?? []).sort((a, b) => a.start - b.start);
+}

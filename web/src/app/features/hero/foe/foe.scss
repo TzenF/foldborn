@@ -59,9 +59,14 @@ h1 {
 .fight {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1.4fr)) 0.7fr repeat(2, minmax(0, 1.5fr));
+  align-items: start;
   gap: $space-3 $space-8;
   padding: $space-3 $gutter;
   background: $color-ground;
+  // An enemy has its power besides.
+  &.enemy {
+    grid-template-columns: 1.15fr 1.4fr 0.6fr 1fr 1fr 1.3fr;
+  }
   > div:not(:nth-child(3)) {
     display: flex;
     align-items: flex-end;
@@ -135,13 +140,17 @@ h2 {
   main {
     grid-template-columns: 1fr 1fr;
   }
-  .fight {
+  .fight,
+  .fight.enemy {
     grid-template-columns: repeat(3, 1fr);
     > div:not(:nth-child(3)) {
       display: block;
     }
     label:last-child {
       grid-column: 2 / -1;
+    }
+    &.enemy label:last-child {
+      grid-column: auto;
     }
   }
 }

@@ -1,0 +1,64 @@
+@if (store.campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (store.campaign.value(); as campaign) {
+  @let words = t().foe;
+  <app-campaign-bar
+    [campaign]="campaign"
+    on="people"
+    [tab]="t().addFoe"
+    [from]="{ map: map(), chapter: chapter() }"
+  />
+  <header>
+    <div>
+      <h1>{{ t().addFoe }}</h1>
+      <p class="soft" data-testid="for">
+        {{ store.map() ? words.forMap(store.map()!.name) : words.forCampaign(campaign.name) }}
+      </p>
+    </div>
+    @if (store.map(); as map) {
+      <a
+        class="button"
+        data-testid="back"
+        [routerLink]="['/campaigns', campaign.id, 'maps', map.id]"
+        [queryParams]="{ chapter: chapter() }"
+      >
+        {{ t().backToMap }}
+      </a>
+    } @else {
+      <a class="button" data-testid="back" [routerLink]="['/campaigns', campaign.id, 'people']">
+        {{ words.backToPeople }}
+      </a>
+    }
+  </header>
+  <nav [attr.aria-label]="words.from">
+    @for (tab of tabs; track tab) {
+      <a
+        [attr.data-testid]="'tab-' + tab"
+        [routerLink]="[]"
+        [queryParams]="{ tab: tab === 'ready' ? null : tab, name: null }"
+        queryParamsHandling="merge"
+        [attr.aria-current]="tab === on() ? 'page' : null"
+      >
+        <span>{{ words.tabs[tab].title }}</span>
+        <strong>{{ words.tabs[tab].about }}</strong>
+      </a>
+    }
+  </nav>
+  <main>
+    @switch (on()) {
+      @case ('ready') {
+        <app-foe-pick isReady [models]="store.ready()" [isDone]="store.ready().length > 0" />
+        <details>
+          <summary>{{ words.source }}</summary>
+          <app-source />
+        </details>
+      }
+      @case ('copy') {
+        <app-foe-pick [models]="mine() ?? []" [isDone]="!!mine()" />
+      }
+      @case ('invent') {
+        <app-foe-invent [wanted]="name() ?? ''" />
+      }
+    }
+  </main>
+}

@@ -30,6 +30,16 @@ export const FIGURES = [
   'dragon',
   'slime',
   'alien',
+  'giant',
+  'flame',
+  'tree',
+  'ghost',
+  'bird',
+  'serpent',
+  'fish',
+  'demon',
+  'angel',
+  'horse',
 ] as const;
 export type Figure = (typeof FIGURES)[number];
 

@@ -37,14 +37,13 @@
     <section aria-labelledby="foes-title">
       <div class="title">
         <h2 id="foes-title">{{ t().pages.foes }}</h2>
-        <button
-          type="button"
+        <a
           class="button"
           data-testid="add-foe"
-          (click)="dialog.open(campaign.id, 'foe', foes())"
+          [routerLink]="['/campaigns', campaign.id, 'foes', 'new']"
         >
           {{ t().addFoe }}
-        </button>
+        </a>
       </div>
       @if (!foes().length) {
         <p class="soft">{{ t().pages.noFoe }}</p>

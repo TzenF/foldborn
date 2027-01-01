@@ -1,0 +1,119 @@
+@let words = t().foe;
+<div class="find" (keydown)="step($event)">
+  <label>
+    <span class="visually-hidden">
+      {{ isReady() ? words.search(models().length) : words.searchMine }}
+    </span>
+    <input
+      type="search"
+      class="search"
+      data-testid="search-list"
+      autocomplete="off"
+      [placeholder]="isReady() ? words.search(models().length) : words.searchMine"
+      [value]="typed()"
+      (input)="typed.set($any($event.target).value)"
+    />
+  </label>
+  @if (isReady()) {
+    <div class="filters">
+      <label class="field">
+        {{ words.kinds }}
+        <select
+          data-testid="kind"
+          [value]="filters.kind()"
+          (change)="filters.kind.set($any($event.target).value)"
+        >
+          <option value="">{{ words.allKinds }}</option>
+          @for (kind of kinds(); track kind.id) {
+            <option [value]="kind.id" [selected]="kind.id === filters.kind()">
+              {{ kind.name }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        {{ words.power }}
+        <select
+          data-testid="power"
+          [value]="power()"
+          (change)="filters.power.set($any($event.target).value)"
+        >
+          @if (store.level(); as level) {
+            <option value="upTo" [selected]="power() === 'upTo'">
+              {{ words.upTo('' + level) }}
+            </option>
+          }
+          <option value="all" [selected]="power() === 'all'">{{ words.allPowers }}</option>
+          @for (one of powers; track one.value) {
+            <option [value]="one.value" [selected]="power() === one.value">{{ one.text }}</option>
+          }
+        </select>
+      </label>
+    </div>
+  }
+  @if (models().length) {
+    <p class="soft counted" aria-live="polite" data-testid="found">
+      {{
+        isReady() ? words.found(found().length, models().length) : words.foundMine(found().length)
+      }}
+    </p>
+  }
+  <div class="list" data-testid="models">
+    @for (row of found(); track row.model.id) {
+      <button
+        #row
+        type="button"
+        class="choice"
+        data-testid="model"
+        [attr.aria-pressed]="row.model.id === shown()?.id"
+        [tabindex]="row.model.id === shown()?.id ? 0 : -1"
+        (click)="pick(row.model)"
+      >
+        <app-creature-token [look]="row.model.look" />
+        <span class="name">
+          <app-marked [text]="row.model.name" [spans]="row.name" />
+          @if (row.otherName) {
+            <small>
+              <app-marked [text]="row.model.otherName" [spans]="row.otherName" />
+            </small>
+          } @else if (row.model.from) {
+            <small>{{ row.model.from }}</small>
+          }
+        </span>
+        @if (row.model.sheet.power !== null) {
+          <span class="power">{{ words.powerOf(textOf(row.model.sheet.power)) }}</span>
+        }
+      </button>
+    } @empty {
+      @if (isDone()) {
+        <p class="soft" data-testid="none">
+          {{ isReady() ? words.none : models().length ? words.noneNamed : words.noneMine }}
+        </p>
+      }
+    }
+  </div>
+  @if (left()) {
+    <p class="left" data-testid="left">
+      {{ words.more(left()) }}
+      <button type="button" class="link" data-testid="show-more" (click)="showAll()">
+        {{ words.showMore }}
+      </button>
+    </p>
+  } @else if (isDone() && !found().length) {
+    <a
+      class="button"
+      data-testid="invent-it"
+      [routerLink]="[]"
+      [queryParams]="{ tab: 'invent', name: typed().trim() || null }"
+      queryParamsHandling="merge"
+    >
+      {{ words.inventIt(typed().trim()) }}
+    </a>
+  }
+</div>
+@if (shown(); as model) {
+  <app-foe-view class="shown" [model]="model" />
+  <aside>
+    <app-your-fight [model]="model" />
+  </aside>
+}

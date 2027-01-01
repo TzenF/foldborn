@@ -1,4 +1,4 @@
-import type { Both } from './foes.ts';
+import type { Both } from './both.ts';
 
 /** A spell of the free rules, piece by piece. */
 export type ReadySpell = readonly [

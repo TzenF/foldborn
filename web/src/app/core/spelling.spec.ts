@@ -1,7 +1,8 @@
 import { lighthouse } from '@demo/lighthouse';
-import { FOES } from '@rules/foes';
 import { COMMON_LANGUAGES, RARE_LANGUAGES } from '@rules/languages';
 import { MODELS } from '@rules/models';
+import { MONSTERS } from '@rules/monster-list';
+import { KINDS, SIZES } from '@rules/monsters';
 import { readyChoices } from '@rules/ready';
 import { readySpells } from '@rules/ready-spells';
 import { DEMO_TEXTS } from '../../demo/demo-texts';
@@ -69,7 +70,7 @@ describe('The spelling', () => {
     ['the interface', EN],
     ['the demo', DEMO_TEXTS.en],
     ['the campaign of the demo', lighthouse('en')],
-    ['the enemies', english(FOES)],
+    ['the enemies', english([MONSTERS, KINDS, SIZES])],
     ['the maps', english(MODELS)],
     ['the languages', english([COMMON_LANGUAGES, RARE_LANGUAGES])],
     ['the species, classes and backgrounds', readyChoices('en')],

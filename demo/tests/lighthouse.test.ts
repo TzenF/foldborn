@@ -9,7 +9,9 @@ import { Backend } from '../src/backend.ts';
 import { fits } from '../src/check.ts';
 import { MemoryKeeper } from '../src/keeper.ts';
 import { CAMPAIGN_ID, CAVE_ID, FIRST_TURN } from '../src/addresses.ts';
+import { MONSTERS } from '../../rules/src/monster-list.ts';
 import { CHAPTER_IDS, CREATURE_IDS, MAP_IDS, lighthouse } from '../src/lighthouse.ts';
+import { LIGHTHOUSE_FOES } from '../src/lighthouse-foes.ts';
 import { MAPS, type MapKey } from '../src/lighthouse-maps.ts';
 
 /** Reads the campaign as a page would. */
@@ -110,5 +112,12 @@ describe('the maps of the demo', () => {
       }
     free.delete(`${next[0]!.x},${next[0]!.y}`);
     expect([...free.keys()]).toEqual([]);
+  });
+});
+
+describe('the monsters of the demo', () => {
+  it.each(Object.values(LIGHTHOUSE_FOES))('are those of the rules: $name.0', (light) => {
+    const { text: _, ...monster } = MONSTERS.find(({ name }) => name[0] === light.name[0])!;
+    expect({ ...light, text: undefined }).toEqual({ ...monster, text: undefined });
   });
 });

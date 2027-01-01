@@ -1,6 +1,5 @@
 import type { Color, Figure } from '@rules/campaign';
 import type { Effect, Element, Family } from '@rules/elements';
-import type { FoeKey } from '@rules/foes';
 import type { ModelKey } from '@rules/models';
 import type { MapPlace } from '@rules/places';
 import type { Ability, Coin, SheetText, SheetWord, Skill } from '@rules/sheet';
@@ -10,6 +9,7 @@ import { CAST_EN, CAST_FR } from './cast-texts';
 import { CHOICES_EN, CHOICES_FR } from './choice-texts';
 import { CLUES_EN, CLUES_FR, HANDOUTS_EN, HANDOUTS_FR, LAST_EN, LAST_FR } from './clue-texts';
 import { EXPLORE_EN, EXPLORE_FR, PICTURE_EN, PICTURE_FR } from './explore-texts';
+import { FOE_EN, FOE_FR } from './foe-texts';
 import { FIGHT_EN, FIGHT_FR } from './fight-texts';
 import { of } from './french';
 import { LOOT_EN, LOOT_FR } from './loot-texts';
@@ -91,6 +91,16 @@ export const EN = {
     dragon: 'Dragon',
     slime: 'Slime',
     alien: 'Alien',
+    giant: 'Giant',
+    flame: 'Elemental',
+    tree: 'Plant',
+    ghost: 'Ghost',
+    bird: 'Bird',
+    serpent: 'Snake',
+    fish: 'Fish',
+    demon: 'Demon',
+    angel: 'Celestial',
+    horse: 'Horse',
   } satisfies Record<Figure, string>,
   create: 'Create',
   add: 'Add',
@@ -349,38 +359,7 @@ export const EN = {
   backToChapter: 'Back to the chapter',
 
   // The enemies
-  foe: {
-    sameName: 'The real name, if empty',
-    start: 'Start from',
-    blank: 'A blank sheet',
-    ready: 'Ready-made enemies',
-    mine: 'My enemies',
-    copyOf: (name: string) => `${name}, copy`,
-    names: {
-      skeleton: 'Skeleton',
-      zombie: 'Zombie',
-      ghoul: 'Ghoul',
-      goblin: 'Goblin',
-      bandit: 'Bandit',
-      guard: 'Guard',
-      wolf: 'Wolf',
-      spider: 'Giant spider',
-      ogre: 'Ogre',
-      ooze: 'Gray ooze',
-      dragon: 'Red dragon wyrmling',
-      armor: 'Animated armor',
-    } satisfies Record<FoeKey, string>,
-    on: (count: number, map: string) => `${count} on the map “${map}”`,
-    nowhere: 'On no map yet',
-    kind: 'Kind',
-    secret: 'Your secret note',
-    abilities: 'What it can do',
-    copy: 'Copy this enemy',
-    remove: 'Delete this enemy',
-    confirmRemove:
-      'Put this enemy in the trash, with its sheet and its pawns? You can take it back for 30 days.',
-    source: 'Where the ready-made enemies come from',
-  },
+  foe: FOE_EN,
 
   // The scenery of a map
   scenery: {
@@ -986,6 +965,16 @@ export const FR: Texts = {
     dragon: 'Dragon',
     slime: 'Gelée',
     alien: 'Alien',
+    giant: 'Géant',
+    flame: 'Élémentaire',
+    tree: 'Plante',
+    ghost: 'Fantôme',
+    bird: 'Oiseau',
+    serpent: 'Serpent',
+    fish: 'Poisson',
+    demon: 'Démon',
+    angel: 'Céleste',
+    horse: 'Cheval',
   },
   create: 'Créer',
   add: 'Ajouter',
@@ -1241,38 +1230,7 @@ export const FR: Texts = {
   backToChapter: 'Revenir au chapitre',
 
   // The enemies
-  foe: {
-    sameName: 'Le vrai nom, si c’est vide',
-    start: 'Partir de',
-    blank: 'Une fiche vide',
-    ready: 'Ennemis prêts',
-    mine: 'Mes ennemis',
-    copyOf: (name) => `${name}, copie`,
-    names: {
-      skeleton: 'Squelette',
-      zombie: 'Zombi',
-      ghoul: 'Goule',
-      goblin: 'Gobelin',
-      bandit: 'Bandit',
-      guard: 'Garde',
-      wolf: 'Loup',
-      spider: 'Araignée géante',
-      ogre: 'Ogre',
-      ooze: 'Vase grise',
-      dragon: 'Dragonnet rouge',
-      armor: 'Armure animée',
-    },
-    on: (count, map) => `${count} sur la carte « ${map} »`,
-    nowhere: 'Sur aucune carte pour l’instant',
-    kind: 'Genre',
-    secret: 'Ta note secrète',
-    abilities: 'Ce qu’il sait faire',
-    copy: 'Copier cet ennemi',
-    remove: 'Supprimer cet ennemi',
-    confirmRemove:
-      'Mettre cet ennemi à la corbeille, avec sa fiche et ses pions ? Tu peux le récupérer pendant 30 jours.',
-    source: 'D’où viennent les ennemis prêts',
-  },
+  foe: FOE_FR,
 
   // The scenery of a map
   scenery: {

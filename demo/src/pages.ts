@@ -12,6 +12,7 @@ export function pagesOf({ maps, chapters, creatures }: Data): string[] {
   const campaign = `campaigns/${CAMPAIGN_ID}`;
   const inCampaign = [
     'people',
+    'foes/new',
     'maps',
     'maps/new',
     'story',

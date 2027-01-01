@@ -1,4 +1,4 @@
-import { glued, of, to } from './french';
+import { glued, of, one, several, the, to } from './french';
 import { FR } from './texts';
 
 describe('French', () => {
@@ -72,5 +72,51 @@ describe('French', () => {
     expect(glued('Sauvegarde : 3d6 !')).toBe('Sauvegarde\u00a0: 3d6\u00a0!');
     expect(glued('Il dit « non ».')).toBe('Il dit «\u00a0non\u00a0».');
     expect(glued('Save: 3d6')).toBe('Save: 3d6');
+  });
+
+  it('chooses the article of an enemy', () => {
+    const said = ['Ogre', 'Éclaireur', 'Hydre', 'Hyène géante', 'Loup', 'Yéti'].map((name) =>
+      the(name),
+    );
+    expect(said).toEqual([
+      'l’ogre',
+      'l’éclaireur',
+      'l’hydre',
+      'l’hyène géante',
+      'le loup',
+      'le yéti',
+    ]);
+    expect([the('Goule', true), the('Harpie', true), one('Goule', true), one('Bandit')]).toEqual([
+      'la goule',
+      'la harpie',
+      'une goule',
+      'un bandit',
+    ]);
+  });
+
+  it.each([
+    ['Goule', 'goules'],
+    ['Mort-vivant', 'morts-vivants'],
+    ['Feu follet', 'feux follets'],
+    ['Hibou géant', 'hiboux géants'],
+    ['Élémentaire du feu', 'élémentaires du feu'],
+    ['Dragon d’airain adulte', 'dragons d’airain adultes'],
+    ['Bec-de-hache', 'becs-de-hache'],
+    ['Mille-pattes géant', 'mille-pattes géants'],
+    ['Minotaure de Baphomet', 'minotaures de Baphomet'],
+    ['Cheval', 'chevaux'],
+    ['Chacal', 'chacals'],
+    ['Vieux loup gris', 'vieux loups gris'],
+  ])('puts %s in the plural', (name, many) => {
+    expect(several(name)).toBe(many);
+  });
+
+  it('never invents the plural of someone’s name', () => {
+    expect(['Bram Sorrel', 'Le Borgne', 'L’ogre du pont', 'Garde 3'].map(several)).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 });

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { readyFoe } from '@rules/foes';
+import { MONSTERS } from '@rules/monster-list';
+import { monsterNamed, monsterSheet } from '@rules/monsters';
 import { NEW_LINES } from '@rules/sheet';
 import { openHero } from '../../../testing/hero';
 import { byId } from '../../../testing/page';
@@ -8,7 +9,10 @@ import { BRANN, MIRA, SKELETON } from '../../../testing/samples';
 import { FoePage } from './foe';
 
 describe('FoePage', () => {
-  const ARMED = { ...SKELETON, sheet: readyFoe('skeleton', 'en').sheet };
+  const ARMED = {
+    ...SKELETON,
+    sheet: monsterSheet(monsterNamed(MONSTERS, 'Skeleton')!, 'en'),
+  };
 
   /** Opens the sheet of the skeleton. */
   const open = (inputs: Record<string, string> = {}, foe = ARMED) =>

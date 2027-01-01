@@ -4,26 +4,6 @@
     @if (side() === 'other') {
       <p class="soft">{{ t().fight.otherHelp }}</p>
     }
-    @if (side() === 'foe') {
-      <label>
-        {{ t().foe.start }}
-        <select data-testid="start" (change)="startFrom($event)">
-          <option value="">{{ t().foe.blank }}</option>
-          <optgroup [label]="t().foe.ready">
-            @for (key of ready(); track key) {
-              <option [value]="'ready:' + key">{{ t().foe.names[key] }}</option>
-            }
-          </optgroup>
-          @if (mine().length) {
-            <optgroup [label]="t().foe.mine">
-              @for (foe of mine(); track foe.id) {
-                <option [value]="'mine:' + foe.id">{{ foe.name }}</option>
-              }
-            </optgroup>
-          }
-        </select>
-      </label>
-    }
     <label>
       {{ titles().name }}
       <input
@@ -53,12 +33,6 @@
         }
       </div>
     </fieldset>
-    @if (side() === 'foe') {
-      <details>
-        <summary>{{ t().foe.source }}</summary>
-        <app-source />
-      </details>
-    }
     @if (failed()) {
       <p class="error" role="alert">{{ t().failed }}</p>
     }

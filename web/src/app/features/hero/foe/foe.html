@@ -100,7 +100,7 @@
       </div>
     </div>
   </header>
-  <section class="fight">
+  <section class="fight" [class.enemy]="isFoe()">
     <div>
       <label>
         <strong>{{ t().sheet.hp }}</strong>
@@ -147,6 +147,9 @@
       <app-bonus class="number" bonus="initiative" [label]="t().sheet.initiative" />
       <app-corrected bonus="initiative" />
     </div>
+    @if (isFoe()) {
+      <app-power-field [isAwaited]="to() === 'power'" />
+    }
     <label>
       <strong>{{ t().sheet.words.speed }}</strong>
       <textarea

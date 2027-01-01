@@ -1,0 +1,63 @@
+@let words = t().foe;
+<form (submit)="submit($event)">
+  <div class="look">
+    <label class="field">
+      {{ words.name }}
+      <input
+        type="text"
+        name="name"
+        required
+        pattern=".*\S.*"
+        autocomplete="off"
+        data-testid="name"
+        [maxLength]="maxName"
+        [value]="name()"
+        (input)="name.set($any($event.target).value)"
+      />
+    </label>
+    <fieldset>
+      <legend>{{ words.figure }}</legend>
+      <div class="figures">
+        @for (one of figures; track one) {
+          <label>
+            <input
+              type="radio"
+              name="figure"
+              class="visually-hidden"
+              [attr.data-testid]="'figure-' + one"
+              [value]="one"
+              [checked]="one === figure()"
+              (change)="figure.set(one)"
+            />
+            <app-creature-token
+              [look]="{ side: 'foe', figure: one, color: 'rust', imageId: null }"
+            />
+            {{ t().figures[one] }}
+          </label>
+        }
+      </div>
+    </fieldset>
+  </div>
+  <div class="end">
+    <label class="field">
+      {{ words.powerIfWanted }}
+      <select data-testid="power" (change)="setPower($event)">
+        <option value="">{{ words.noPower }}</option>
+        @for (one of powers(); track one.power) {
+          <option [value]="one.power" [selected]="one.power === power()">{{ one.text }}</option>
+        }
+      </select>
+    </label>
+    <p class="soft" data-testid="power-help">{{ help() }}</p>
+    @if (store.isAhead() && power() !== null) {
+      <app-forecast [more]="{ creature: { id: '', name: name(), sheet: sheet() }, count: 1 }" />
+    }
+    @if (store.failed()) {
+      <p class="error" role="alert">{{ t().failed }}</p>
+    }
+    <button type="submit" class="button button-main" data-testid="add" [disabled]="store.busy()">
+      {{ store.map() ? words.addAndPlace : words.addHere }}
+    </button>
+    <p class="soft">{{ words.fillLater }}</p>
+  </div>
+</form>

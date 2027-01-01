@@ -1,4 +1,4 @@
-import type { Both } from './foes.ts';
+import type { Both } from './both.ts';
 import type { ReadyGain, ReadyRole } from './ready.ts';
 
 /** What most classes gain at the same levels. */

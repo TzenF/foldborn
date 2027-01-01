@@ -1,0 +1,66 @@
+@use 'tokens' as *;
+
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20.5rem);
+  align-items: start;
+  gap: $space-8 clamp(#{$space-6}, 4.4vw, 4rem);
+}
+.look,
+.end {
+  display: grid;
+  gap: $space-4;
+  line-height: 1.3;
+}
+.look {
+  gap: $space-6;
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0;
+  font-weight: 700;
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+  gap: $space-2;
+  margin-top: $space-2;
+  label {
+    display: grid;
+    justify-items: center;
+    gap: $space-1;
+    padding: $space-2 0;
+    border: $line solid transparent;
+    font-size: $text-sm;
+    line-height: 1.1;
+    text-align: center;
+    cursor: pointer;
+    &:hover {
+      background: color-mix(in srgb, $color-ground 55%, transparent);
+    }
+    &:has(:checked) {
+      border-color: $color-hero;
+      font-weight: 700;
+    }
+    &:has(:focus-visible) {
+      outline: 3px solid $color-text;
+      outline-offset: 3px;
+    }
+  }
+  app-creature-token {
+    width: 4.125rem;
+  }
+}
+.end .button {
+  padding: $space-2 $space-4;
+  line-height: 1.15;
+}
+@media (max-width: $medium) {
+  form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

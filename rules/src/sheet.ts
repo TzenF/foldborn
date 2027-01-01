@@ -138,6 +138,8 @@ export interface Sheet
   extends Readonly<Record<SheetWord, string>>, Readonly<Record<SheetText, string>> {
   readonly level: number | null;
   readonly xp: number | null;
+  /** How strong an enemy is, from 0 to 30 with 1/8, 1/4 and 1/2 (`POWERS`): what the rules call a challenge rating. */
+  readonly power: number | null;
   readonly abilities: Readonly<Record<Ability, number | null>>;
   /** The points of the background that no ability has received yet. */
   readonly pointsLeft: number;
@@ -220,6 +222,7 @@ export const EMPTY_SHEET: Sheet = {
   ...each(TEXTS, ''),
   level: null,
   xp: null,
+  power: null,
   abilities: each(ABILITIES, null),
   pointsLeft: 0,
   saves: [],

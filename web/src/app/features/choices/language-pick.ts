@@ -8,7 +8,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { plain } from '@rules/choices';
-import type { Both } from '@rules/foes';
+import type { Both } from '@rules/both';
 import {
   COMMON_LANGUAGES,
   RARE_LANGUAGES,

@@ -5,6 +5,7 @@ import type { MapState } from '@rules/map-state';
 import { Api } from '../../core/api';
 import { OPENED, fakeInvitations } from '../../testing/invitation';
 import { byId, settle, supportDialogs, type } from '../../testing/page';
+import { abbey } from '../../testing/fight';
 import { BRANN, CRYPT, MILL, MIRA } from '../../testing/samples';
 import { MapEditor } from './map-editor';
 
@@ -20,7 +21,13 @@ describe('MapEditor', () => {
   };
 
   /** Opens the map, drawn at 100 pixels per cell. */
-  async function open(mapId = 'crypt', pawn?: string, chapter?: string, campaign = MILL) {
+  async function open(
+    mapId = 'crypt',
+    pawn?: string,
+    chapter?: string,
+    campaign = MILL,
+    inputs: Record<string, string> = {},
+  ) {
     supportDialogs();
     localStorage.setItem('foldborn-language', 'en');
     api.campaign.mockResolvedValue(campaign);
@@ -33,6 +40,7 @@ describe('MapEditor', () => {
     fixture.componentRef.setInput('mapId', mapId);
     fixture.componentRef.setInput('pawn', pawn);
     fixture.componentRef.setInput('chapter', chapter);
+    for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
     fixture.detectChanges();
     await settle(fixture);
     const root = fixture.nativeElement as HTMLElement;
@@ -612,6 +620,52 @@ describe('MapEditor', () => {
       click('tab-map');
       expect(root.querySelector('[data-testid="width"]')).toBeNull();
       expect(root.querySelector('[data-testid="hide-unexplored"]')).not.toBeNull();
+    });
+  });
+
+  describe('with a fight ahead', () => {
+    const ABBEY = abbey('brann', 'wren', 'isolde', 'oda');
+
+    it('leads to the page that adds an enemy, and back to the same chapter', async () => {
+      const { root, click } = await open('crypt', undefined, 'below', ABBEY);
+      click('tab-pawns');
+      expect(byId(root, 'add-foe').getAttribute('href')).toBe(
+        '/campaigns/mill/foes/new?map=crypt&chapter=below',
+      );
+    });
+
+    it('takes in hand the enemies the reader comes back with, and counts them once', async () => {
+      const back = { place: 'ghoul', many: '4' };
+      const { root, click, point, saved } = await open('crypt', undefined, undefined, ABBEY, back);
+      const title = () => byId(root, 'difficulty').textContent;
+      expect(byId(root, 'chosen').textContent).toContain('Power 1');
+      expect(byId(root, 'count').textContent!.trim()).toBe('4');
+      expect(title()).toBe('It will be moderate');
+      point('pointerdown', 1, 2);
+      point('pointerup', 1, 2);
+      expect(
+        (await saved())!.pawns.filter(({ creatureId }) => creatureId === 'ghoul'),
+      ).toHaveLength(4);
+      expect(title(), 'they are placed: another group is not expected').toBe('Moderate fight');
+      click('fewer');
+      expect(title(), 'the next group').toBe('It will be hard');
+    });
+
+    it('explains the difficulty in place of the pawns', async () => {
+      const campaign = abbey('brann', 'wren', 'isolde', 'oda', 'ogre');
+      const { root, click } = await open('crypt', undefined, undefined, campaign);
+      click('tab-pawns');
+      click('why');
+      expect(byId(root, 'why-panel').textContent).toContain('450 XP');
+      click('why-close');
+      expect(root.querySelector('[data-testid="why-panel"]')).toBeNull();
+      expect(byId(root, 'difficulty').textContent).toBe('Easy fight');
+    });
+
+    it('ignores an enemy that is not there', async () => {
+      const { root } = await open('crypt', undefined, undefined, ABBEY, { place: 'nobody' });
+      expect(byId(root, 'tab-scenery').getAttribute('aria-selected')).toBe('true');
+      expect(root.querySelector('[data-testid="difficulty"]')).toBeNull();
     });
   });
 });

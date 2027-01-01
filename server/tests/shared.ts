@@ -498,7 +498,7 @@ export function testApi(api: TestedApi): void {
 
     it('can be added and saved by a page opened before the last update', async () => {
       const { id } = await campaign();
-      const { shownName: _, pointsLeft: __, ...old } = EMPTY_SHEET;
+      const { shownName: _, pointsLeft: __, power: ___, ...old } = EMPTY_SHEET;
       const creature = { side: 'hero', name: 'Wren', figure: 'scav', imageId: null, sheet: old };
       const added = await call('POST', `/campaigns/${id}/creatures`, creature);
       expect(added.status).toBe(201);

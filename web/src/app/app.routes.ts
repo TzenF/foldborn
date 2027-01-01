@@ -109,6 +109,10 @@ export const routes: Routes = [
     canDeactivate,
   },
   {
+    path: 'campaigns/:id/foes/new',
+    loadComponent: () => import('./features/foes/new-foe').then((m) => m.NewFoePage),
+  },
+  {
     path: 'campaigns/:id/foes/:heroId',
     data: { side: 'foe' },
     loadComponent: () => import('./features/hero/foe/foe').then((m) => m.FoePage),

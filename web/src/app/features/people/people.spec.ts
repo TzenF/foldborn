@@ -31,6 +31,7 @@ describe('PeoplePage', () => {
     expect(hero.textContent).toContain('24 HP of 38');
     expect(hero.getAttribute('href')).toBe('/campaigns/mill/heroes/wren');
     expect(byId(root, 'add-hero').getAttribute('href')).toBe('/campaigns/mill/players');
+    expect(byId(root, 'add-foe').getAttribute('href')).toBe('/campaigns/mill/foes/new');
   });
 
   it('keeps the enemies apart from those the game master plays', async () => {

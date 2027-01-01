@@ -1,0 +1,55 @@
+@let words = t().foe;
+<strong id="power-title">{{ words.power }}</strong>
+<button
+  #opener
+  type="button"
+  class="pick"
+  data-testid="power"
+  aria-describedby="power-title"
+  [class.empty]="power() === null"
+  [attr.aria-expanded]="isOpen()"
+  (click)="toggle()"
+>
+  {{ power() === null ? words.toChoose : powerText(power()!) }}
+</button>
+@if (power() !== null) {
+  <span class="soft">{{ words.xp(xpOf(power()!)) }}</span>
+}
+@if (offer(); as offer) {
+  <button type="button" class="link" data-testid="accept-power" (click)="choose(offer.power)">
+    {{ offer.words }}
+  </button>
+}
+@if (isOpen()) {
+  <div #panel class="panel" tabindex="-1" data-testid="powers">
+    <p>
+      <strong>{{ words.compare }}</strong>
+      <span data-testid="advice">{{ advice() }}</span>
+    </p>
+    <ul #list (keydown)="step($event)">
+      @if (power() !== null) {
+        <li>
+          <button type="button" data-testid="no-power" (click)="choose(null)">
+            {{ words.erasePower }}
+          </button>
+        </li>
+      }
+      @for (row of rows(); track row.power) {
+        <li>
+          <button
+            type="button"
+            [attr.data-power]="row.power"
+            [class.near]="row.power === nearest()"
+            [attr.aria-pressed]="row.power === power()"
+            (click)="choose(row.power)"
+          >
+            <b>{{ powerText(row.power) }}</b>
+            <span>{{ row.hp }}</span>
+            <i>{{ row.xp }}</i>
+          </button>
+        </li>
+      }
+    </ul>
+    <p class="soft">{{ words.powerSource }}</p>
+  </div>
+}

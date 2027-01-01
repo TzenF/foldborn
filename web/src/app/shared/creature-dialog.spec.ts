@@ -1,89 +1,56 @@
 import { TestBed } from '@angular/core/testing';
-import type { Creature } from '@rules/campaign';
 import { EMPTY_SHEET } from '@rules/sheet';
 import { Api } from '../core/api';
-import { byId, supportDialogs } from '../testing/page';
-import { MIRA, SKELETON } from '../testing/samples';
+import { supportDialogs } from '../testing/page';
+import { MIRA } from '../testing/samples';
 import { CreatureDialog } from './creature-dialog';
 
 describe('CreatureDialog', () => {
   const api = { addCreature: vi.fn() };
 
-  /** Chooses what the enemy starts from. */
-  function choose(root: HTMLElement, value: string) {
-    const field = byId<HTMLSelectElement>(root, 'start');
-    field.value = value;
-    field.dispatchEvent(new Event('change'));
-  }
-
-  /** Opens the form for an enemy and fills in its name. */
-  function open(mine: readonly Creature[] = []) {
+  /** Opens the form for a neutral character and fills in its name. */
+  function open() {
     localStorage.setItem('foldborn-language', 'en');
     supportDialogs();
     TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: api }] });
     const fixture = TestBed.createComponent(CreatureDialog);
     fixture.detectChanges();
-    fixture.componentInstance.open('mill', 'foe', mine);
+    fixture.componentInstance.open('mill', 'other');
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    root.querySelector<HTMLInputElement>('input[name="name"]')!.value = ' Skeleton ';
-    root.querySelector<HTMLInputElement>('input[value="ghoul"]')!.checked = true;
+    root.querySelector<HTMLInputElement>('input[name="name"]')!.value = ' Mira ';
+    root.querySelector<HTMLInputElement>('input[value="horse"]')!.checked = true;
     const added = vi.fn();
     fixture.componentInstance.added.subscribe(added);
     return { fixture, root, added };
   }
 
   it('saves the creature, closes and tells the page', async () => {
-    api.addCreature.mockResolvedValue(SKELETON);
+    api.addCreature.mockResolvedValue(MIRA);
     const { fixture, root, added } = open();
+    expect(root.textContent).toContain('Add a character');
     root.querySelector('form')!.dispatchEvent(new Event('submit'));
     await fixture.whenStable();
     expect(api.addCreature).toHaveBeenCalledWith('mill', {
-      side: 'foe',
-      name: 'Skeleton',
-      figure: 'ghoul',
+      side: 'other',
+      name: 'Mira',
+      figure: 'horse',
       imageId: null,
       sheet: EMPTY_SHEET,
     });
-    expect(added).toHaveBeenCalledWith(SKELETON);
+    expect(added).toHaveBeenCalledWith(MIRA);
     expect(root.querySelector('dialog')!.open).toBe(false);
   });
 
-  it('adds a neutral character, which starts from no ready-made enemy', async () => {
+  it('adds a player the same way', async () => {
     api.addCreature.mockResolvedValue(MIRA);
     const { fixture, root } = open();
-    fixture.componentInstance.open('mill', 'other', [SKELETON]);
+    fixture.componentInstance.open('mill', 'hero');
     fixture.detectChanges();
-    expect(root.textContent).toContain('Add a character');
-    expect(root.textContent).not.toContain('Wolf');
-    root.querySelector<HTMLInputElement>('input[name="name"]')!.value = 'Mira';
+    root.querySelector<HTMLInputElement>('input[name="name"]')!.value = 'Wren';
     root.querySelector('form')!.dispatchEvent(new Event('submit'));
     await fixture.whenStable();
-    expect(api.addCreature.mock.lastCall![1]).toMatchObject({ side: 'other', name: 'Mira' });
-  });
-
-  it('starts from a ready-made enemy, with its whole sheet', async () => {
-    api.addCreature.mockResolvedValue(SKELETON);
-    const { fixture, root } = open();
-    choose(root, 'ready:wolf');
-    expect(root.querySelector<HTMLInputElement>('input[name="name"]')!.value).toBe('Wolf');
-    root.querySelector('form')!.dispatchEvent(new Event('submit'));
-    await fixture.whenStable();
-    expect(api.addCreature.mock.lastCall![1]).toMatchObject({
-      name: 'Wolf',
-      figure: 'beast',
-      sheet: { armor: 12, maxHp: 11 },
-    });
-  });
-
-  it('copies an enemy of the campaign without changing it', async () => {
-    api.addCreature.mockResolvedValue(SKELETON);
-    const { fixture, root } = open([SKELETON]);
-    choose(root, 'mine:skeleton');
-    root.querySelector('form')!.dispatchEvent(new Event('submit'));
-    await fixture.whenStable();
-    expect(api.addCreature.mock.lastCall![1]).toMatchObject({ name: 'Skeleton, copy' });
-    expect(SKELETON.name).toBe('Skeleton');
+    expect(api.addCreature.mock.lastCall![1]).toMatchObject({ side: 'hero', name: 'Wren' });
   });
 
   it('stays open with its content when the server does not answer', async () => {

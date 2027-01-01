@@ -13,6 +13,7 @@ import { MAX_CLUE } from '../../rules/src/clues.ts';
 import { MAX_LETTER } from '../../rules/src/handouts.ts';
 import { MAX_NOTE } from '../../rules/src/cast.ts';
 import { MAX_EFFECT } from '../../rules/src/conditions.ts';
+import { POWERS } from '../../rules/src/difficulty.ts';
 import { MAX_HIDES } from '../../rules/src/loot.ts';
 import {
   MAX_BLOWS,
@@ -107,7 +108,7 @@ const SLOTS = {
   items: object({ max: whole(0, 9), used: whole(0, 9) }),
 };
 /** The parts a sheet received last: a page opened before the update does not send them, and must still save. */
-const LATE = ['shownName', 'pointsLeft'];
+const LATE = ['shownName', 'pointsLeft', 'power'];
 const WHOLE_SHEET: Shape = {
   ...each(WORDS, SHORT),
   ...each(TEXTS, TEXT),
@@ -116,6 +117,7 @@ const WHOLE_SHEET: Shape = {
   ),
   abilities: object(each(ABILITIES, maybe(MAX_SCORE, 1))),
   pointsLeft: whole(0, BACKGROUND_POINTS),
+  power: { enum: [...POWERS, null] },
   saves: { type: 'array', uniqueItems: true, items: { enum: ABILITIES } },
   skills: some(SKILL_NAMES, { enum: [1, 2] }),
   corrected: some(BONUSES, whole(-MAX_BONUS, MAX_BONUS)),

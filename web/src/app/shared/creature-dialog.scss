@@ -1,24 +1,23 @@
 @use 'tokens' as *;
 
-// Wide enough for the sixteen silhouettes on two lines: the button to add stays in sight.
+// Wide enough for the twenty-six silhouettes on three lines.
 dialog {
-  width: min(#{$form + 4rem}, calc(100vw - #{$space-8}));
+  width: min(#{$form + 16rem}, calc(100vw - #{$space-8}));
+  padding-bottom: 0;
 }
 h2 {
   font-size: $title-md;
 }
-summary {
-  font-size: $text-sm;
-  cursor: pointer;
-}
-details p {
-  margin-top: $space-2;
-  font-size: $text-sm;
-  overflow-wrap: anywhere;
+// On a small window the silhouettes go under it: the button to add stays in sight.
+.dialog-actions {
+  position: sticky;
+  bottom: 0;
+  padding: $space-3 0 $space-6;
+  background: $color-panel;
 }
 .figures {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax($token-sm + 1.25rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax($token-sm + 1.75rem, 1fr));
   gap: $space-2;
   margin-top: $space-3;
   label {

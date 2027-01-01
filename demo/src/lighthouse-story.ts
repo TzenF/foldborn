@@ -1,6 +1,7 @@
-import type { Both } from '../../rules/src/foes.ts';
+import type { Both } from '../../rules/src/both.ts';
 import type { Figure } from '../../rules/src/campaign.ts';
 import type { Skill, SheetText } from '../../rules/src/sheet.ts';
+import type { LIGHTHOUSE_FOES } from './lighthouse-foes.ts';
 
 /** The words of the campaign that visitors open: « Le phare éteint », written for the demo, in both languages. */
 export const CAMPAIGN: { readonly name: Both; readonly universe: Both } = {
@@ -337,7 +338,7 @@ export const ENEMIES = {
 } as const satisfies Record<
   string,
   {
-    readonly from: 'ogre' | 'bandit' | 'guard';
+    readonly from: keyof typeof LIGHTHOUSE_FOES;
     readonly name: Both;
     readonly texts: Partial<Record<SheetText, Both>>;
   }

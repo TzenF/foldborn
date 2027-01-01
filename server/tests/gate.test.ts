@@ -199,10 +199,10 @@ describe('the invitation', () => {
     expect((await master('GET', '/invitation')).json.invitation.screens).toBe(1);
   });
 
-  it('never sends the phones a name the game master hides', async () => {
+  it('never sends the phones a name the game master hides, nor how strong it is', async () => {
     const { hall, wren, spy, fight } = await table();
     const { id: _, side: __, pdfName: ___, ...content } = spy;
-    const sheet = { ...spy.sheet, shownName: 'The man in the blue coat' };
+    const sheet = { ...spy.sheet, shownName: 'The man in the blue coat', power: 17 };
     await master('PUT', `/creatures/${spy.id}`, { ...content, name: 'Odon', sheet });
     await fight();
     const pawns = [
@@ -218,6 +218,7 @@ describe('the invitation', () => {
     const { body } = await look(cookie);
     expect(body).toContain('The man in the blue coat');
     expect(body).not.toMatch(/Odon|"O1"|SECRET/);
+    expect(body).not.toMatch(/power|difficulty|"xp"|:17\b/iu);
   });
 
   it('sends nothing again while nothing changes', async () => {
