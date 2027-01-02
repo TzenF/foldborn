@@ -27,7 +27,8 @@
           <h2>{{ t().choices.own.kinds[group.kind] }}</h2>
           <a
             class="button"
-            [routerLink]="['/campaigns', id(), 'choices', 'new', group.kind]"
+            [routerLink]="['/campaigns', id()].concat(group.create.path)"
+            [queryParams]="group.create.query"
             [attr.data-testid]="'create-' + group.kind"
           >
             {{ t().choices.create[group.kind] }}
@@ -55,7 +56,12 @@
             <a
               class="link"
               data-testid="correct"
-              [routerLink]="['/campaigns', id(), 'choices', choice.id]"
+              [routerLink]="
+                choice.kind === 'item'
+                  ? ['/campaigns', id(), 'loot', 'items']
+                  : ['/campaigns', id(), 'choices', choice.id]
+              "
+              [queryParams]="choice.kind === 'item' ? { tab: 'invent', item: choice.id } : {}"
             >
               {{ t().choices.correct }}
             </a>

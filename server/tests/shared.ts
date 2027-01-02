@@ -1,17 +1,26 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createBoard, paint } from '../../rules/src/board.ts';
-import type { CampaignContent, CombatMap, Creature, TrashItem } from '../../rules/src/campaign.ts';
+import type {
+  Campaign,
+  CampaignContent,
+  CombatMap,
+  Creature,
+  TrashItem,
+} from '../../rules/src/campaign.ts';
 import { EMPTY_CHOICE, EMPTY_SPELL } from '../../rules/src/choices.ts';
 import { MAX_CLUES } from '../../rules/src/clues.ts';
 import { hurt, sceneOf, startFight, vitalsOf } from '../../rules/src/fight.ts';
 import { MAX_TEXT } from '../../rules/src/limits.ts';
 import type { Loot } from '../../rules/src/loot.ts';
+import { EMPTY_MAGIC } from '../../rules/src/magic.ts';
+import type { Shop } from '../../rules/src/market.ts';
 import { type MapState, NEW_PAWN, changePawn } from '../../rules/src/map-state.ts';
 import { hideUnexplored, unexplored } from '../../rules/src/fog.ts';
 import { type Picture, cellsOf, pieceOf } from '../../rules/src/picture.ts';
 import { beforeRest, restOf } from '../../rules/src/rest.ts';
 import { EMPTY_SHEET, type Sheet, trainSkill } from '../../rules/src/sheet.ts';
 import { type Chapter, EMPTY_CHAPTER, type NewChapter, justAdded } from '../../rules/src/story.ts';
+import type { Truth } from '../../rules/src/truth.ts';
 
 /** What these tests ask of whatever answers the pages of Foldborn: the server, or the browser alone in the demo. */
 export interface TestedApi {
@@ -378,6 +387,255 @@ export function testApi(api: TestedApi): void {
       expect(undone.json.purse).toEqual({ coins: { ...COINS, gp: 127 }, share: null });
       for (const one of heroes) expect((await sheetOf(id, one.id)).sheet.coins.gp).toBe(0);
       expect((await call('DELETE', `/campaigns/${id}/share`)).status).toBe(404);
+    });
+  });
+
+  describe('a shop', () => {
+    const GP = (gp: number, sp = 0) => ({ pp: 0, gp, ep: 0, sp, cp: 0 });
+    const CLOAK: Truth = {
+      ...{ kind: 'wondrous', magic: true, name: 'Cloak of Protection', seen: 'A gray cloak' },
+      ...{ revealed: false, about: '+1 to your Armor Class.', attunement: true },
+      ...{ price: 40_000, weight: null },
+    };
+    const TENT = {
+      ...{ id: PAWN, name: 'Tent', hides: '', truth: null, price: 200, quantity: 1 },
+    };
+    const MANTLE = { ...TENT, id: OTHER, name: 'A gray cloak', truth: CLOAK, price: 5000 };
+    const SHOP = { name: ' The Three Nets ', keeperId: null, wares: [TENT, MANTLE] };
+    const PURCHASE = { wareId: PAWN, quantity: 1, price: 200, common: true };
+    const SALE = { lootId: null, at: 0, name: 'Tent', quantity: 1, price: 100, common: true };
+
+    /** Opens a shop for Wren, whose group has some money. */
+    async function market(content: object = {}) {
+      const { id } = await campaign();
+      const wren = await hero(id);
+      await call('POST', `/campaigns/${id}/purse`, { coins: GP(63, 30) });
+      const { json: shop } = await call('POST', `/campaigns/${id}/shops`, { ...SHOP, ...content });
+      /** Buys something for Wren. */
+      const buy = (change: object = {}) =>
+        call('POST', `/shops/${shop.id}/buy`, { ...PURCHASE, heroId: wren.id, ...change });
+      /** Sells something of Wren's. */
+      const sell = (change: object = {}) =>
+        call('POST', `/shops/${shop.id}/sell`, { ...SALE, heroId: wren.id, ...change });
+      /** Reads the campaign. */
+      const now = async (): Promise<Campaign> => (await call('GET', `/campaigns/${id}`)).json;
+      const undo = () => call('DELETE', `/campaigns/${id}/trade`);
+      return { id, wren, shop: shop as Shop, buy, sell, now, undo };
+    }
+    /** Reads what Wren carries. */
+    const carried = ({ creatures }: Campaign) =>
+      creatures.find(({ name }) => name === 'Wren')!.sheet.items;
+
+    it('is opened, changed by one window at a time, and waits in the trash', async () => {
+      const { id, shop, now } = await market();
+      expect(shop).toEqual({ ...SHOP, id: shop.id, version: 1, name: 'The Three Nets' });
+      const saved = await call('PUT', `/shops/${shop.id}`, { ...SHOP, version: 1, wares: [TENT] });
+      expect(saved.json).toEqual({ version: 2 });
+      expect((await now()).shops).toEqual([{ ...shop, version: 2, wares: [TENT] }]);
+      expect((await call('PUT', `/shops/${shop.id}`, { ...SHOP, version: 1 })).status).toBe(409);
+      const wrong = { ...SHOP, wares: [{ ...TENT, price: -1 }] };
+      expect((await call('POST', `/campaigns/${id}/shops`, wrong)).status).toBe(400);
+
+      expect((await call('DELETE', `/shops/${shop.id}`)).status).toBe(200);
+      expect((await now()).shops).toEqual([]);
+      const { json: trash } = await call('GET', '/trash');
+      expect(trash).toMatchObject([
+        { kind: 'shops', name: 'The Three Nets', campaign: 'The Black Mill', daysLeft: 30 },
+      ]);
+      await call('POST', `/trash/shops/${shop.id}/restore`);
+      expect((await now()).shops).toMatchObject([{ id: shop.id, wares: [TENT] }]);
+    });
+
+    it('is kept by one person, who keeps no other, and stays without them', async () => {
+      const { id, skeleton } = await campaign();
+      const other = await campaign('Elsewhere');
+      const content = { ...SHOP, keeperId: skeleton.id };
+      /** Opens a shop. */
+      const open = (campaignId: string) => call('POST', `/campaigns/${campaignId}/shops`, content);
+      const { json: shop } = await open(id);
+      expect(shop.keeperId).toBe(skeleton.id);
+      expect((await open(id)).status).toBe(400);
+      expect((await open(other.id)).status).toBe(400);
+      const now = async (): Promise<Shop[]> => (await call('GET', `/campaigns/${id}`)).json.shops;
+
+      await call('DELETE', `/creatures/${skeleton.id}`);
+      expect(await now()).toMatchObject([{ id: shop.id, keeperId: null }]);
+      await call('POST', `/trash/creatures/${skeleton.id}/restore`);
+      expect(await now()).toMatchObject([{ keeperId: skeleton.id }]);
+
+      await call('DELETE', `/shops/${shop.id}`);
+      expect((await open(id)).json.keeperId).toBe(skeleton.id);
+      await call('POST', `/trash/shops/${shop.id}/restore`);
+      expect((await now()).map(({ keeperId }) => keeperId).sort()).toEqual(
+        [null, skeleton.id].sort(),
+      );
+    });
+
+    it('sells to a character, and everything comes back when it is undone', async () => {
+      const { wren, shop, buy, now, undo } = await market();
+      const before = await now();
+      const { json } = await buy({ wareId: OTHER, price: 5000 });
+      expect(json.purse.coins).toEqual(GP(13, 30));
+      expect(carried(json)).toMatchObject([
+        { name: 'A gray cloak', quantity: 1, magic: true, truth: CLOAK },
+      ]);
+      expect(json.shops[0]).toMatchObject({ version: 2, wares: [TENT, { quantity: 0 }] });
+      expect(json.trade).toMatchObject({
+        ...{ kind: 'buy', shopId: shop.id, heroId: wren.id, common: true },
+        ...{ name: 'A gray cloak', quantity: 1, price: 5000 },
+      });
+      expect(await now()).toEqual(json);
+      // An old window cannot take it off the sheet.
+      expect((await call('PUT', `/creatures/${wren.id}`, changed(wren, {}))).status).toBe(409);
+
+      const back = (await undo()).json;
+      expect(back.purse).toEqual(before.purse);
+      expect(carried(back)).toEqual([]);
+      expect(back.shops[0].wares).toEqual(shop.wares);
+      expect(back.trade).toBeNull();
+      expect((await undo()).status).toBe(404);
+    });
+
+    it('refuses without taking anything', async () => {
+      const { buy, now } = await market();
+      const before = await now();
+      const reasons = [
+        await buy({ price: 9000 }),
+        await buy({ quantity: 2 }),
+        await buy({ common: false }),
+      ].map(({ status, json }) => [status, json.message]);
+      expect(reasons).toEqual([
+        [400, 'too-expensive'],
+        [400, 'sold-out'],
+        [400, 'too-expensive'],
+      ]);
+      expect((await buy({ wareId: NOBODY })).status).toBe(404);
+      expect((await buy({ heroId: NOBODY })).status).toBe(404);
+      expect((await buy({ quantity: 0 })).status).toBe(400);
+      expect(await now()).toEqual(before);
+    });
+
+    it('buys what a character carries, and gives it back', async () => {
+      const { buy, sell, undo } = await market();
+      await buy();
+      const sold = (await sell({ common: false })).json;
+      expect(carried(sold)).toEqual([]);
+      expect(sold.creatures.at(-1).sheet.coins).toMatchObject({ gp: 1 });
+      expect(sold.shops[0].wares[0].quantity).toBe(0);
+      expect(sold.trade).toMatchObject({ kind: 'sell', name: 'Tent', price: 100, common: false });
+      expect((await sell()).status).toBe(404);
+      const back = (await undo()).json;
+      expect(carried(back)).toMatchObject([{ name: 'Tent', quantity: 1 }]);
+      expect(back.creatures.at(-1).sheet.coins.gp).toBe(0);
+    });
+
+    it('buys what nobody carries, and gives it back', async () => {
+      const { id, sell, undo, now } = await market();
+      const arrows = { name: 'Arrow', hides: '', chapterId: null, quantity: 20 };
+      const [found] = (await call('POST', `/campaigns/${id}/loot`, arrows)).json.loot;
+      /** Sells some arrows. */
+      const some = (quantity: number) =>
+        sell({ heroId: null, lootId: found.id, name: 'Arrow', quantity, price: 2 });
+      const sold = (await some(15)).json;
+      expect(sold.loot).toMatchObject([{ id: found.id, quantity: 5 }]);
+      expect(sold.purse.coins).toEqual(GP(63, 33));
+      expect((await undo()).json.loot).toEqual([found]);
+      expect((await some(20)).json.loot).toEqual([]);
+      expect((await undo()).json.loot).toEqual([found]);
+      expect((await some(21)).status).toBe(404);
+      expect((await now()).purse.coins).toEqual(GP(63, 30));
+      const elsewhere = await campaign('Elsewhere');
+      const [theirs] = (await call('POST', `/campaigns/${elsewhere.id}/loot`, arrows)).json.loot;
+      expect((await sell({ heroId: null, lootId: theirs.id, name: 'Arrow' })).status).toBe(404);
+    });
+
+    it('forgets the share of the purse once it was spent', async () => {
+      const { id, buy } = await market();
+      await call('POST', `/campaigns/${id}/share`);
+      await call('POST', `/campaigns/${id}/purse`, { coins: GP(9) });
+      await call('POST', `/campaigns/${id}/share`);
+      expect((await buy({ common: false })).status).toBe(200);
+      const { json } = await call('POST', `/campaigns/${id}/purse`, { coins: GP(9) });
+      expect(json.purse.share).toBeNull();
+    });
+
+    it('is shown to the players in place of the map, without what they do not know', async () => {
+      const { map, id } = await campaign();
+      const { json: shop } = await call('POST', `/campaigns/${id}/shops`, SHOP);
+      const shown = await call('PUT', '/showing', { shopId: shop.id });
+      expect(shown.json).toMatchObject({
+        handout: null,
+        shop: { id: shop.id, name: 'The Three Nets' },
+      });
+      const { json: seen } = await call('GET', `/maps/${map.id}/window`);
+      expect(seen).toEqual({
+        kind: 'shop',
+        shop: {
+          name: 'The Three Nets',
+          keeper: null,
+          wares: [
+            { name: 'A gray cloak', price: 5000, quantity: 1 },
+            { name: 'Tent', price: 200, quantity: 1 },
+          ],
+        },
+      });
+      await call('DELETE', `/shops/${shop.id}`);
+      expect((await call('GET', `/maps/${map.id}/window`)).json.kind).toBe('map');
+      expect((await call('PUT', '/showing', { shopId: shop.id })).status).toBe(404);
+      await call('POST', `/trash/shops/${shop.id}/restore`);
+      await call('DELETE', '/showing');
+      expect((await call('GET', '/invitation')).json.showing).toMatchObject({
+        ...{ handout: null, shop: null },
+      });
+    });
+
+    it('sells objects that are revealed later, in the loot and on the sheets', async () => {
+      const { id, wren, now } = await market();
+      const found = { name: 'A gray cloak', hides: '', chapterId: null, quantity: 2, truth: CLOAK };
+      const [cloak] = (await call('POST', `/campaigns/${id}/loot`, found)).json.loot;
+      expect(cloak.truth).toEqual(CLOAK);
+      /** Tells the players what the cloak is, or hides it again. */
+      const reveal = async (one: string, revealed: boolean) =>
+        (await call('PUT', `/loot/${one}/revealed`, { revealed })).json.loot as Loot[];
+      expect(await reveal(cloak.id, true)).toMatchObject([{ name: 'Cloak of Protection' }]);
+      expect(await reveal(cloak.id, false)).toEqual([cloak]);
+      const worn = { name: 'A worn cloak', hides: 'It burns.' };
+      const written = (await call('PUT', `/loot/${cloak.id}`, worn)).json.loot[0];
+      expect(written).toMatchObject({ ...worn, truth: { ...CLOAK, seen: 'A worn cloak' } });
+
+      const give = { heroId: wren.id, quantity: 1 };
+      const both = (await call('PUT', `/loot/${cloak.id}/hero`, give)).json.loot as Loot[];
+      const given = both.find(({ heroId }) => heroId)!;
+      expect(given.truth).toMatchObject({ seen: 'A worn cloak' });
+      await reveal(given.id, true);
+      const after = await now();
+      expect(carried(after)).toMatchObject([
+        { name: 'Cloak of Protection', hides: 'It burns.', magic: true, truth: { revealed: true } },
+      ]);
+      expect(after.loot.map(({ name }) => name).sort()).toEqual([
+        ...['A worn cloak', 'Cloak of Protection'],
+      ]);
+      await reveal(given.id, false);
+      const back = (await call('DELETE', `/loot/${given.id}/hero`)).json.loot;
+      expect(back).toMatchObject([{ id: cloak.id, name: 'A worn cloak', quantity: 2 }]);
+      const [rope] = (
+        await call('POST', `/campaigns/${id}/loot`, { ...found, truth: null })
+      ).json.loot.slice(-1);
+      const plain = await call('PUT', `/loot/${rope.id}/revealed`, { revealed: true });
+      expect(plain.status).toBe(404);
+    });
+
+    it('keeps the magic items that the reader invents, for every campaign', async () => {
+      const content = { ...EMPTY_MAGIC, name: ' The lamp of Anselm ', price: 400_000 };
+      const { status, json } = await call('POST', '/choices', { kind: 'item', content });
+      expect(status).toBe(201);
+      const { id } = await campaign('Elsewhere');
+      const { choices } = (await call('GET', `/campaigns/${id}`)).json;
+      expect(choices).toEqual([{ ...json, content: { ...content, name: 'The lamp of Anselm' } }]);
+      const wrong = { kind: 'item', content: { ...content, rarity: 'odd' } };
+      expect((await call('POST', '/choices', wrong)).status).toBe(400);
+      const hidden = ['items', json.id];
+      expect((await call('PUT', `/campaigns/${id}/hidden`, { hidden })).json).toEqual({ hidden });
     });
   });
 

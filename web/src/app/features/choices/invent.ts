@@ -42,9 +42,10 @@ export class InventPage {
   protected readonly store = inject(OwnStore);
   protected readonly maxName = MAX_NAME;
   /** The one being corrected. */
-  protected readonly old = computed(() =>
-    this.store.own().find(({ id }) => id === this.choiceId()),
-  );
+  protected readonly old = computed(() => {
+    const old = this.store.own().find(({ id }) => id === this.choiceId());
+    return old?.kind === 'item' ? undefined : old; // a magic item has its own form
+  });
   protected readonly what = computed<ChoiceKind | 'spell'>(() => {
     const kind = this.old()?.kind ?? this.kind();
     return kind === 'spell' ? 'spell' : (CHOICE_KINDS.find((one) => one === kind) ?? 'species');
@@ -147,7 +148,7 @@ export class InventPage {
 
 /** Takes out the lines left empty. */
 function tidy(choice: NewChoice): NewChoice {
-  if (choice.kind === 'spell') return choice;
+  if (choice.kind === 'spell' || choice.kind === 'item') return choice;
   const { gains, skills, skillCount } = choice.content;
   return {
     ...choice,

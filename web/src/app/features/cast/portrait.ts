@@ -2,14 +2,16 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { type Params, RouterLink } from '@angular/router';
 import type { Creature } from '@rules/campaign';
 import { MAX_NOTE, type Noted, readNotes } from '@rules/cast';
+import { magicOn } from '@rules/truth';
 import { Language } from '../../core/language';
 import { Drafts, Notes } from '../../core/notes';
 import { CreatureToken } from '../../shared/creature-token';
+import { ItemFacts } from '../../shared/item-facts';
 
 /** Who a character is, to read while playing, and a field to note what was just learned. Only the game master has it. */
 @Component({
   selector: 'app-portrait',
-  imports: [RouterLink, CreatureToken],
+  imports: [RouterLink, CreatureToken, ItemFacts],
   templateUrl: './portrait.html',
   styleUrl: './portrait.scss',
 })
@@ -55,6 +57,8 @@ export class Portrait {
           ]);
     return lines.flatMap(([name, text]) => (text ? [{ name, text }] : []));
   });
+  /** Their magic items, with what each one does. */
+  protected readonly magic = computed(() => magicOn(this.creature().sheet));
   private readonly notes = inject(Notes);
 
   /** Keeps the note on Enter; Shift and Enter begin a new line. */

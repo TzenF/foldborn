@@ -14,6 +14,7 @@ import { KINDS, MONSTER_KINDS } from '@rules/monsters';
 import { type Span, spansIn } from '@rules/words';
 import { Language } from '../../core/language';
 import { CreatureToken } from '../../shared/creature-token';
+import { stepIn } from '../../shared/list-keys';
 import { Marked } from '../search/marked';
 import { FoeView } from './foe-view';
 import type { Model } from './model';
@@ -26,16 +27,6 @@ interface Row {
   readonly name: readonly Span[];
   readonly otherName: readonly Span[] | null;
 }
-
-/** How far the arrow keys go in the list. */
-const STEPS: Readonly<Record<string, number>> = {
-  ArrowDown: 1,
-  ArrowUp: -1,
-  PageDown: 8,
-  PageUp: -8,
-  Home: -Infinity,
-  End: Infinity,
-};
 
 /** A list of enemies to copy, the one being read, and what it does to the fight. */
 @Component({
@@ -105,18 +96,13 @@ export class FoePick {
 
   /** Goes through the list with the arrow keys, from the search too. */
   protected step(event: KeyboardEvent): void {
-    const by = STEPS[event.key];
-    const isInList = event.target instanceof HTMLButtonElement;
-    const isSearch = event.target instanceof HTMLInputElement && event.key === 'ArrowDown';
-    if (!by || !(isInList || isSearch)) return;
-    event.preventDefault();
     const found = this.found();
     const at = found.findIndex(({ model }) => model === this.shown());
-    const next = isInList ? Math.max(0, Math.min(found.length - 1, at + by)) : at;
-    const row = found[next];
+    const next = stepIn(event, at, found.length);
+    const row = next === null ? undefined : found[next];
     if (!row) return;
     this.pick(row.model);
-    this.rows()[next]?.nativeElement.focus();
+    this.rows()[next!]?.nativeElement.focus();
   }
 
   /** Tells whether the filters let an enemy through. */

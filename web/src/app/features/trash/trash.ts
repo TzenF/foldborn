@@ -8,6 +8,7 @@ import { nameTab } from '../../core/tab-title';
 import { BoardView } from '../../shared/board-view';
 import { CreatureToken } from '../../shared/creature-token';
 import { Door } from '../../shared/door';
+import { ItemIcon } from '../../shared/item-icon';
 import { Problem } from '../../shared/problem';
 
 /** Under this many days, the reader is warned. */
@@ -16,7 +17,7 @@ const SOON = 5;
 /** What was thrown away and can still come back. */
 @Component({
   selector: 'app-trash',
-  imports: [RouterLink, BoardView, CreatureToken, Door, Problem],
+  imports: [RouterLink, BoardView, CreatureToken, Door, ItemIcon, Problem],
   templateUrl: './trash.html',
   styleUrl: './trash.scss',
 })
@@ -41,7 +42,10 @@ export class TrashPage {
   protected contentOf(item: TrashItem): string {
     if (item.kind === 'campaigns') return this.t().thrownCampaign(item.heroCount, item.mapCount);
     if (item.kind === 'maps') return this.t().thrownMap(item.campaign);
-    if (item.kind === 'chapters') return this.t().thrownChapter(item.campaign);
+    if (item.kind === 'chapters' || item.kind === 'shops') {
+      const words = item.kind === 'shops' ? this.t().shop.inTrash : this.t().thrownChapter;
+      return words(item.campaign);
+    }
     if (item.side === 'hero') return this.t().thrownHero(item.campaign);
     if (item.side === 'other') return this.t().fight.thrownOther(item.campaign);
     return this.t().thrownFoe(item.campaign);

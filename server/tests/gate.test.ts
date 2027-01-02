@@ -439,7 +439,7 @@ describe('what is shown in place of the map', () => {
 
   it('counts the screens that show it, the second window of the computer included', async () => {
     const { hall, all } = await handouts();
-    const showing = { handout: all[2], screens: 0 };
+    const showing = { handout: all[2], shop: null, screens: 0 };
     expect((await master('PUT', '/showing', { handoutId: all[2]!.id })).json).toEqual(showing);
     expect((await master('GET', `/maps/${hall.id}/window`)).json).toEqual({
       kind: 'handout',
@@ -452,8 +452,62 @@ describe('what is shown in place of the map', () => {
     await look(cookie);
     expect((await master('GET', '/invitation')).json.showing).toEqual({
       handout: null,
+      shop: null,
       screens: 2,
     });
+  });
+
+  it('can be a shop, with the picture of its keeper and no secret', async () => {
+    const { campaign, hall, face, hiddenFace } = await table();
+    const keeper = (
+      await master('POST', `/campaigns/${campaign.id}/creatures`, {
+        ...{ side: 'other', name: 'SECRET Mabel', figure: 'rogue', imageId: hiddenFace },
+        sheet: { ...EMPTY_SHEET, shownName: 'The innkeeper', hides: 'SECRET' },
+      })
+    ).json;
+    const truth = {
+      ...{ kind: 'weapon', magic: true, name: 'SECRET Berserker Axe', seen: 'A stained battleaxe' },
+      ...{ revealed: false, about: 'SECRET', attunement: true, price: 401_000, weight: 2 },
+    };
+    const axe = { name: truth.seen, hides: 'SECRET curse', truth, price: 1_000, quantity: 1 };
+    const wares = [
+      { ...axe, id: HERO },
+      { ...axe, id: FOE, name: 'Axe', truth: { ...truth, name: 'Axe', revealed: true } },
+    ];
+    const content = { name: 'The Three Nets', keeperId: keeper.id, wares };
+    const shop = (await master('POST', `/campaigns/${campaign.id}/shops`, content)).json;
+    const { cookie } = await enter((await invite(hall.id)).code);
+    await master('PUT', '/showing', { shopId: shop.id });
+    const seen = await look(cookie);
+    expect(seen.json).toMatchObject({
+      kind: 'shop',
+      shop: {
+        name: 'The Three Nets',
+        keeper: { name: 'The innkeeper', imageId: hiddenFace },
+        wares: [
+          { name: 'A stained battleaxe', price: 1_000, quantity: 1 },
+          { name: 'Axe', price: 1_000, quantity: 1 },
+        ],
+      },
+    });
+    for (const secret of ['SECRET', shop.id, keeper.id, HERO, 'truth', '401'])
+      expect(seen.body).not.toContain(secret);
+    for (const [file, code] of [
+      [hiddenFace, 200],
+      [face, 404],
+    ]) {
+      const answer = await door.inject({ url: `/api/files/${file}`, headers: { cookie } });
+      expect(answer.statusCode).toBe(code);
+    }
+    // The last one is sold: the phones hear it at the next look.
+    const wren = (await master('GET', `/campaigns/${campaign.id}`)).json.creatures[0];
+    await master('POST', `/campaigns/${campaign.id}/purse`, {
+      coins: { pp: 0, gp: 99, ep: 0, sp: 0, cp: 0 },
+    });
+    const purchase = { wareId: HERO, heroId: wren.id, quantity: 1, price: 1_000, common: true };
+    expect((await master('POST', `/shops/${shop.id}/buy`, purchase)).status).toBe(200);
+    await soon();
+    expect((await look(cookie)).json.shop.wares[0].quantity).toBe(0);
   });
 });
 

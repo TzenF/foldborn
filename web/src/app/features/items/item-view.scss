@@ -1,0 +1,70 @@
+@use 'tokens' as *;
+@use 'picker';
+
+:host {
+  display: block;
+  line-height: 1.3;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  margin-bottom: $space-4;
+  app-item-icon {
+    width: 5.25rem;
+  }
+}
+h2 {
+  font-size: clamp(2.25rem, 1.6rem + 2vw, 3.25rem);
+  overflow-wrap: anywhere;
+}
+.about {
+  margin-top: $space-1;
+  color: $color-soft;
+  font-size: $text-lg;
+}
+.which {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: $space-3 $space-4;
+  margin-bottom: $space-4;
+}
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: $space-3 $space-6;
+  margin: 0;
+  padding: $space-3 $space-4;
+  background: $color-ground;
+}
+dt {
+  color: $color-soft;
+  font-size: $text-sm;
+}
+dd {
+  margin: 0;
+  font: 400 2.125rem/1.1 $font-title;
+}
+h3 {
+  margin: $space-4 0 $space-1;
+  font-size: $text-lg;
+}
+.text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.secret {
+  color: $color-error;
+}
+.own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3;
+  margin-top: $space-6;
+}
+details {
+  margin-top: $space-6;
+}
+
+@include picker.more;

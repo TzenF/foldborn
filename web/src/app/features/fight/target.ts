@@ -54,6 +54,10 @@ export class Target {
   });
   protected readonly rounds = signal<number | null>(null);
   protected readonly creature = computed(() => this.store.creatureOf(this.pawn()));
+  /** The shop they keep, if any. */
+  protected readonly shop = computed(() =>
+    this.store.campaign.value()?.shops.find(({ keeperId }) => keeperId === this.pawn().creatureId),
+  );
   protected readonly isOut = computed(() => isOut(this.pawn()));
   protected readonly health = computed(() =>
     healthOf(this.store.scene(), this.store.creatures(), this.pawn()),

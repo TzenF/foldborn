@@ -1,0 +1,81 @@
+@let words = t().shop;
+<div>
+  <ng-content />
+  <div class="people" role="group" data-testid="sellers" [attr.aria-label]="words.whose">
+    <button type="button" data-testid="seller" [attr.aria-pressed]="!hero()" (click)="ask('')">
+      <app-item-icon kind="plain" />
+      {{ words.loot }}
+    </button>
+    @for (one of heroes(); track one.id) {
+      <button
+        type="button"
+        data-testid="seller"
+        [attr.aria-pressed]="one.id === hero()?.id"
+        (click)="ask(one.id)"
+      >
+        <app-creature-token [look]="one" />
+        {{ one.name }}
+      </button>
+    }
+  </div>
+  @if (lines().length) {
+    <app-shop-list [lines]="lines()" [chosen]="thing()?.id" (picked)="pick($event)" />
+  } @else {
+    <p class="soft" data-testid="empty">{{ words.nothingToSell(hero()?.name ?? null) }}</p>
+  }
+</div>
+@if (thing(); as one) {
+  <section class="deal" data-testid="deal">
+    <div>
+      <h2>{{ one.name }}</h2>
+      <app-item-facts [line]="one" />
+      <p class="soft" data-testid="worth">{{ about() }}</p>
+    </div>
+    <div class="two">
+      <div>
+        <strong aria-hidden="true">{{ words.price }}</strong>
+        <app-price
+          [label]="words.price"
+          [of]="of()"
+          [price]="price()"
+          (priceChange)="price.set($event)"
+        />
+      </div>
+      <div>
+        <strong id="how-many">{{ words.howMany }}</strong>
+        <app-stepper
+          aria-labelledby="how-many"
+          [value]="quantity()"
+          [min]="1"
+          [max]="one.quantity"
+          (changed)="quantity.set($event)"
+        />
+      </div>
+    </div>
+    <fieldset>
+      <legend>{{ words.whereTo }}</legend>
+      @for (to of purses(); track to.isCommon) {
+        <label class="way" [class.on]="to.isCommon === (isCommon() || !hero())">
+          <input
+            type="radio"
+            name="purse"
+            [attr.data-testid]="to.isCommon ? 'common' : 'own'"
+            [checked]="to.isCommon === (isCommon() || !hero())"
+            (change)="isCommon.set(to.isCommon)"
+          />
+          <strong>{{ to.name }}</strong>
+          <span class="soft">{{ to.says }}</span>
+        </label>
+      }
+    </fieldset>
+    <button
+      type="button"
+      class="button button-main"
+      data-testid="sell"
+      [disabled]="price() === null"
+      (click)="sell()"
+    >
+      {{ action() }}
+    </button>
+  </section>
+}

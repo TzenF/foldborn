@@ -15,15 +15,15 @@ import { plainState } from '../../rules/src/conditions.ts';
 import { sceneOf } from '../../rules/src/fight.ts';
 import { typeOf } from '../../rules/src/files.ts';
 import {
-  type Handout,
   MAX_HANDOUTS,
   type NewHandout,
   type Showing,
-  seenHandout,
+  type ToShow,
 } from '../../rules/src/handouts.ts';
-import { HOURS_OPEN } from '../../rules/src/invitation.ts';
+import { HOURS_OPEN, type Shown, seenInstead, showingOf } from '../../rules/src/invitation.ts';
 import type { Coins, NewLoot } from '../../rules/src/loot.ts';
 import { type MapState, isFog, isMapState } from '../../rules/src/map-state.ts';
+import type { Purchase, Sale, ShopContent } from '../../rules/src/market.ts';
 import type { NameChoice } from '../../rules/src/names.ts';
 import { type NewPicture, isPicture } from '../../rules/src/picture.ts';
 import { playersView } from '../../rules/src/players-view.ts';
@@ -55,11 +55,13 @@ import { fits } from './check.ts';
 import { type Data, Refusal, campaignOf, checkFiles, findIn, known, touch } from './data.ts';
 import type { Keeper, Outcome } from './keeper.ts';
 import { addPicture } from './pictures.ts';
+import { addShop, buyWare, keeperOf, readShop, saveShop, sellThing, undoTrade } from './shops.ts';
 import {
   addLoot,
   countLoot,
   fillPurse,
   giveLoot,
+  revealLoot,
   sharePurse,
   takeLootBack,
   undoShare,
@@ -272,38 +274,50 @@ function seenMap(data: Data, mapId: string) {
 }
 
 /** Finds what is shown in place of the map, unless it was forgotten there or thrown away. */
-function shownIn(data: Data): Handout | null {
+function shownIn(data: Data): Shown | undefined {
   const { showing } = data;
-  if (!showing || Date.now() - showing.since > HOURS_OPEN * 3_600_000) return null;
+  if (!showing || Date.now() - showing.since > HOURS_OPEN * 3_600_000) return undefined;
+  /** Tells whether a campaign is not in the trash. */
+  const isThere = (campaignId: string) =>
+    data.campaigns.some(({ id, deletedAt }) => id === campaignId && !deletedAt);
+  if ('shopId' in showing) {
+    const shop = data.shops.find(({ id, deletedAt }) => id === showing.shopId && !deletedAt);
+    return shop && isThere(shop.campaignId)
+      ? { shop: readShop(data, shop), keeper: keeperOf(data, shop) }
+      : undefined;
+  }
   const chapter = data.chapters.find(
     ({ handouts, deletedAt }) => !deletedAt && handouts.some(({ id }) => id === showing.handoutId),
   );
-  const isThere = data.campaigns.some(
-    ({ id, deletedAt }) => id === chapter?.campaignId && !deletedAt,
-  );
-  return (isThere && chapter?.handouts.find(({ id }) => id === showing.handoutId)) || null;
+  const handout = chapter?.handouts.find(({ id }) => id === showing.handoutId);
+  return handout && isThere(chapter!.campaignId) ? { handout } : undefined;
 }
 
 on('GET', '/maps/:id/players', ({ data, id }) => seenMap(data, id));
 on('GET', '/maps/:id/window', ({ data, id }) => {
   const shown = shownIn(data);
-  return shown
-    ? { kind: 'handout', handout: seenHandout(shown) }
-    : { kind: 'map', view: seenMap(data, id) };
+  return shown ? seenInstead(shown) : { kind: 'map', view: seenMap(data, id) };
 });
 // Nobody can be invited: a browser cannot welcome a phone. The screens are counted once the answer is out.
-on('GET', '/invitation', ({ data }) => ({ invitation: null, showing: shownIn(data) }));
-on<{ handoutId: string }>(
+on('GET', '/invitation', ({ data }) => ({
+  invitation: null,
+  showing: showingOf(shownIn(data), 0),
+}));
+on<ToShow>(
   'PUT',
   '/showing',
-  ({ data, body: { handoutId } }) => {
-    chapterWith(data, 'handouts', handoutId);
-    data.showing = { handoutId, since: Date.now() };
-    return shownIn(data);
+  ({ data, body }) => {
+    if ('shopId' in body) findIn(data, data.shops, body.shopId);
+    else chapterWith(data, 'handouts', body.handoutId);
+    data.showing = { ...body, since: Date.now() };
+    return showingOf(shownIn(data), 0);
   },
   { schema: CHANGED.showing },
 );
-on('DELETE', '/showing', ({ data }) => (data.showing = null));
+on('DELETE', '/showing', ({ data }) => {
+  data.showing = null;
+  return showingOf(undefined, 0);
+});
 
 on<NewCreature>(
   'POST',
@@ -443,6 +457,12 @@ on<Pick<NewLoot, 'quantity'>>(
   ({ data, id, body }) => countLoot(data, id, body.quantity),
   { schema: CHANGED.lootCount },
 );
+on<{ revealed: boolean }>(
+  'PUT',
+  '/loot/:id/revealed',
+  ({ data, id, body }) => revealLoot(data, id, body.revealed),
+  { schema: CHANGED.revealed },
+);
 on<{ heroId: string; quantity: number }>(
   'PUT',
   '/loot/:id/hero',
@@ -458,6 +478,32 @@ on<{ coins: Coins }>(
 );
 on('POST', '/campaigns/:id/share', ({ data, id }) => sharePurse(data, id));
 on('DELETE', '/campaigns/:id/share', ({ data, id }) => undoShare(data, id));
+
+on<ShopContent>(
+  'POST',
+  '/campaigns/:id/shops',
+  ({ data, id, body }) => addShop(data, id, trimmed(body)),
+  { schema: NEW.shop },
+);
+on<Versioned<ShopContent>>(
+  'PUT',
+  '/shops/:id',
+  ({ data, id, body: { version, ...content } }) => saveShop(data, id, version, trimmed(content)),
+  { schema: CHANGED.shop },
+);
+on<Purchase>(
+  'POST',
+  '/shops/:id/buy',
+  ({ data, id, body }) => readCampaign(data, buyWare(data, id, body)),
+  { schema: NEW.purchase },
+);
+on<Omit<Sale, 'shopId'>>(
+  'POST',
+  '/shops/:id/sell',
+  ({ data, id, body }) => readCampaign(data, sellThing(data, id, body)),
+  { schema: NEW.sale },
+);
+on('DELETE', '/campaigns/:id/trade', ({ data, id }) => readCampaign(data, undoTrade(data, id)));
 
 on('GET', '/trash', ({ data }) => listTrash(data));
 on('POST', '/trash/:kind/:id/restore', ({ data, kind, id }) => {
@@ -557,9 +603,9 @@ export class Backend {
   private async withScreens(pathname: string, body: unknown): Promise<unknown> {
     if (pathname !== '/api/invitation' && pathname !== '/api/showing') return body;
     const isOpen = Date.now() - (await this.keeper.lastLook()) < LOST;
-    const showing = (handout: unknown) => ({ handout, screens: isOpen ? 1 : 0 }) as Showing;
-    if (pathname === '/api/showing') return showing(body);
-    const { invitation, showing: shown } = body as { invitation: null; showing: unknown };
-    return { invitation, showing: showing(shown) };
+    const screens = isOpen ? 1 : 0;
+    if (pathname === '/api/showing') return { ...(body as Showing), screens };
+    const { invitation, showing } = body as { invitation: null; showing: Showing };
+    return { invitation, showing: { ...showing, screens } };
   }
 }

@@ -22,19 +22,22 @@ import { Drafts } from '../../core/notes';
   imports: [RouterLink],
   template: `
     <form (submit)="note($event)">
-      <label class="field">
-        {{ t().loot.find }}
-        <input
-          #field
-          type="text"
-          autocomplete="off"
-          data-testid="new-loot"
-          [placeholder]="t().loot.findHelp"
-          [maxLength]="limits.name"
-          [value]="name()"
-          (input)="write('', $event)"
-        />
-      </label>
+      <div class="find">
+        <label class="field">
+          {{ t().loot.find }}
+          <input
+            #field
+            type="text"
+            autocomplete="off"
+            data-testid="new-loot"
+            [placeholder]="t().loot.findHelp"
+            [maxLength]="limits.name"
+            [value]="name()"
+            (input)="write('', $event)"
+          />
+        </label>
+        <ng-content />
+      </div>
       @if (name().trim()) {
         <label class="field">
           {{ t().loot.hides }}
@@ -69,6 +72,15 @@ import { Drafts } from '../../core/notes';
     form {
       display: grid;
       gap: $space-3;
+    }
+    .find {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: $space-3 $space-4;
+    }
+    .find .field {
+      flex: 1 1 18rem;
     }
     .button {
       justify-self: start;

@@ -9,6 +9,7 @@ const TABLES: Record<TrashKind, string> = {
   maps: 'maps',
   creatures: 'creatures',
   chapters: 'chapters',
+  shops: 'shops',
 };
 
 /** Puts something in the trash, or takes it out; tells whether it was there to be moved. */
@@ -19,6 +20,14 @@ export async function move(
   to: 'trash' | 'back',
 ): Promise<boolean> {
   return inTransaction(pool, async (client) => {
+    // Someone who keeps another shop since then cannot keep this one too.
+    if (kind === 'shops' && to === 'back') {
+      await client.query(
+        `UPDATE shops s SET keeper_id = NULL WHERE s.id = $1 AND EXISTS (
+           SELECT 1 FROM shops o WHERE o.keeper_id = s.keeper_id AND o.id <> s.id AND o.deleted_at IS NULL)`,
+        [id],
+      );
+    }
     const moved = await client.query(
       to === 'trash'
         ? `UPDATE ${TABLES[kind]} SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL`
@@ -76,6 +85,11 @@ export async function listTrash(pool: pg.Pool): Promise<TrashItem[]> {
        SELECT t.deleted_at, json_build_object('kind', 'chapters', 'id', t.id, 'name', t.name,
                 'daysLeft', ${left}, 'campaign', c.name)
          FROM chapters t JOIN campaigns c ON c.id = t.campaign_id
+        WHERE t.deleted_at IS NOT NULL AND c.deleted_at IS NULL
+       UNION ALL
+       SELECT t.deleted_at, json_build_object('kind', 'shops', 'id', t.id, 'name', t.name,
+                'daysLeft', ${left}, 'campaign', c.name)
+         FROM shops t JOIN campaigns c ON c.id = t.campaign_id
         WHERE t.deleted_at IS NOT NULL AND c.deleted_at IS NULL
      ) AS trash ORDER BY deleted_at DESC`,
     [TRASH_DAYS],

@@ -8,7 +8,7 @@ const REST = ['short', 'long'];
  * Lists the address of every page of the demo: GitHub Pages has no router, so each one needs a file of its own, or it
  * answers 404. A test compares this list with the routes of the application.
  */
-export function pagesOf({ maps, chapters, creatures }: Data): string[] {
+export function pagesOf({ maps, chapters, creatures, shops }: Data): string[] {
   const campaign = `campaigns/${CAMPAIGN_ID}`;
   const inCampaign = [
     'people',
@@ -17,6 +17,8 @@ export function pagesOf({ maps, chapters, creatures }: Data): string[] {
     'maps/new',
     'story',
     'loot',
+    'loot/items',
+    'shops/new',
     'settings',
     'universe',
     'players',
@@ -34,6 +36,7 @@ export function pagesOf({ maps, chapters, creatures }: Data): string[] {
         : ['', '/spells', '/choices/spells', '/icon'].map((page) => `foes/${id}${page}`),
     ),
     ...maps.flatMap(({ id }) => [`maps/${id}`, `maps/${id}/fight`]),
+    ...shops.flatMap(({ id }) => [`shops/${id}`, `shops/${id}/change`]),
   ];
   return [
     'campaigns',

@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import type { Campaign } from '@rules/campaign';
-import type { MapState } from '@rules/map-state';
+import { type MapState, NEW_PAWN } from '@rules/map-state';
 import { Api } from '../../core/api';
 import { OPENED, fakeInvitations } from '../../testing/invitation';
 import { byId, settle, supportDialogs, type } from '../../testing/page';
 import { abbey } from '../../testing/fight';
-import { BRANN, CRYPT, MILL, MIRA } from '../../testing/samples';
+import { BRANN, CRYPT, INN, MILL, MIRA } from '../../testing/samples';
 import { MapEditor } from './map-editor';
 
 describe('MapEditor', () => {
@@ -370,6 +370,17 @@ describe('MapEditor', () => {
     const { root } = await open('crypt', 'p2');
     expect(byId(root, 'sheet').getAttribute('href')).toBe(
       '/campaigns/mill/foes/skeleton?map=crypt&pawn=p2',
+    );
+  });
+
+  it('leads from the pawn of a merchant to their shop', async () => {
+    const pawn = { ...NEW_PAWN, id: 'm', creatureId: 'mira', number: 1, x: 2, y: 2 };
+    const maps = [{ ...CRYPT, pawns: [...CRYPT.pawns, pawn] }];
+    const creatures = [...MILL.creatures, MIRA];
+    const campaign = { ...MILL, creatures, maps, shops: [INN] };
+    const { root } = await open('crypt', 'm', undefined, campaign);
+    expect(byId(root, 'open-shop').getAttribute('href')).toBe(
+      '/campaigns/mill/shops/inn?map=crypt&pawn=m',
     );
   });
 

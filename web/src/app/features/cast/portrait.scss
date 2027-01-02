@@ -56,6 +56,12 @@ form {
   justify-items: start;
   gap: $space-2;
 }
+.magic {
+  margin-top: $space-2;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+h3,
 label,
 dt {
   font-weight: 700;

@@ -1,9 +1,11 @@
 import type { Campaign, CombatMap, Creature } from '@rules/campaign';
-import { NO_COINS } from '@rules/loot';
+import { type Loot, NO_COINS } from '@rules/loot';
 import { NEW_PAWN } from '@rules/map-state';
 import { EMPTY_SHEET } from '@rules/sheet';
 import type { Handout } from '@rules/handouts';
 import { type Chapter, EMPTY_CHAPTER, justAdded } from '@rules/story';
+import type { Shop } from '@rules/market';
+import type { Truth } from '@rules/truth';
 
 /** Test data shared by the specs. */
 export const BRANN: Creature = {
@@ -128,4 +130,41 @@ export const MILL: Campaign = {
   purse: { coins: NO_COINS, share: null },
   choices: [],
   hidden: [],
+  shops: [],
+  trade: null,
+};
+
+/** A cloak that the players do not know yet. */
+export const TRUTH: Truth = {
+  kind: 'wondrous',
+  magic: true,
+  name: 'Cloak of Protection',
+  seen: 'A grey cloak',
+  revealed: false,
+  about: 'You gain a +1 bonus to Armor Class and saving throws.',
+  attunement: true,
+  price: 40_000,
+  weight: 0.5,
+};
+/** Something found, that nobody carries yet. */
+export const THING: Loot = {
+  id: 'thing',
+  name: 'A grey cloak',
+  hides: '',
+  truth: TRUTH,
+  chapterId: null,
+  heroId: null,
+  quantity: 1,
+};
+/** What Mira sells: a rope without limit, one cloak nobody knows, and potions sold out. */
+export const INN: Shop = {
+  id: 'inn',
+  version: 3,
+  name: 'The Mill inn',
+  keeperId: MIRA.id,
+  wares: [
+    { id: 'rope', name: 'Rope', hides: '', truth: null, price: 100, quantity: null },
+    { id: 'cloak', name: TRUTH.seen, hides: 'It smells', truth: TRUTH, price: 40_000, quantity: 1 },
+    { id: 'potion', name: 'Potion', hides: '', truth: null, price: 5000, quantity: 0 },
+  ],
 };

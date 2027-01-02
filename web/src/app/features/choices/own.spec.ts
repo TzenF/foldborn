@@ -7,6 +7,7 @@ import {
   type NewChoice,
   type OwnChoice,
 } from '@rules/choices';
+import { EMPTY_MAGIC } from '@rules/magic';
 import { Api } from '../../core/api';
 import { byId, cursorIn, settle, type } from '../../testing/page';
 import { MILL } from '../../testing/samples';
@@ -18,6 +19,11 @@ const SOLDIER: OwnChoice = {
   kind: 'role',
   content: { ...EMPTY_CHOICE, name: 'Trooper', hitDie: 10 },
 };
+const LAMP: OwnChoice = {
+  id: 'lamp',
+  kind: 'item',
+  content: { ...EMPTY_MAGIC, name: 'Anselm’s lamp' },
+};
 const SPARK: OwnChoice = {
   id: 'spark',
   kind: 'spell',
@@ -28,7 +34,7 @@ const SPARK: OwnChoice = {
 async function open(page: typeof OwnPage | typeof InventPage, inputs: Record<string, string> = {}) {
   localStorage.setItem('foldborn-language', 'en');
   const api = {
-    campaign: vi.fn().mockResolvedValue({ ...MILL, choices: [SOLDIER, SPARK], hidden: [] }),
+    campaign: vi.fn().mockResolvedValue({ ...MILL, choices: [SOLDIER, SPARK, LAMP], hidden: [] }),
     addChoice: vi.fn(async (choice: NewChoice) => ({ ...choice, id: 'new' })),
     writeChoice: vi.fn(async (id: string, choice: NewChoice) => ({ ...choice, id })),
     dropChoice: vi.fn(async (_: string) => undefined),
@@ -66,6 +72,19 @@ describe('OwnPage', () => {
     expect(byId(root, 'group-role').textContent).toContain('Trooper');
     expect(byId(root, 'group-spell').textContent).toContain('Red spark');
     expect(byId(root, 'create-species').getAttribute('href')).toContain('/choices/new/species');
+  });
+
+  it('leads to the page of the magic items, where they are invented and corrected', async () => {
+    const { root, api, click } = await open(OwnPage);
+    const group = byId(root, 'group-item');
+    expect(group.textContent).toContain('Anselm’s lamp');
+    const links = [...group.querySelectorAll('a')].map((link) => link.getAttribute('href'));
+    expect(links.sort()).toEqual([
+      '/campaigns/mill/loot/items?tab=invent',
+      '/campaigns/mill/loot/items?tab=invent&item=lamp',
+    ]);
+    await click('offer-items');
+    expect(api.hideChoices).toHaveBeenLastCalledWith('mill', ['items']);
   });
 
   it('turns off the species of D&D, then one choice of the reader, and turns them on again', async () => {

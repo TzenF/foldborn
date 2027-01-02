@@ -81,7 +81,7 @@ describe('something found', () => {
   it('is counted on the sheet, and leaves it when there is none left', () => {
     const old = { ...NEW_LINES.items, name: '3 potions', quantity: null, weight: 0.5 };
     const sheet = { ...EMPTY_SHEET, items: [NEW_LINES.items, old] };
-    expect(heldIn(old)).toEqual({ name: 'potions', hides: '', quantity: 3 });
+    expect(heldIn(old)).toEqual({ name: 'potions', hides: '', quantity: 3, truth: null });
     expect(recount(sheet, 1, 'potions', 2).items[1]).toEqual({
       ...old,
       name: 'potions',
@@ -92,7 +92,7 @@ describe('something found', () => {
   });
 
   it('is only counted with the same thing, and never beyond the limit', () => {
-    const potion = { name: 'Potion', hides: '', quantity: 1 };
+    const potion = { name: 'Potion', hides: '', quantity: 1, truth: null };
     expect(areAlike(potion, { ...potion, quantity: 4 })).toBe(true);
     expect(areAlike(potion, { ...potion, hides: 'Poison' })).toBe(false);
     expect(areAlike(potion, { ...potion, quantity: MAX_QUANTITY })).toBe(false);

@@ -14,6 +14,8 @@ const FIND = {
           WHERE m.id = $1 AND m.deleted_at IS NULL AND c.deleted_at IS NULL FOR UPDATE OF m`,
   creatures: `SELECT r.campaign_id AS campaign, r.version FROM creatures r JOIN campaigns c ON c.id = r.campaign_id
                WHERE r.id = $1 AND r.deleted_at IS NULL AND c.deleted_at IS NULL FOR UPDATE OF r`,
+  shops: `SELECT s.campaign_id AS campaign, s.version FROM shops s JOIN campaigns c ON c.id = s.campaign_id
+           WHERE s.id = $1 AND s.deleted_at IS NULL AND c.deleted_at IS NULL FOR UPDATE OF s`,
   chapters: `SELECT h.campaign_id AS campaign, h.version FROM chapters h JOIN campaigns c ON c.id = h.campaign_id
               WHERE h.id = $1 AND h.deleted_at IS NULL AND c.deleted_at IS NULL FOR UPDATE OF h`,
 } as const satisfies Record<TrashKind, string>;

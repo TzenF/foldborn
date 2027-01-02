@@ -2,6 +2,7 @@ import type { OwnChoice } from './choices.ts';
 import type { StateTexts } from './conditions.ts';
 import type { Loot, Purse } from './loot.ts';
 import type { Fog, MapState, Pawn } from './map-state.ts';
+import type { Shop, Trade } from './market.ts';
 import type { Names } from './names.ts';
 import type { PicturedBoard } from './picture.ts';
 import type { MapPlace } from './places.ts';
@@ -135,6 +136,10 @@ export interface Campaign extends CampaignContent {
   /** What the group found. */
   readonly loot: readonly Loot[];
   readonly purse: Purse;
+  /** Where the group can buy and sell, the oldest first. */
+  readonly shops: readonly Shop[];
+  /** The last thing bought or sold, as long as it can be undone. */
+  readonly trade: Trade | null;
   /** What the reader invented to choose from. It is the same in every campaign. */
   readonly choices: readonly OwnChoice[];
   /** What this campaign does not offer (`HIDEABLE`), and the identifiers of the choices it leaves out. */
@@ -142,7 +147,7 @@ export interface Campaign extends CampaignContent {
 }
 
 /** What can be thrown away, and found again for some time. */
-export type TrashKind = 'campaigns' | 'maps' | 'creatures' | 'chapters';
+export type TrashKind = 'campaigns' | 'maps' | 'creatures' | 'chapters' | 'shops';
 export const TRASH_DAYS = 30;
 
 interface Thrown {
@@ -162,7 +167,8 @@ export type TrashItem =
         Creature,
         'side' | 'figure' | 'color' | 'imageId'
       >)
-  | (Thrown & { readonly kind: 'chapters'; readonly campaign: string });
+  | (Thrown & { readonly kind: 'chapters'; readonly campaign: string })
+  | (Thrown & { readonly kind: 'shops'; readonly campaign: string });
 
 /** A copy of the whole database, kept in a file. */
 export interface Backup {

@@ -1,0 +1,57 @@
+@use 'tokens' as *;
+
+/// A few ways to do something, in boxes: one of them is chosen, and its words say what it does.
+@mixin ways {
+  fieldset {
+    display: grid;
+    gap: $space-2;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-bottom: $space-2;
+    padding: 0;
+    font-weight: 700;
+  }
+  .way {
+    padding: $space-3;
+    border: $line solid $color-action;
+    line-height: 1.25;
+    &.on {
+      border-color: $color-hero;
+    }
+    &:has(:focus-visible) {
+      outline: 3px solid $color-text;
+      outline-offset: 3px;
+    }
+    .soft {
+      grid-column: 2;
+      font-size: $text-sm;
+      overflow-wrap: anywhere;
+    }
+  }
+  // The whole box may be the label, or only its words when a field stands under them.
+  label.way,
+  .way label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 $space-3;
+    cursor: pointer;
+  }
+  [type='radio'] {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    border: $line solid $color-soft;
+    border-radius: 50%;
+    appearance: none;
+    cursor: pointer;
+    &:checked {
+      border: 6px solid $color-hero;
+    }
+    &:focus-visible {
+      outline: none;
+    }
+  }
+}

@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { OPENED, fakeInvitations } from '../testing/invitation';
-import { LETTER } from '../testing/samples';
+import { INN, LETTER, MIRA, TRUTH } from '../testing/samples';
 import { Api } from './api';
 import { Invitations } from './invitations';
 
@@ -52,7 +52,7 @@ describe('Invitations', () => {
     api.invitation.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     const { invitations } = follow(api);
     await invitations.put('crypt', true);
-    answer({ invitation: OPENED, showing: { handout: null, screens: 0 } });
+    answer({ invitation: OPENED, showing: { handout: null, shop: null, screens: 0 } });
     await vi.advanceTimersByTimeAsync(0);
     expect(invitations.now()!.hidden).toBe(true);
   });
@@ -62,8 +62,8 @@ describe('Invitations', () => {
     api.link(2);
     const { invitations } = follow(api);
     await invitations.show(LETTER);
-    expect(api.show).toHaveBeenCalledExactlyOnceWith('letter');
-    expect(invitations.showing()).toEqual({ handout: LETTER, screens: 2 });
+    expect(api.show).toHaveBeenCalledExactlyOnceWith({ handoutId: 'letter' });
+    expect(invitations.showing()).toEqual({ handout: LETTER, shop: null, screens: 2 });
     expect(invitations.here()).toBeNull();
     await invitations.put('crypt');
     expect(invitations.showing().handout).toBeNull();
@@ -73,10 +73,26 @@ describe('Invitations', () => {
     const api = fakeInvitations();
     const { invitations } = follow(api);
     await invitations.show(LETTER);
-    expect(invitations.here()).toBe(LETTER);
+    const { text, imageId } = LETTER;
+    expect(invitations.here()).toEqual({ kind: 'handout', handout: { text, imageId } });
     await invitations.withdraw();
     expect(invitations.here()).toBeNull();
     expect(invitations.showing().handout).toBeNull();
+  });
+
+  it('shows a shop in the same way, without what the players must not know', async () => {
+    const api = fakeInvitations();
+    const { invitations } = follow(api);
+    await invitations.showShop(INN, MIRA);
+    expect(api.show).toHaveBeenCalledExactlyOnceWith({ shopId: 'inn' });
+    expect(invitations.instead()!.name).toBe('The forge');
+    const seen = JSON.stringify(invitations.here());
+    expect(seen).toContain(TRUTH.seen);
+    expect(seen).not.toContain(TRUTH.name);
+    expect(seen).not.toContain('It smells');
+    await invitations.withdraw();
+    expect(invitations.here()).toBeNull();
+    expect(invitations.instead()).toBeNull();
   });
 
   it('says when it could not be shown, and shows nothing here', async () => {

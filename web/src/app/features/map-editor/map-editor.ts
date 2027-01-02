@@ -432,6 +432,11 @@ export class MapEditor {
     return ['/campaigns', this.id(), side === 'hero' ? 'heroes' : 'foes', id];
   }
 
+  /** Finds the shop that a creature keeps. */
+  protected shopOf({ id }: Creature) {
+    return this.campaign.value()?.shops.find(({ keeperId }) => keeperId === id);
+  }
+
   /** Opens the text of the chapter, or closes it with the portrait it may show. */
   protected read(open: boolean): void {
     this.reading.set(open);

@@ -35,7 +35,7 @@ const GROUPS = [
   { name: 'people', kinds: ['hero', 'other'] },
   { name: 'foes', kinds: ['foe'] },
   { name: 'maps', kinds: ['map'] },
-  { name: 'loot', kinds: ['loot'] },
+  { name: 'loot', kinds: ['loot', 'shop'] },
 ] as const satisfies readonly { name: string; kinds: readonly FoundKind[] }[];
 /** How many answers a group shows: past that, a second word is faster than reading. */
 const MOST = 20;
@@ -202,6 +202,9 @@ export class CampaignSearch {
         break;
       case 'loot':
         await open(['loot'], `loot:${id}`, { map, fight, pawn });
+        break;
+      case 'shop':
+        await open(['shops', id], null, { map, fight, pawn });
         break;
       default: {
         const part = parts.find(({ spans }) => spans.length)?.kind;

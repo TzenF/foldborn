@@ -1,0 +1,141 @@
+@use 'tokens' as *;
+@use 'picker';
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  min-height: $screen;
+  background: linear-gradient($color-panel, $color-ground);
+}
+.problem {
+  margin: 0 $gutter;
+}
+app-item-chooser {
+  grid-row: span 2;
+}
+
+@include picker.header;
+
+main {
+  display: grid;
+  grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.6fr);
+  align-items: start;
+  gap: $space-8 clamp(2rem, 4.5vw, 4rem);
+  padding: $space-6 $gutter $space-12;
+  background: $color-ground-deep;
+  > form {
+    display: grid;
+    gap: $space-4;
+  }
+}
+.stocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: $space-2;
+  margin-top: $space-2;
+  button {
+    display: grid;
+    align-content: start;
+    gap: $space-1;
+    padding: $space-3;
+    border: $line solid $color-action;
+    background: none;
+    line-height: 1.2;
+    text-align: left;
+    cursor: pointer;
+    &:hover {
+      background: color-mix(in srgb, $color-ground 55%, transparent);
+    }
+    &[aria-pressed='true'] {
+      border-color: $color-hero;
+    }
+  }
+  .soft {
+    font-size: $text-sm;
+  }
+}
+.replaced {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2 $space-4;
+}
+.link {
+  justify-self: start;
+}
+.row {
+  display: grid;
+  grid-template-columns: $control-sm minmax(0, 1fr) 8.5rem 4.5rem auto;
+  align-items: center;
+  gap: $space-2 $space-3;
+  padding: $space-1 0;
+  border-top: $line solid $color-ground;
+  line-height: 1.15;
+  .link {
+    min-height: $control-sm;
+    padding: 0 $space-3;
+  }
+  .error {
+    grid-column: 2 / -1;
+  }
+}
+.what {
+  overflow-wrap: anywhere;
+}
+.titles {
+  grid-template-columns: auto minmax(0, 1fr) 8.5rem 4.5rem 2.25rem;
+  border: 0;
+  > :nth-child(n + 3) {
+    text-align: right;
+  }
+}
+h2 {
+  font-size: $title-sm;
+}
+section input {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: $space-1 $space-3;
+  border: $line solid $color-soft;
+  border-radius: 0;
+  background: $color-black;
+}
+.row input {
+  text-align: right;
+  &[aria-invalid] {
+    border-color: $color-error;
+  }
+}
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3;
+  margin-top: $space-3;
+  input {
+    flex: 1 1 14rem;
+    min-height: $control;
+  }
+}
+@media (max-width: $medium) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: $phone) {
+  .titles span {
+    display: none;
+  }
+  h2 {
+    grid-column: 1 / -1;
+  }
+  .row {
+    grid-template-columns: $control-sm minmax(0, 1fr) 6rem 3.5rem auto;
+    > .what {
+      grid-column: 2 / -1;
+    }
+    > input:first-of-type {
+      grid-column: 3;
+    }
+  }
+}

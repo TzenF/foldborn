@@ -9,7 +9,7 @@ import { DEMO, type Demo } from '../../core/demo';
 import { Invitations } from '../../core/invitations';
 import { OPENED, fakeInvitations } from '../../testing/invitation';
 import { byId, cursorIn, settle, supportDialogs, type } from '../../testing/page';
-import { BRANN, CRYPT, MILL, MIRA, SKELETON } from '../../testing/samples';
+import { BRANN, CRYPT, INN, MILL, MIRA, SKELETON } from '../../testing/samples';
 import { FightPage } from './fight';
 
 const LINE = { name: '', bonus: '', damage: '', range: '', note: '', secret: false };
@@ -489,6 +489,19 @@ describe('FightPage', () => {
       expect((await saved()).heroes).toMatchObject([{ id: 'brann', version: 3, hp: 35 }]);
       expect(has('portrait')).toBe(false);
       expect(root.textContent).not.toContain('another window');
+    });
+
+    it('opens the shop of a merchant from their pawn, and from no other', async () => {
+      const { root, pick, has } = await fight('master', null, {
+        ...HALL,
+        shops: [INN],
+      });
+      pick(1, 2);
+      expect(byId(root, 'open-shop').getAttribute('href')).toBe(
+        '/campaigns/mill/shops/inn?map=crypt&pawn=p5&fight=1',
+      );
+      pick(1, 1);
+      expect(has('open-shop')).toBe(false);
     });
 
     it('tells who is playing', async () => {

@@ -15,6 +15,7 @@ import { MAX_NOTE } from '../../rules/src/cast.ts';
 import { MAX_EFFECT } from '../../rules/src/conditions.ts';
 import { POWERS } from '../../rules/src/difficulty.ts';
 import { MAX_HIDES } from '../../rules/src/loot.ts';
+import { RARITIES } from '../../rules/src/magic.ts';
 import {
   MAX_BLOWS,
   MAX_NUMBER,
@@ -22,6 +23,7 @@ import {
   MAX_SIZE,
   MAX_STATES,
 } from '../../rules/src/map-state.ts';
+import { MAX_PRICE, MAX_WARES } from '../../rules/src/market.ts';
 import { MAX_OWN_NAMES, NAME_LISTS } from '../../rules/src/names.ts';
 import { MAX_PIECE } from '../../rules/src/picture.ts';
 import { MAP_PLACE_NAMES } from '../../rules/src/places.ts';
@@ -51,6 +53,7 @@ import {
   MAX_MAPS,
   MAX_PASSAGES,
 } from '../../rules/src/story.ts';
+import { ITEM_KINDS, MAGIC_KIND_NAMES, MAX_ABOUT } from '../../rules/src/truth.ts';
 import { WORLDS } from '../../rules/src/worlds.ts';
 
 type Shape = Record<string, object>;
@@ -109,6 +112,21 @@ const SLOTS = {
 };
 /** The parts a sheet received last: a page opened before the update does not send them, and must still save. */
 const LATE = ['shownName', 'pointsLeft', 'power'];
+/** In kilograms. */
+const WEIGHT = { type: ['number', 'null'], minimum: 0, maximum: MAX_QUANTITY };
+const ABOUT = { type: 'string', maxLength: MAX_ABOUT };
+/** What an object really is. */
+const TRUTH = object({
+  kind: { enum: ITEM_KINDS },
+  magic: YES_NO,
+  name: SHORT,
+  seen: SHORT,
+  revealed: YES_NO,
+  about: ABOUT,
+  attunement: YES_NO,
+  price: maybe(MAX_PRICE),
+  weight: WEIGHT,
+});
 const WHOLE_SHEET: Shape = {
   ...each(WORDS, SHORT),
   ...each(TEXTS, TEXT),
@@ -147,13 +165,13 @@ const WHOLE_SHEET: Shape = {
     {
       name: SHORT,
       quantity: maybe(MAX_QUANTITY),
-      weight: { type: ['number', 'null'], minimum: 0, maximum: MAX_QUANTITY },
+      weight: WEIGHT,
       magic: YES_NO,
       secret: YES_NO,
       hides: SHORT_SECRET,
     },
     MAX_LINES,
-    { lootId: UUID },
+    { lootId: UUID, truth: TRUTH, attuned: YES_NO },
   ),
   coins: object(each(COINS, maybe(MAX_COINS))),
   extras: lines({ name: SHORT, value: SHORT }),
@@ -270,7 +288,7 @@ export const BY_PIECE = object({
 });
 export const BY_KIND = object({
   id: UUID,
-  kind: { enum: ['campaigns', 'maps', 'creatures', 'chapters'] },
+  kind: { enum: ['campaigns', 'maps', 'creatures', 'chapters', 'shops'] },
 });
 export const FILE_NAME = object({ name: { type: 'string', minLength: 1, maxLength: MAX_WORDS } });
 
@@ -325,16 +343,62 @@ const SPELL_CHOICE = object({
   roles: { type: 'array', maxItems: MAX_KIT, uniqueItems: true, items: SHORT },
 });
 
+/** A magic item that the reader invents. */
+const ITEM_CHOICE = object({
+  name: NAME,
+  kind: { enum: MAGIC_KIND_NAMES },
+  rarity: { enum: [...RARITIES, null] },
+  price: maybe(MAX_PRICE),
+  about: ABOUT,
+  hides: SHORT_SECRET,
+  attunement: YES_NO,
+  once: YES_NO,
+});
+
 const FOUND: Shape = { name: SHORT_NAME, hides: SHORT_SECRET };
+const MAYBE_TRUTH = { anyOf: [{ type: 'null' }, TRUTH] };
+const SHOP: Shape = {
+  name: NAME,
+  keeperId: NO_UUID,
+  wares: lines(
+    {
+      ...FOUND,
+      id: UUID,
+      truth: MAYBE_TRUTH,
+      price: maybe(MAX_PRICE),
+      quantity: maybe(MAX_QUANTITY),
+    },
+    MAX_WARES,
+  ),
+};
+/** What is bought or sold: how many, and the price of one. */
+const DEAL: Shape = {
+  quantity: whole(1, MAX_QUANTITY),
+  price: whole(0, MAX_PRICE),
+  common: YES_NO,
+};
 
 export const NEW = {
   choice: {
     anyOf: [
       object({ kind: { enum: CHOICE_KINDS }, content: CHOICE }),
       object({ kind: { const: 'spell' }, content: SPELL_CHOICE }),
+      object({ kind: { const: 'item' }, content: ITEM_CHOICE }),
     ],
   },
-  loot: object({ ...FOUND, chapterId: NO_UUID, quantity: whole(1, MAX_QUANTITY) }),
+  loot: object(
+    { ...FOUND, chapterId: NO_UUID, quantity: whole(1, MAX_QUANTITY) },
+    { truth: MAYBE_TRUTH },
+  ),
+  shop: object(SHOP),
+  purchase: object({ ...DEAL, wareId: UUID, heroId: UUID }),
+  sale: object({
+    ...DEAL,
+    heroId: NO_UUID,
+    lootId: NO_UUID,
+    at: whole(0, MAX_LINES),
+    name: SHORT,
+  }),
   note: object({
     day: { type: 'string', minLength: 1, maxLength: 40, pattern: '^[^\\n]+$' },
     text: { type: 'string', maxLength: MAX_NOTE, pattern: '\\S' },
@@ -393,6 +457,8 @@ export const CHANGED = {
     sheet: SHEET,
   }),
   loot: object(FOUND),
+  revealed: object({ revealed: YES_NO }),
+  shop: object({ ...VERSION, ...SHOP }),
   hidden: object({
     hidden: { type: 'array', uniqueItems: true, items: { anyOf: [{ enum: HIDEABLE }, UUID] } },
   }),
@@ -406,7 +472,7 @@ export const CHANGED = {
   stateText: object({ name: NAME, text: { type: 'string', maxLength: MAX_EFFECT } }),
   clue: object({ found: YES_NO, foundIn: NO_UUID }),
   handout: object({ name: NAME, text: LETTER }),
-  showing: object({ handoutId: UUID }),
+  showing: { anyOf: [object({ handoutId: UUID }), object({ shopId: UUID })] },
   mapName: object({ name: NAME }),
   table: object({ mapId: UUID, hidden: YES_NO }),
   mapState: object({

@@ -1,4 +1,4 @@
-import type { Handout, Showing } from '@rules/handouts';
+import type { Showing, ToShow } from '@rules/handouts';
 import type { Invitation } from '@rules/invitation';
 import type { PlayersView } from '@rules/players-view';
 import { LETTER } from './samples';
@@ -16,9 +16,10 @@ export const OPENED: Invitation = {
 /** Pretends to be the part of the server that invites the players. */
 export function fakeInvitations(start: Invitation | null = null) {
   let now = start;
-  let showing: Showing = { handout: null, screens: start?.screens ?? 0 };
+  let showing: Showing = { handout: null, shop: null, screens: start?.screens ?? 0 };
   /** Changes what is shown in place of the map. */
-  const put = (handout: Handout | null) => (showing = { ...showing, handout });
+  const put = (shown: Partial<Showing>) =>
+    (showing = { ...showing, handout: null, shop: null, ...shown });
   /** Changes the invitation and gives it back. */
   const set = (next: Invitation | null) => (now = next);
   return {
@@ -26,8 +27,12 @@ export function fakeInvitations(start: Invitation | null = null) {
     /** Pretends that some screens are linked. */
     link: (screens: number) => (showing = { ...showing, screens }),
     invitation: vi.fn(async () => ({ invitation: now, showing })),
-    show: vi.fn(async (_: string) => put(LETTER)),
-    withdraw: vi.fn(async () => put(null)),
+    show: vi.fn(async (what: ToShow) =>
+      put(
+        'shopId' in what ? { shop: { id: what.shopId, name: 'The forge' } } : { handout: LETTER },
+      ),
+    ),
+    withdraw: vi.fn(async () => put({})),
     invite: vi.fn(async (_: string, hidden: boolean) => set({ ...OPENED, ...now, hidden })!),
     putOnTable: vi.fn(async (id: string, hidden: boolean) => {
       const name = id === 'crypt' ? 'The crypt' : 'The mine';

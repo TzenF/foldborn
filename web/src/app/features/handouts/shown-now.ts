@@ -6,7 +6,7 @@ import { Language } from '../../core/language';
 @Component({
   selector: 'app-shown-now',
   template: `
-    @if (invitations.showing().handout; as shown) {
+    @if (invitations.instead(); as shown) {
       <p role="status" data-testid="shown-now">
         <strong>{{ t().handouts.playersSee(shown.name) }}</strong>
         {{ t().handouts.comesBack }}

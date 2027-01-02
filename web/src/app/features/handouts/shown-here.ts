@@ -9,9 +9,9 @@ import {
 } from '@angular/core';
 import { Invitations } from '../../core/invitations';
 import { Language } from '../../core/language';
-import { SeenHandoutView } from '../../shared/seen-handout';
+import { SeenInstead } from '../../shared/seen-instead';
 
-/** The keys that move a long letter instead of closing it. */
+/** The keys that move a long letter or a long list instead of closing it. */
 const SCROLL = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'];
 
 /**
@@ -20,7 +20,7 @@ const SCROLL = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'];
  */
 @Component({
   selector: 'app-shown-here',
-  imports: [SeenHandoutView],
+  imports: [SeenInstead],
   template: `
     <dialog
       #dialog
@@ -30,8 +30,8 @@ const SCROLL = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'];
       (click)="back()"
       (cancel)="back()"
     >
-      @if (invitations.here(); as handout) {
-        <app-seen-handout [handout]="handout" />
+      @if (invitations.here(); as seen) {
+        <app-seen-instead [what]="seen" />
       }
     </dialog>
   `,

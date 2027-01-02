@@ -80,6 +80,22 @@ describe('Guest', () => {
     expect(byId(root, 'map')).toBe(map);
   });
 
+  it('shows a shop over the map, and what was just sold out without loading again', async () => {
+    const { root, wait } = await open();
+    const ware = { name: 'Tent', price: 200, quantity: 1 };
+    const shop = { name: 'The Mill inn', keeper: null, wares: [ware] };
+    api.table.mockResolvedValue({ kind: 'shop', shop });
+    await wait(500);
+    expect(byId(root, 'seen-ware').textContent).toContain('1 left');
+    expect(root.querySelector('app-scene')!.hasAttribute('inert')).toBe(true);
+    api.table.mockResolvedValue({
+      kind: 'shop',
+      shop: { ...shop, wares: [{ ...ware, quantity: 0 }] },
+    });
+    await wait(500);
+    expect(byId(root, 'seen-ware').textContent).toContain('sold out');
+  });
+
   it('shows a letter even before any map', async () => {
     api.table.mockResolvedValue({ kind: 'handout', handout: { text: 'Run.', imageId: null } });
     const { root, has } = await open();

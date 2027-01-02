@@ -19,7 +19,7 @@
   @if (store.owed()[0]; as caster) {
     <app-spell-roll class="notices" [pawn]="caster" />
   }
-  @if (invitations.showing().handout && !isShowing()) {
+  @if (invitations.instead() && !isShowing()) {
     <app-shown-now class="notices" />
   }
   @if (invitations.now()?.lost && store.panel() !== 'linked') {

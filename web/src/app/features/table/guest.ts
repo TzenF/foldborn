@@ -12,7 +12,7 @@ import { type TableView, isCode } from '@rules/invitation';
 import { Api } from '../../core/api';
 import { Language } from '../../core/language';
 import { nameTab } from '../../core/tab-title';
-import { SeenHandoutView } from '../../shared/seen-handout';
+import { SeenInstead, insteadOf } from '../../shared/seen-instead';
 import { pictureOf } from '../../shared/worlds';
 import { Keypad } from './keypad';
 import { Lost } from './lost';
@@ -29,7 +29,7 @@ const PATIENCE = 4;
  */
 @Component({
   selector: 'app-root',
-  imports: [Keypad, Lost, Scene, SeenHandoutView],
+  imports: [Keypad, Lost, Scene, SeenInstead],
   template: `
     @if (step() === 'code') {
       <app-keypad [problem]="problem()" [busy]="isTrying()" (entered)="join($event)" />
@@ -44,10 +44,10 @@ const PATIENCE = 4;
       </section>
     } @else {
       @if (map(); as view) {
-        <app-scene [view]="view" [free]="true" [attr.inert]="handout() ? '' : null" />
+        <app-scene [view]="view" [free]="true" [attr.inert]="instead() ? '' : null" />
       }
-      @if (handout(); as handout) {
-        <app-seen-handout class="cover" [handout]="handout" />
+      @if (instead(); as instead) {
+        <app-seen-instead class="cover" [what]="instead" />
       } @else if (map()) {
         <!-- The map alone. -->
       } @else if (campaign(); as campaign) {
@@ -74,10 +74,8 @@ export class Guest {
   protected readonly step = signal<'table' | 'code' | 'over'>('table');
   protected readonly table = signal<TableView | null>(null);
   protected readonly map = linkedSignal({ source: this.table, computation: mapBehind });
-  protected readonly handout = computed(() => {
-    const table = this.table();
-    return table?.kind === 'handout' ? table.handout : null;
-  });
+  /** What covers the map: a picture, a letter, a shop. */
+  protected readonly instead = computed(() => insteadOf(this.table()));
   protected readonly campaign = computed(() => {
     const table = this.table();
     return table?.kind === 'waiting' ? table.campaign : null;

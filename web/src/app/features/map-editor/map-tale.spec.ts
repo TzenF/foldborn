@@ -75,7 +75,7 @@ describe('MapTale', () => {
     expect(saved).toHaveBeenCalledExactlyOnceWith(kept);
     await click('part-handouts');
     await click('show');
-    expect(api.show).toHaveBeenCalledExactlyOnceWith('letter');
+    expect(api.show).toHaveBeenCalledExactlyOnceWith({ handoutId: 'letter' });
     expect(byId(root, 'shown').textContent).toContain('Do not go down.');
     await click('withdraw');
     expect(root.querySelector('[data-testid="shown"]')).toBeNull();

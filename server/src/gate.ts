@@ -3,17 +3,20 @@ import { readFile, readdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type pg from 'pg';
-import { type Showing, seenHandout } from '../../rules/src/handouts.ts';
+import type { Showing, ToShow } from '../../rules/src/handouts.ts';
 import {
   HOURS_OPEN,
   type Invitation,
   TABLE_PORT,
   type TableView,
   addressesOf,
+  picturesOf,
+  seenInstead,
+  showingOf,
 } from '../../rules/src/invitation.ts';
 import { piecesOf } from '../../rules/src/players-view.ts';
 import { findFile } from './adapters/files.ts';
-import { findShown, showHandout, withdraw } from './adapters/handouts.ts';
+import { findShown, showInstead, withdraw } from './adapters/handouts.ts';
 import {
   closeInvitation,
   findInvitation,
@@ -143,17 +146,17 @@ export class Gate {
     const shown = await findShown(this.pool);
     const now = Date.now();
     const screens = [...this.screens.values(), this.windowAt].filter((last) => now - last < LOST);
-    return { handout: shown ?? null, screens: screens.length };
+    return showingOf(shown, screens.length);
   }
 
-  /** Shows a handout on every screen, in place of the map; nothing when it does not exist. */
-  async show(handoutId: string): Promise<Showing | undefined> {
-    const isDone = await showHandout(this.pool, handoutId);
+  /** Shows a handout or a shop on every screen, in place of the map; nothing when it does not exist. */
+  async show(what: ToShow): Promise<Showing | undefined> {
+    const isDone = await showInstead(this.pool, what);
     this.snapshot = undefined;
     return isDone ? this.showing() : undefined;
   }
 
-  /** Takes the handout off the screens: the map comes back as it was. */
+  /** Takes the handout or the shop off the screens: the map comes back as it was. */
   async withdraw(): Promise<Showing> {
     await withdraw(this.pool);
     this.snapshot = undefined;
@@ -164,7 +167,7 @@ export class Gate {
   async window(mapId: string): Promise<TableView | undefined> {
     this.windowAt = Date.now();
     const shown = await findShown(this.pool);
-    if (shown) return { kind: 'handout', handout: seenHandout(shown) };
+    if (shown) return seenInstead(shown);
     const view = await readPlayersView(this.pool, mapId);
     return view && { kind: 'map', view };
   }
@@ -341,14 +344,13 @@ export class Gate {
     const invitation = await findInvitation(this.pool);
     if (!invitation) return undefined;
     const { token, code, map, hidden, campaign } = invitation;
-    const handout = await findShown(this.pool);
-    const view = map && !hidden && !handout ? await readPlayersView(this.pool, map.id) : undefined;
-    const table: TableView = handout
-      ? { kind: 'handout', handout: seenHandout(handout) }
+    const shown = await findShown(this.pool);
+    const view = map && !hidden && !shown ? await readPlayersView(this.pool, map.id) : undefined;
+    const table: TableView = shown
+      ? seenInstead(shown)
       : view
         ? { kind: 'map', view }
         : { kind: 'waiting', campaign };
-    const pictures = picturesOf(table);
     const pieces = view ? piecesOf(view).map((piece) => `${view.picture!.id}/${piece}`) : [];
     const body = JSON.stringify(table);
     return {
@@ -356,17 +358,10 @@ export class Gate {
       code,
       body,
       etag: `"${createHash('sha1').update(body).digest('base64url')}"`,
-      pictures: new Set(pictures.filter((id) => id !== null)),
+      pictures: new Set(picturesOf(table)),
       pieces: new Set(pieces),
     };
   }
-}
-
-/** Lists the pictures of what the players see. */
-function picturesOf(table: TableView): (string | null)[] {
-  if (table.kind === 'handout') return [table.handout.imageId];
-  if (table.kind === 'map') return table.view.pawns.map(({ imageId }) => imageId);
-  return [table.campaign.useImage ? table.campaign.imageId : null];
 }
 
 /** Reads every file of the page of the players, by its address. Nothing else on the disk can be asked for. */

@@ -1,0 +1,70 @@
+@let words = t().item;
+<header>
+  <div>
+    <h1>{{ title() }}</h1>
+    <p class="soft" data-testid="for">{{ about() }}</p>
+  </div>
+  <ng-content />
+</header>
+<nav [attr.aria-label]="words.from">
+  @for (tab of tabs(); track tab) {
+    <a
+      [attr.data-testid]="'tab-' + tab"
+      [routerLink]="[]"
+      [queryParams]="{ tab, name: null, item: null }"
+      queryParamsHandling="merge"
+      [attr.aria-current]="tab === on() ? 'page' : null"
+    >
+      <span>{{ words.tabs[tab].title }}</span>
+      <strong>{{ words.tabs[tab].about(countOf(tab)) }}</strong>
+    </a>
+  }
+</nav>
+<main>
+  @if (removed(); as gone) {
+    <p class="gone" role="status" data-testid="gone">
+      {{ words.removed(gone.content.name) }}
+      <button type="button" class="link" data-testid="undo-item" (click)="undo(gone)">
+        {{ words.undo }}
+      </button>
+    </p>
+  }
+  @switch (on()) {
+    @case ('ready') {
+      <app-item-pick
+        isReady
+        [items]="magic.ready()"
+        [isDone]="magic.isThere()"
+        [place]="place()"
+        [busy]="busy()"
+        [failed]="failed()"
+        (taken)="taken.emit($event)"
+      />
+      <details>
+        <summary>{{ words.source }}</summary>
+        <app-source />
+      </details>
+    }
+    @case ('mine') {
+      <app-item-pick
+        [items]="mine()"
+        [first]="item()"
+        [place]="place()"
+        [busy]="busy()"
+        [failed]="failed()"
+        (taken)="taken.emit($event)"
+        (removed)="remove($event)"
+      />
+    }
+    @case ('invent') {
+      <app-item-invent
+        [(content)]="draft"
+        [id]="old()?.id ?? ''"
+        [starts]="hasRules() ? magic.ready() : []"
+        [busy]="isKeeping()"
+        [failed]="store.hasFailed()"
+        (kept)="keep()"
+      />
+    }
+  }
+</main>

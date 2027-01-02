@@ -3,7 +3,7 @@ import type { Keeper, Outcome } from '@demo/keeper';
 
 const NAME = 'foldborn-demo';
 /** To raise when the data of the demo changes shape: what visitors had kept is then replaced. */
-const VERSION = 3;
+const VERSION = 4;
 const LOOK = 'look';
 
 /** Waits for the answer to one request. */

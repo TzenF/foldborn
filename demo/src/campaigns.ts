@@ -37,11 +37,13 @@ import {
   type StoredMap,
   campaignOf,
   checkFiles,
+  checkVersion,
   findIn,
   known,
   touch,
 } from './data.ts';
 import { checkPicture, dropUnused } from './pictures.ts';
+import { freeKeeper, readShop } from './shops.ts';
 import { treasureOf } from './treasure.ts';
 
 const DAY = 86_400_000;
@@ -52,11 +54,6 @@ function heldBy<T extends { readonly campaignId: string; readonly deletedAt: num
   campaignId: string,
 ): T[] {
   return list.filter((one) => one.campaignId === campaignId && !one.deletedAt);
-}
-
-/** Refuses a save made from an old version. */
-function checkVersion(stored: { readonly version: number }, version: number): void {
-  if (stored.version !== version) throw new Refusal(409, 'Changed in another window');
 }
 
 /** Writes how a campaign is listed. */
@@ -94,6 +91,7 @@ export function addCampaign(
     stateTexts: {},
     names: { lists: [], own: [] },
     purse: { coins: NO_COINS, share: null },
+    trade: null,
     hidden: [],
   });
   touch(data, id);
@@ -103,15 +101,16 @@ export function addCampaign(
 /** Reads a campaign with everything it holds. */
 export function readCampaign(data: Data, id: string): Campaign {
   const { mapCount: _, heroCount: __, ...content } = summaryOf(data, campaignOf(data, id));
-  const { version, stateTexts, hidden } = campaignOf(data, id);
+  const { version, stateTexts, hidden, trade } = campaignOf(data, id);
   return {
     ...content,
     ...treasureOf(data, id),
-    ...{ version, stateTexts, hidden },
+    ...{ version, stateTexts, hidden, trade },
     names: namesOf(data, id),
     maps: heldBy(data.maps, id).map((map) => readMap(data, map)),
     creatures: listCreatures(data, id),
     chapters: heldBy(data.chapters, id).map(readChapter),
+    shops: heldBy(data.shops, id).map((shop) => readShop(data, shop)),
     choices: data.choices,
   };
 }
@@ -316,6 +315,7 @@ export function move(data: Data, kind: TrashKind, id: string, to: 'trash' | 'bac
   const list: readonly { readonly id: string; deletedAt: number | null }[] = data[kind];
   const one = known(list.find((held) => held.id === id && !held.deletedAt === (to === 'trash')));
   const last = Math.max(0, ...thrownTimes(data));
+  if (kind === 'shops' && to === 'back') freeKeeper(data, id);
   one.deletedAt = to === 'trash' ? Math.max(Date.now(), last + 1) : null;
   // The pawns of a creature leave and come back with it: a window that shows them is now behind.
   if (kind !== 'creatures') return;
@@ -324,8 +324,8 @@ export function move(data: Data, kind: TrashKind, id: string, to: 'trash' | 'bac
 }
 
 /** Lists when each thing of the trash was thrown away. */
-function thrownTimes({ campaigns, maps, creatures, chapters }: Data): number[] {
-  return [campaigns, maps, creatures, chapters].flatMap((list) =>
+function thrownTimes({ campaigns, maps, creatures, chapters, shops }: Data): number[] {
+  return [campaigns, maps, creatures, chapters, shops].flatMap((list) =>
     list.flatMap(({ deletedAt }) => deletedAt ?? []),
   );
 }
@@ -344,6 +344,7 @@ export function emptyOld(data: Data): void {
   data.maps = kept(data.maps);
   data.creatures = kept(data.creatures);
   data.chapters = kept(data.chapters);
+  data.shops = kept(data.shops);
   dropUnused(data);
   const creatures = new Set(data.creatures.map(({ id }) => id));
   const chapters = new Set(data.chapters.map(({ id }) => id));
@@ -353,6 +354,8 @@ export function emptyOld(data: Data): void {
     ({ campaignId, heroId }) =>
       data.campaigns.some(({ id }) => id === campaignId) && (!heroId || creatures.has(heroId)),
   );
+  for (const shop of data.shops)
+    if (shop.keeperId && !creatures.has(shop.keeperId)) shop.keeperId = null;
   for (const loot of data.loot)
     if (loot.chapterId && !chapters.has(loot.chapterId)) loot.chapterId = null;
   for (const chapter of data.chapters)
@@ -397,6 +400,10 @@ export function listTrash(data: Data): TrashItem[] {
   list(data.chapters, ({ campaignId }) => {
     const campaign = within(campaignId);
     return campaign === undefined ? campaign : { kind: 'chapters', campaign };
+  });
+  list(data.shops, ({ campaignId }) => {
+    const campaign = within(campaignId);
+    return campaign === undefined ? campaign : { kind: 'shops', campaign };
   });
   return items.sort((a, b) => b.at - a.at).map(({ item }) => item);
 }

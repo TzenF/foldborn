@@ -83,7 +83,7 @@ export class Explorers {
   protected readonly isElsewhere = computed(() => {
     const now = this.invitations.now();
     const isHere = this.invitations.isShown() && now?.map?.id === this.store.mapId();
-    return !!now && !isHere && !this.invitations.showing().handout;
+    return !!now && !isHere && !this.invitations.instead();
   });
   /** The players' characters on this map, in the order of the campaign. */
   protected readonly heroes = computed(() => {

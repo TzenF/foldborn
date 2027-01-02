@@ -1,0 +1,82 @@
+@let words = t().item;
+@let one = item();
+<div class="who">
+  <app-item-icon [kind]="one.kind" />
+  <div>
+    <h2 data-testid="shown-item">{{ name() }}</h2>
+    <p class="about">{{ about() }}</p>
+  </div>
+</div>
+@if (one.variants.length || one.bases.length > 1) {
+  <div class="which">
+    @if (one.variants.length) {
+      <label class="field">
+        {{ words.version }}
+        <select data-testid="variant" (change)="setVariant($event)">
+          @for (variant of one.variants; track $index) {
+            <option [selected]="variant === precision().variant">
+              {{ variant.name || words.plain }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+    @if (one.bases.length > 1) {
+      <label class="field">
+        {{ baseQuestion() }}
+        <select data-testid="base" (change)="setBase($event)">
+          @for (base of one.bases; track base.key) {
+            <option [selected]="base === precision().base">{{ base.name[at()] }}</option>
+          }
+        </select>
+      </label>
+    }
+  </div>
+}
+<dl data-testid="item-numbers">
+  @for (number of numbers(); track number.name) {
+    <div>
+      <dt>{{ number.name }}</dt>
+      <dd>{{ number.value }}</dd>
+    </div>
+  }
+</dl>
+@if (does()) {
+  <h3>{{ words.does }}</h3>
+  <p class="text" data-testid="does">{{ does() }}</p>
+}
+@if (one.attunement) {
+  <h3>{{ words.attunement }}</h3>
+  <p>
+    {{ words.attunementHelp }}
+    @if (one.who) {
+      {{ words.onlyFor(one.who) }}
+    }
+  </p>
+}
+@if (one.hides) {
+  <h3>{{ words.hides }}</h3>
+  <p class="secret text" data-testid="curse">{{ one.hides }}</p>
+}
+@if (one.own) {
+  <div class="own">
+    <a
+      class="link"
+      data-testid="correct-item"
+      [routerLink]="[]"
+      [queryParams]="{ tab: 'invent', item: one.id, name: null }"
+      queryParamsHandling="merge"
+    >
+      {{ words.correct }}
+    </a>
+    <button type="button" class="link" data-testid="remove-item" (click)="removed.emit()">
+      {{ words.remove }}
+    </button>
+  </div>
+}
+@if (one.text) {
+  <details>
+    <summary data-testid="full-text">{{ words.fullText }}</summary>
+    <p class="text" lang="en">{{ one.text }}</p>
+  </details>
+}

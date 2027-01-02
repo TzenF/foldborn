@@ -1,0 +1,48 @@
+@use 'tokens' as *;
+@use 'picker';
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
+  min-height: $screen;
+  background: linear-gradient($color-panel, $color-ground);
+}
+.problem {
+  margin: 0 $gutter;
+}
+
+@include picker.header;
+@include picker.tabs;
+
+header {
+  justify-content: start;
+  app-creature-token,
+  app-item-icon {
+    flex: none;
+    width: 4.5rem;
+  }
+}
+.name {
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+}
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3;
+}
+main {
+  padding: $space-6 $gutter $space-12;
+  background: $color-ground-deep;
+}
+.said {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2 $space-4;
+  margin-bottom: $space-4;
+  &:empty {
+    margin: 0;
+  }
+}

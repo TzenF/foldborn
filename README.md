@@ -43,6 +43,10 @@ passes the same tests as the server for the answers they share. [The online demo
 - a name for someone nobody had planned, in two clicks, from ten lists of names or your own;
 - a search over the whole campaign, whose answer is read without leaving the page or the fight;
 - what the group finds, counted, used up or given to a player with one click, and a common purse shared in equal parts;
+- the 258 magic items of the free 2024 rules, and your own: the players read “a gray cloak” until you reveal it, and a
+  curse stays in red for you alone;
+- shops ready in a minute, with the prices of the rules: show one on the players' screens, buy and sell in two clicks,
+  from the common purse or a player's, with the change worked out and a button to take it back;
 - a page to tell what happened last time: the summary, what the players chose, what they learned;
 - a picture or a letter shown to the players in two clicks, on their screens or full screen on yours;
 - the maps of each chapter on its page, one click away, and the text of the chapter beside them, for the game master only;
@@ -143,6 +147,6 @@ The code is under the [MIT license](LICENSE).
 
 The fonts are Germania One and Alegreya Sans (SIL Open Font License), served with the project so that it works offline.
 
-The monsters, species, classes, backgrounds and spells ready to use and the texts of the conditions include material from
+The monsters, species, classes, backgrounds, spells, equipment and magic items ready to use and the texts of the conditions include material from
 the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0
 International License, available at <https://creativecommons.org/licenses/by/4.0/legalcode>.

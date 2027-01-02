@@ -84,7 +84,7 @@ describe('the demo', () => {
 
   it('shows a letter in the window of the players, and counts that window', async () => {
     const { mapId, handout } = await letter();
-    const showing = { handout, screens: 0 };
+    const showing = { handout, shop: null, screens: 0 };
     const shown = await call('PUT', '/showing', { handoutId: handout.id });
     expect(shown).toEqual({ status: 200, json: showing });
     expect((await call('GET', `/maps/${mapId}/window`)).json).toEqual({
@@ -93,7 +93,9 @@ describe('the demo', () => {
     });
     const counted = { invitation: null, showing: { ...showing, screens: 1 } };
     expect((await call('GET', '/invitation')).json).toEqual(counted);
-    expect((await call('DELETE', '/showing')).json).toEqual({ handout: null, screens: 1 });
+    expect((await call('DELETE', '/showing')).json).toEqual({
+      ...{ handout: null, shop: null, screens: 1 },
+    });
     expect((await call('GET', `/maps/${mapId}/window`)).json.kind).toBe('map');
   });
 

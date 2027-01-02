@@ -1,0 +1,83 @@
+@let words = t().shop;
+<div>
+  <ng-content />
+  @if (lines().length) {
+    <app-shop-list [lines]="lines()" [chosen]="ware()?.id" (picked)="pick($event)" />
+  } @else {
+    <p class="soft" data-testid="empty">{{ words.empty }}</p>
+  }
+</div>
+@if (ware(); as one) {
+  <section class="deal" data-testid="deal">
+    <div>
+      <h2>{{ one.name }}</h2>
+      <app-item-facts [line]="one" />
+    </div>
+    @if (hero(); as who) {
+      <div class="two">
+        <div>
+          <strong aria-hidden="true">{{ words.price }}</strong>
+          <app-price
+            [label]="words.price"
+            [of]="of()"
+            [price]="price()"
+            (priceChange)="price.set($event)"
+          />
+        </div>
+        <div>
+          <strong id="how-many">{{ words.howMany }}</strong>
+          <app-stepper
+            aria-labelledby="how-many"
+            [value]="quantity()"
+            [min]="1"
+            [max]="most()"
+            (changed)="quantity.set($event)"
+          />
+        </div>
+      </div>
+      <div>
+        <strong id="for-whom">{{ words.forWhom }}</strong>
+        <div class="people" role="group" aria-labelledby="for-whom">
+          @for (one of heroes(); track one.id) {
+            <button
+              type="button"
+              data-testid="for"
+              [attr.aria-pressed]="one.id === who.id"
+              (click)="give(one)"
+            >
+              <app-creature-token [look]="one" />
+              {{ one.name }}
+            </button>
+          }
+        </div>
+      </div>
+      <fieldset>
+        <legend>{{ words.whoPays }}</legend>
+        @for (payer of payers(); track payer.isCommon) {
+          <label class="way" [class.on]="payer.isCommon === isCommon()">
+            <input
+              type="radio"
+              name="payer"
+              [attr.data-testid]="payer.isCommon ? 'common' : 'own'"
+              [checked]="payer.isCommon === isCommon()"
+              (change)="isCommon.set(payer.isCommon)"
+            />
+            <strong>{{ payer.name }}</strong>
+            <span class="soft">{{ payer.says }}</span>
+          </label>
+        }
+      </fieldset>
+      <button
+        type="button"
+        class="button button-main"
+        data-testid="buy"
+        [disabled]="!canBuy()"
+        (click)="buy()"
+      >
+        {{ action() }}
+      </button>
+    } @else {
+      <p class="soft">{{ words.noHero }}</p>
+    }
+  </section>
+}

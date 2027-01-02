@@ -4,7 +4,7 @@ import type { Campaign } from '@rules/campaign';
 import { type Loot, NO_COINS, type Treasure } from '@rules/loot';
 import { Api } from '../../core/api';
 import { byId, cursorIn, settle, type } from '../../testing/page';
-import { BRANN, MILL, SKELETON, WREN } from '../../testing/samples';
+import { BRANN, INN, MILL, MIRA, SKELETON, THING, TRUTH, WREN } from '../../testing/samples';
 import { LootPage } from './loot';
 
 const RING: Loot = {
@@ -14,6 +14,7 @@ const RING: Loot = {
   chapterId: 'below',
   heroId: null,
   quantity: 1,
+  truth: null,
 };
 const AXE: Loot = { ...RING, id: 'axe', name: 'Axe', hides: '', heroId: 'brann' };
 const POTIONS: Loot = { ...RING, id: 'potions', name: 'Potion', hides: '', quantity: 3 };
@@ -33,6 +34,7 @@ describe('LootPage', () => {
     fillPurse: vi.fn<Api['fillPurse']>(),
     sharePurse: vi.fn<Api['sharePurse']>(),
     undoShare: vi.fn<Api['undoShare']>(),
+    revealLoot: vi.fn<Api['revealLoot']>(),
   };
 
   /** Opens the loot of a group of two. */
@@ -64,6 +66,13 @@ describe('LootPage', () => {
     expect(waiting).toContain('For you alone: It calls the drowned.');
     expect(waiting).toContain('Found in “Below the mill”');
     expect(byId(root, 'given').textContent!.replace(/\s+/g, ' ')).toContain('Brann carries Axe');
+  });
+
+  it('keeps a curse in sight of the game master, even once the item is known', async () => {
+    const cursed = { ...AXE, name: TRUTH.name, hides: 'It never lets go.' };
+    const loot = [{ ...cursed, truth: { ...TRUTH, revealed: true } }];
+    const { root } = await open({ loot });
+    expect(byId(root, 'given').textContent).toContain('For you alone: It never lets go.');
   });
 
   it('gives an item with one click, and takes it back', async () => {
@@ -220,6 +229,37 @@ describe('LootPage', () => {
     amount('5');
     await click('add-coins');
     expect(api.fillPurse).toHaveBeenLastCalledWith('mill', { ...NO_COINS, gp: 5 });
+  });
+
+  it('reveals what an item is, wherever it is, and can hide it again', async () => {
+    const { root, click } = await open({ loot: [THING] });
+    const known = { ...THING, name: TRUTH.name, truth: { ...TRUTH, revealed: true } };
+    expect(byId(root, 'to-give').textContent).toContain('For you alone: Cloak of Protection.');
+    api.revealLoot
+      .mockResolvedValueOnce({ ...FULL, loot: [known] })
+      .mockResolvedValueOnce({ ...FULL, loot: [{ ...THING, heroId: 'wren' }] })
+      .mockResolvedValueOnce({ ...FULL, loot: [{ ...known, heroId: 'wren' }] });
+    await click('reveal');
+    expect(api.revealLoot).toHaveBeenLastCalledWith('thing', true);
+    expect(byId(root, 'to-give').querySelector('strong')!.textContent).toBe('Cloak of Protection');
+    expect(byId(root, 'revealed').textContent).toContain('“A grey cloak” is now');
+    await click('undo-reveal');
+    expect(api.revealLoot).toHaveBeenLastCalledWith('thing', false);
+    expect(byId(root, 'given').textContent).toContain('A grey cloak');
+    await click('reveal');
+    expect(byId(root, 'given').textContent).toContain('Cloak of Protection');
+  });
+
+  it('leads to the magic items and to the shops', async () => {
+    const { root, fixture } = await open({ shops: [INN], creatures: [BRANN, MIRA] });
+    fixture.componentRef.setInput('map', 'crypt');
+    fixture.detectChanges();
+    expect(byId(root, 'choose-magic').getAttribute('href')).toBe(
+      '/campaigns/mill/loot/items?map=crypt',
+    );
+    expect(byId(root, 'open-shop').getAttribute('href')).toBe(
+      '/campaigns/mill/shops/inn?map=crypt',
+    );
   });
 
   it('keeps the page as it was when the server does not answer', async () => {

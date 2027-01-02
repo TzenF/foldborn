@@ -73,6 +73,24 @@ describe.each(['en', 'fr'] as const)('the campaign of the demo, in %s', (languag
     expect(cave.pawns.some(({ hidden }) => hidden)).toBe(true);
   });
 
+  it('has a shop, whose strangest thing keeps its secret', async () => {
+    const demo = new Backend(new MemoryKeeper(lighthouse(language)));
+    const { shops } = await read(language);
+    const { id, keeperId, wares } = shops[0]!;
+    expect(keeperId).toBe(CREATURE_IDS.mabel);
+    expect(wares.every(({ name, price }) => name && price)).toBe(true);
+    for (const shop of shops) {
+      const { id: _, ...content } = shop;
+      expect(fits(CHANGED.shop, content)).toBe(true);
+    }
+    await demo.call('PUT', '/api/showing', { shopId: id });
+    const { body } = await demo.call('GET', `/api/maps/${MAP_IDS.cave}/window`);
+    const seen = JSON.stringify(body);
+    expect(seen).toMatch(/Mabel/);
+    expect(seen).toMatch(/A compass that|Une boussole qui/);
+    expect(seen).not.toMatch(/drowned|noyés|shipwreck|épave|crews|équipages/);
+  });
+
   it('leaves the players without any of the secrets', async () => {
     const demo = new Backend(new MemoryKeeper(lighthouse(language)));
     const { body } = await demo.call('GET', `/api/maps/${MAP_IDS.cave}/window`);

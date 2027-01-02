@@ -1,7 +1,9 @@
 import type { CampaignContent, CombatMap, Creature } from '../../rules/src/campaign.ts';
 import type { OwnChoice } from '../../rules/src/choices.ts';
 import type { StateTexts } from '../../rules/src/conditions.ts';
+import type { ToShow } from '../../rules/src/handouts.ts';
 import type { Loot, Purse } from '../../rules/src/loot.ts';
+import type { Shop, Trade } from '../../rules/src/market.ts';
 import type { Names } from '../../rules/src/names.ts';
 import type { Picture } from '../../rules/src/picture.ts';
 import type { Item } from '../../rules/src/sheet.ts';
@@ -23,6 +25,7 @@ export interface StoredCampaign extends Open<CampaignContent>, Thrown {
   stateTexts: StateTexts;
   names: Pick<Names, 'lists' | 'own'>;
   purse: Purse;
+  trade: Trade | null;
   hidden: readonly string[];
 }
 export interface StoredMap extends Open<CombatMap>, Thrown {}
@@ -36,6 +39,9 @@ export interface StoredLoot extends Open<Loot> {
   readonly campaignId: string;
   /** The line taken off a sheet once used up. */
   line: Item | null;
+}
+export interface StoredShop extends Open<Shop>, Thrown {
+  readonly campaignId: string;
 }
 export interface StoredFile {
   readonly id: string;
@@ -57,11 +63,12 @@ export interface Data {
   creatures: StoredCreature[];
   chapters: StoredChapter[];
   loot: StoredLoot[];
+  shops: StoredShop[];
   choices: OwnChoice[];
   files: StoredFile[];
   pictures: StoredPicture[];
   /** What is shown to the players in place of the map. */
-  showing: { readonly handoutId: string; readonly since: number } | null;
+  showing: (ToShow & { readonly since: number }) | null;
 }
 
 /** Gives a place to keep campaigns, still empty. */
@@ -72,6 +79,7 @@ export function noData(): Data {
     creatures: [],
     chapters: [],
     loot: [],
+    shops: [],
     choices: [],
     files: [],
     pictures: [],
@@ -124,4 +132,9 @@ export function checkFiles(data: Data, campaignId: string, ids: readonly (string
     data.files.some((file) => file.id === id && file.campaignId === campaignId);
   if (!ids.every((id) => id === null || isKnown(id)))
     throw new Refusal(400, 'This file is not from this campaign');
+}
+
+/** Refuses a save made from an old version. */
+export function checkVersion(stored: { readonly version: number }, version: number): void {
+  if (stored.version !== version) throw new Refusal(409, 'Changed in another window');
 }

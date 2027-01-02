@@ -19,6 +19,7 @@ import {
   shareOut,
 } from '../../../rules/src/loot.ts';
 import { type Item, MAX_LINES, type Sheet, completeSheet } from '../../../rules/src/sheet.ts';
+import { reveal, renamed } from '../../../rules/src/truth.ts';
 import { inTransaction } from './database.ts';
 import { touch } from './saved.ts';
 
@@ -28,7 +29,7 @@ interface StoredLoot extends Loot {
   readonly line: Item | null;
 }
 
-const LOOT = `SELECT id, name, hides, chapter_id AS "chapterId", creature_id AS "heroId", quantity, line
+const LOOT = `SELECT id, name, hides, chapter_id AS "chapterId", creature_id AS "heroId", quantity, truth, line
   FROM loot`;
 
 /** Reads what the group of a campaign found, and its purse. What is used up, or no longer on a sheet, is left out. */
@@ -78,13 +79,13 @@ async function change<Refusal extends string>(
 }
 
 /** The campaign itself, or the one where something was found; locked, so that nothing is given or shared twice. */
-const CAMPAIGN = `SELECT c.id AS campaign FROM campaigns c
+export const CAMPAIGN = `SELECT c.id AS campaign FROM campaigns c
   WHERE c.id = $1 AND c.deleted_at IS NULL FOR UPDATE`;
 const CAMPAIGN_OF_LOOT = `SELECT c.id AS campaign FROM loot l JOIN campaigns c ON c.id = l.campaign_id
   WHERE l.id = $1 AND c.deleted_at IS NULL FOR UPDATE OF c`;
 
 /** Reads the sheets of some characters who are not in the trash, and keeps other windows waiting. */
-async function sheetsOf(
+export async function sheetsOf(
   client: pg.PoolClient,
   campaignId: string,
   heroIds: readonly string[] | null,
@@ -99,7 +100,7 @@ async function sheetsOf(
 }
 
 /** Writes a sheet; its new version tells an old window that it is outdated. */
-async function writeSheet(client: pg.PoolClient, id: string, sheet: Sheet): Promise<void> {
+export async function writeSheet(client: pg.PoolClient, id: string, sheet: Sheet): Promise<void> {
   await client.query('UPDATE creatures SET version = version + 1, sheet = $2 WHERE id = $1', [
     id,
     JSON.stringify(sheet),
@@ -107,7 +108,7 @@ async function writeSheet(client: pg.PoolClient, id: string, sheet: Sheet): Prom
 }
 
 /** Writes what the purse holds, and how it was last shared. */
-async function writePurse(client: pg.PoolClient, id: string, { coins, share }: Purse) {
+export async function writePurse(client: pg.PoolClient, id: string, { coins, share }: Purse) {
   await client.query('UPDATE campaigns SET purse = $2, share = $3 WHERE id = $1', [
     id,
     JSON.stringify(coins),
@@ -119,15 +120,15 @@ async function writePurse(client: pg.PoolClient, id: string, { coins, share }: P
 export function addLoot(
   pool: pg.Pool,
   campaignId: string,
-  { name, hides, chapterId, quantity }: NewLoot,
+  { name, hides, chapterId, quantity, truth = null }: NewLoot,
 ) {
   return change(pool, CAMPAIGN, campaignId, async (client) => {
     const held = await client.query('SELECT 1 FROM loot WHERE campaign_id = $1', [campaignId]);
     if (held.rows.length >= MAX_LOOT) return 'full';
     await client.query(
-      `INSERT INTO loot (campaign_id, name, hides, chapter_id, quantity)
-       VALUES ($1, $2, $3, (SELECT id FROM chapters WHERE id = $4 AND campaign_id = $1), $5)`,
-      [campaignId, name, hides, chapterId, quantity],
+      `INSERT INTO loot (campaign_id, name, hides, chapter_id, quantity, truth)
+       VALUES ($1, $2, $3, (SELECT id FROM chapters WHERE id = $4 AND campaign_id = $1), $5, $6)`,
+      [campaignId, name, hides, chapterId, quantity, truth && JSON.stringify(truth)],
     );
     return undefined;
   });
@@ -140,17 +141,63 @@ export function writeLoot(
   { name, hides }: Pick<Loot, 'name' | 'hides'>,
 ) {
   return change(pool, CAMPAIGN_OF_LOOT, id, async (client) => {
-    const { rowCount } = await client.query(
-      'UPDATE loot SET name = $2, hides = $3 WHERE id = $1 AND creature_id IS NULL',
-      [id, name, hides],
+    const loot = await readLoot(client, id);
+    if (loot.heroId) return 'missing';
+    await writeName(client, { ...renamed(loot, name), hides });
+    return undefined;
+  });
+}
+
+/** Writes how something that nobody carries is named, and what it hides. */
+async function writeName(
+  client: pg.PoolClient,
+  { id, name, hides, truth }: Pick<Loot, 'id' | 'name' | 'hides' | 'truth'>,
+): Promise<void> {
+  await client.query('UPDATE loot SET name = $2, hides = $3, truth = $4 WHERE id = $1', [
+    ...[id, name, hides],
+    truth && JSON.stringify(truth),
+  ]);
+}
+
+/** Gives the players the real name of something, or hides it again: on the sheet when someone carries it. */
+export function revealLoot(pool: pg.Pool, id: string, revealed: boolean) {
+  return change(pool, CAMPAIGN_OF_LOOT, id, async (client, campaignId) => {
+    const loot = await readLoot(client, id);
+    if (!loot.heroId) {
+      if (!loot.truth) return 'missing';
+      await writeName(client, reveal(loot, revealed));
+      return undefined;
+    }
+    const [carrier] = await sheetsOf(client, campaignId, [loot.heroId]);
+    const at = carrier ? lineOf(carrier.sheet, loot) : -1;
+    const line = carrier?.sheet.items[at];
+    if (!carrier || !line?.truth) return 'missing';
+    const items = carrier.sheet.items.map((one, place) =>
+      place === at ? reveal(line, revealed) : one,
     );
-    return rowCount ? undefined : 'missing';
+    await writeSheet(client, carrier.id, { ...carrier.sheet, items });
+    return undefined;
   });
 }
 
 /** Finds something found, known to exist. */
 async function readLoot(client: pg.PoolClient, id: string): Promise<StoredLoot> {
   return (await client.query<StoredLoot>(`${LOOT} WHERE id = $1`, [id])).rows[0]!;
+}
+
+/** Finds something that the group of a campaign found, and that nobody carries. */
+export async function waitingLoot(
+  client: pg.PoolClient,
+  id: string,
+  campaignId: string,
+): Promise<Loot | null> {
+  const { rows } = await client.query<StoredLoot>(
+    `${LOOT} WHERE id = $1 AND campaign_id = $2 AND creature_id IS NULL`,
+    [id, campaignId],
+  );
+  if (!rows[0]) return null;
+  const { line: _, ...loot } = rows[0];
+  return loot;
 }
 
 /**
@@ -216,9 +263,12 @@ export function giveLoot(pool: pg.Pool, id: string, heroId: string, quantity: nu
     if (isAll) await client.query('UPDATE loot SET creature_id = $2 WHERE id = $1', [id, heroId]);
     else {
       const { rows } = await client.query<{ id: string }>(
-        `INSERT INTO loot (campaign_id, name, hides, chapter_id, creature_id, quantity)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-        [campaignId, loot.name, loot.hides, loot.chapterId, heroId, count],
+        `INSERT INTO loot (campaign_id, name, hides, chapter_id, creature_id, quantity, truth)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+        [
+          ...[campaignId, loot.name, loot.hides, loot.chapterId, heroId, count],
+          loot.truth && JSON.stringify(loot.truth),
+        ],
       );
       given = rows[0]!.id;
       await leave(client, id, loot.quantity - count);
@@ -255,10 +305,11 @@ export function takeLootBack(pool: pg.Pool, id: string) {
       await leave(client, same.id, same.quantity + back.quantity);
       await client.query('DELETE FROM loot WHERE id = $1', [id]);
     } else {
-      await client.query(
-        'UPDATE loot SET creature_id = NULL, name = $2, hides = $3, quantity = $4 WHERE id = $1',
-        [id, back.name, back.hides, back.quantity],
-      );
+      await client.query('UPDATE loot SET creature_id = NULL, quantity = $2 WHERE id = $1', [
+        id,
+        back.quantity,
+      ]);
+      await writeName(client, { id, ...back });
     }
     return undefined;
   });

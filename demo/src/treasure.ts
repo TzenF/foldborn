@@ -16,6 +16,7 @@ import {
   shareOut,
 } from '../../rules/src/loot.ts';
 import { MAX_LINES, type Sheet, completeSheet } from '../../rules/src/sheet.ts';
+import { renamed, reveal } from '../../rules/src/truth.ts';
 import {
   type Data,
   Refusal,
@@ -54,7 +55,7 @@ function lootOf(data: Data, id: string): StoredLoot {
 }
 
 /** Finds a player's character of a campaign, who is not in the trash. */
-function heroOf(data: Data, campaignId: string, id: string | null): StoredCreature {
+export function heroOf(data: Data, campaignId: string, id: string | null): StoredCreature {
   return known(heroesOf(data, campaignId).find((hero) => hero.id === id));
 }
 
@@ -66,7 +67,7 @@ function heroesOf(data: Data, campaignId: string): StoredCreature[] {
 }
 
 /** Writes a sheet; its new version tells an old window that it is outdated. */
-function writeSheet(hero: StoredCreature, sheet: Sheet): void {
+export function writeSheet(hero: StoredCreature, sheet: Sheet): void {
   hero.sheet = completeSheet(sheet);
   hero.version += 1;
 }
@@ -85,6 +86,7 @@ export function addLoot(data: Data, campaignId: string, loot: NewLoot): Treasure
     (one) => one.id === loot.chapterId && one.campaignId === campaignId,
   );
   data.loot.push({
+    truth: null,
     ...loot,
     chapterId: isHere ? loot.chapterId : null,
     id: crypto.randomUUID(),
@@ -103,7 +105,26 @@ export function writeLoot(
 ): Treasure {
   const loot = lootOf(data, id);
   known(loot.heroId ? undefined : loot);
-  Object.assign(loot, { name, hides });
+  Object.assign(loot, renamed(loot, name), { hides });
+  return done(data, loot.campaignId);
+}
+
+/** Gives the players the real name of something, or hides it again: on the sheet when someone carries it. */
+export function revealLoot(data: Data, id: string, revealed: boolean): Treasure {
+  const loot = lootOf(data, id);
+  if (!loot.heroId) {
+    known(loot.truth ?? undefined);
+    Object.assign(loot, reveal(loot, revealed));
+    return done(data, loot.campaignId);
+  }
+  const carrier = heroOf(data, loot.campaignId, loot.heroId);
+  const { items } = carrier.sheet;
+  const at = lineOf(carrier.sheet, loot);
+  const line = known(items[at]?.truth ? items[at] : undefined);
+  writeSheet(carrier, {
+    ...carrier.sheet,
+    items: items.map((one, place) => (place === at ? reveal(line, revealed) : one)),
+  });
   return done(data, loot.campaignId);
 }
 

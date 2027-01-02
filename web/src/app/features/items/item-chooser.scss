@@ -1,0 +1,32 @@
+@use 'tokens' as *;
+@use 'picker';
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+}
+
+@include picker.header;
+@include picker.tabs;
+@include picker.more;
+
+main {
+  padding: $space-6 $gutter $space-12;
+  background: $color-ground-deep;
+}
+.gone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2 $space-4;
+  margin-bottom: $space-4;
+}
+details {
+  margin-top: $space-12;
+  color: $color-soft;
+}
+app-source {
+  display: block;
+  max-width: 60rem;
+}

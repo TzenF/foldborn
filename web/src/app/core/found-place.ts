@@ -4,4 +4,6 @@ import { Injectable, signal } from '@angular/core';
 @Injectable({ providedIn: 'root' })
 export class FoundPlace {
   readonly wanted = signal<string | null>(null);
+  /** What was just added from another page, for the page that opens to say it. */
+  readonly added = signal<string | null>(null);
 }

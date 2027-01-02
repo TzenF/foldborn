@@ -172,7 +172,7 @@ describe('ChapterPage', () => {
     click('handout');
     click('show');
     await settle(fixture);
-    expect(invitations.show).toHaveBeenCalledExactlyOnceWith('letter');
+    expect(invitations.show).toHaveBeenCalledExactlyOnceWith({ handoutId: 'letter' });
     expect(byId<HTMLDialogElement>(root, 'handout-dialog').open).toBe(false);
     expect(byId(root, 'handout').textContent).toContain('On the screens');
     await invitations.withdraw();
@@ -245,6 +245,7 @@ describe('ChapterPage', () => {
       chapterId: 'below',
       heroId: null,
       quantity: 1,
+      truth: null,
     };
     api.addLoot.mockResolvedValue({ loot: [loot], purse: MILL.purse });
     type(byId<HTMLInputElement>(root, 'new-loot'), ' Ring ');

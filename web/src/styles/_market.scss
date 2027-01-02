@@ -1,0 +1,69 @@
+@use 'tokens' as *;
+@use 'ways';
+
+/// What is bought or sold on the left, and the deal on the right: what, how much, for whom, with whose money.
+@mixin deal {
+  :host {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 27rem);
+    align-items: start;
+    gap: $space-6 clamp(2rem, 4vw, 3.5rem);
+    @media (max-width: $medium) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .deal {
+    display: grid;
+    gap: $space-4;
+    padding: $space-6;
+    background: $color-panel;
+    line-height: 1.3;
+  }
+  h2 {
+    font-size: $title-md;
+    overflow-wrap: anywhere;
+  }
+  .two {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-4 $space-6;
+    > div {
+      display: grid;
+      gap: $space-1;
+    }
+  }
+  .people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2;
+    button {
+      display: grid;
+      justify-items: center;
+      gap: $space-1;
+      width: 5.5rem;
+      padding: $space-2 $space-1;
+      border: $line solid transparent;
+      background: none;
+      font-size: $text-sm;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+      &:hover {
+        background: color-mix(in srgb, $color-ground 55%, transparent);
+      }
+      &[aria-pressed='true'] {
+        border-color: $color-hero;
+        font-weight: 700;
+      }
+    }
+    app-creature-token,
+    app-item-icon {
+      width: $token-sm;
+    }
+  }
+  .people + * {
+    margin-top: $space-3;
+  }
+
+  @include ways.ways;
+}

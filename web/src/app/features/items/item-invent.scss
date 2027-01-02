@@ -1,0 +1,58 @@
+@use 'tokens' as *;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20.5rem);
+  align-items: start;
+  gap: $space-8 clamp(#{$space-6}, 4.4vw, 4rem);
+}
+.form,
+aside {
+  display: grid;
+  gap: $space-4;
+  line-height: 1.3;
+}
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: $space-3 $space-4;
+  .field {
+    flex: 1 1 18rem;
+  }
+}
+.three {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: $space-4;
+}
+.price {
+  display: grid;
+  align-content: start;
+  gap: $space-1;
+}
+.secret {
+  color: $color-error;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2 $space-8;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  app-item-icon {
+    width: 3.5rem;
+  }
+}
+h2 {
+  font-size: $title-sm;
+  overflow-wrap: anywhere;
+}
+@media (max-width: $medium) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

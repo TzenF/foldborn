@@ -22,6 +22,9 @@
               @case ('creatures') {
                 <app-creature-token [look]="item" />
               }
+              @case ('shops') {
+                <app-item-icon kind="plain" />
+              }
               @case ('chapters') {
                 <svg class="page" viewBox="0 0 60 80" aria-hidden="true">
                   <path d="M4 4H42L56 18V76H4Z" />

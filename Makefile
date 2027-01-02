@@ -28,8 +28,8 @@ test: test-rules test-web ## Run every test
 test-rules: ## Test the rules, the server and its SQL, on a separate database
 	$(IN) server vitest run
 
-test-web: ## Test the interface
-	$(IN) --no-deps web ng test web --watch=false
+test-web: ## Test the interface, two files at a time: more would need too much memory
+	$(IN) --no-deps -e VITEST_MAX_WORKERS=2 web ng test web --watch=false
 
 lint: ## Check types and formatting
 	$(IN) --no-deps server sh -c "tsc -p . && prettier --check ."

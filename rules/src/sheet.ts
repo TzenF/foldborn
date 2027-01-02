@@ -1,3 +1,5 @@
+import type { Truth } from './truth.ts';
+
 /** The six abilities of a character, in the order of a sheet. */
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
 export type Ability = (typeof ABILITIES)[number];
@@ -87,6 +89,10 @@ export interface Item extends Carried {
   readonly hides: string;
   /** The thing the group found, when it comes from there: the number is then the same on both pages. */
   readonly lootId?: string;
+  /** What it really is, when the application knows it: what it does, and whether the players know. */
+  readonly truth?: Truth;
+  /** Its bearer spent the time it takes to make it work. */
+  readonly attuned?: boolean;
 }
 
 /** A line the reader adds for what the sheet does not foresee: oxygen, sanity, reputation… */

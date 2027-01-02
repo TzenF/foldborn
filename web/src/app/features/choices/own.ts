@@ -22,8 +22,13 @@ export class OwnPage {
   protected readonly store = inject(OwnStore);
   /** Each kind, with what the reader invented of it. */
   protected readonly groups = computed(() =>
-    [...CHOICE_KINDS, 'spell' as const].map((kind) => ({
+    [...CHOICE_KINDS, 'spell' as const, 'item' as const].map((kind) => ({
       kind,
+      // A magic item is invented where it is chosen.
+      create:
+        kind === 'item'
+          ? { path: ['loot', 'items'], query: { tab: 'invent' } }
+          : { path: ['choices', 'new', kind], query: {} },
       choices: this.store
         .own()
         .filter((choice) => choice.kind === kind)

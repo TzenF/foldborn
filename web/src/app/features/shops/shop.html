@@ -1,0 +1,108 @@
+@let words = t().shop;
+@if (campaign.problem(); as problem) {
+  <app-problem class="problem" [kind]="problem" (retry)="load()" />
+} @else if (campaign.value(); as campaign) {
+  @if (shop(); as shop) {
+    <app-campaign-bar [campaign]="campaign" on="loot" [tab]="words.title" [from]="from()" />
+    <header>
+      @if (keeper(); as keeper) {
+        <app-creature-token [look]="keeper" />
+      } @else {
+        <app-item-icon kind="plain" />
+      }
+      <div class="name">
+        <h1>{{ shop.name }}</h1>
+        @if (keeper(); as keeper) {
+          <p class="soft">{{ words.keptBy(keeper.name, shop.name) }}</p>
+        }
+      </div>
+      <div class="ways">
+        <a
+          class="link"
+          data-testid="change-shop"
+          [routerLink]="['/campaigns', id(), 'shops', shop.id, 'change']"
+          [queryParams]="from()"
+        >
+          {{ words.change }}
+        </a>
+        <button type="button" class="button" data-testid="show-shop" (click)="show()">
+          {{ isShown() ? words.hide : words.show }}
+        </button>
+        @if (map(); as mapId) {
+          <app-way-back [campaignId]="id()" [map]="mapId" [fight]="fight()" [pawn]="pawn()" />
+        } @else {
+          <a class="button" data-testid="back" [routerLink]="['/campaigns', id(), 'loot']">
+            {{ words.back }}
+          </a>
+        }
+      </div>
+    </header>
+    <nav [attr.aria-label]="shop.name">
+      <a
+        data-testid="tab-buy"
+        [routerLink]="[]"
+        [queryParams]="{ tab: null }"
+        queryParamsHandling="merge"
+        [attr.aria-current]="isSelling() ? null : 'page'"
+      >
+        <span>{{ words.buying }}</span>
+        <strong>{{ words.countOf(shop.wares.length) }}</strong>
+      </a>
+      <a
+        data-testid="tab-sell"
+        [routerLink]="[]"
+        [queryParams]="{ tab: 'sell' }"
+        queryParamsHandling="merge"
+        [attr.aria-current]="isSelling() ? 'page' : null"
+      >
+        <span>{{ words.sellingTab }}</span>
+        <strong>{{ words.theirs }}</strong>
+      </a>
+    </nav>
+    <main>
+      @if (invitations.showFailed()) {
+        <p class="error" role="alert">{{ t().handouts.failed }}</p>
+      }
+      @if (isSelling()) {
+        <app-sell
+          #deal
+          [purse]="campaign.purse.coins"
+          [heroes]="heroes()"
+          [loot]="campaign.loot"
+          [hasRules]="!campaign.hidden.includes('items')"
+          [round]="round()"
+          [busy]="isBusy()"
+          (sold)="sell($event)"
+        >
+          <ng-container [ngTemplateOutlet]="said" />
+        </app-sell>
+      } @else {
+        <app-buy
+          #deal
+          [shop]="shop"
+          [purse]="campaign.purse.coins"
+          [heroes]="heroes()"
+          [round]="round()"
+          [busy]="isBusy()"
+          (bought)="buy($event)"
+        >
+          <ng-container [ngTemplateOutlet]="said" />
+        </app-buy>
+      }
+    </main>
+    <app-shown-here />
+  }
+}
+
+<ng-template #said>
+  <div class="said" aria-live="polite">
+    @if (problem()) {
+      <p class="error" data-testid="refused">{{ problem() }}</p>
+    } @else if (last()) {
+      <p data-testid="last">{{ last() }}</p>
+      <button #undoer type="button" class="link" data-testid="undo" (click)="undo()">
+        {{ words.undo }}
+      </button>
+    }
+  </div>
+</ng-template>

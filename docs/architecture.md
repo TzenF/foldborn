@@ -161,8 +161,9 @@ a route added tomorrow is tried too.
 - Four digits can be guessed, so five wrong codes in a row close the entrance to newcomers for a minute.
 - **The table** shows one map, or the landscape of the campaign. A fight that begins puts its map there, in the same
   transaction as the fight. While a map is hidden or prepared, nothing of it is sent.
-- **A picture or a letter** (`handouts`) can take the place of the map. What is shown is one row (`showing`), ignored after
-  twelve hours. The gate sends its text or its picture and nothing else: never its name, and never one that is not shown.
+- **A picture, a letter** (`handouts`) **or a shop** can take the place of the map. What is shown is one row (`showing`), ignored
+  after twelve hours. Of a handout, the gate sends its text or its picture and nothing else: never its name, and never one
+  that is not shown. Of a shop, it sends what `seenShop` copies, built from nothing like the rest of the players' view.
   A map put on the table, a fight that begins or an invitation that closes takes it off. If no screen is connected, the
   page shows it on this computer, full screen (`features/handouts/shown-here.ts`). The second window counts as a screen
   while it keeps asking, and for three seconds after.
@@ -276,6 +277,32 @@ At zero, the item leaves the list but its row stays, with the line of the sheet 
 as it was. Only the last one used up in a campaign is kept. “3 potions” is read as 3 of “potions” when it is noted
 (`readFound`), never when it is corrected: “10 foot pole” can be written that way.
 
+### What an object really is
+
+Everything that has a name, in the loot, on a sheet or in a shop, can carry a **truth** (`rules/src/truth.ts`): its real
+name, the one the players read until they know better, what it does, its kind, its price. The `name` beside it is always
+what the players read today, so code that knows nothing of truths gives nothing away. `reveal` writes one of the two names
+there, which is how a click takes it back. What an item hides, a curse for instance, stays apart in `hides` and is never
+sent.
+
+The 258 magic items of the free rules are in `magic-list.ts`, in the code like the spells. They weigh 375 kB: only the
+pages that list them load them, when they open. A few pass for another item (`lies`): the players then know nothing unless
+the game master says so, even for a potion or in a shop. What the game master invents is a choice of kind `item`. As with classes, a sheet receives a copy:
+deleting the item changes nobody.
+
+### Buying and selling
+
+A **shop** is a name, a keeper or nobody, and its `wares` in one JSON document. Prices are whole numbers of copper pieces,
+which leaves no crumbs to round. `gear.ts` holds the ordinary objects and `stocks.ts` the shelves a shop can start with;
+once filled, the shop owes them nothing.
+
+`buy` and `sell` (`rules/src/market.ts`) take the purse, the sheet and the shop, and answer what they become or why it
+cannot be done. `payment` uses the coins of the right metal, then the smallest, then breaks a large one. The server locks
+the campaign and writes the three in one transaction (`adapters/trades.ts`), so nothing is sold twice.
+
+`campaigns.trade` remembers the last purchase or sale only, which one button undoes. It gives back what it still finds: an
+item used or revealed since does not prevent it.
+
 ### Searching
 
 The page already holds the whole campaign, so it searches by itself, without the server: `entriesOf` lists what can be
@@ -342,7 +369,8 @@ list them load `ready-spells.ts`, and only when they open.
 
 The table `choices` holds what the game master invented, with the same fields. It belongs to no campaign: it serves in
 all of them. `campaigns.hidden` says what one campaign does not offer: a group (`HIDEABLE`: `own`, `species`, `spells`…)
-or the id of one invented choice.
+or the id of one invented choice. Without `items`, a campaign offers no magic item of the rules, no ready stock and no
+price of its own accord.
 
 **A sheet only keeps names and texts**, never the id of a choice. Deleting or correcting a choice therefore changes no
 character, and a class that is in no list is as good as any other. `chosenOn` finds the choice again by its name, in
@@ -454,6 +482,8 @@ Wi-Fi, where nothing answers unless they are invited.
 
 - The demo knows its own campaign only: the address of something a visitor created opens on their browser, and nowhere
   else.
+- The app reads a magic item and does not apply it: a cloak that gives +1 to the armor class changes no number, and the
+  charges of a wand are not counted.
 - The PDF is shown by the browser itself. Safari on iPad shows its first page only and Chrome on Android none: a link
   opens it in a tab.
 - `crypto.randomUUID()`, which names new pawns, only exists on `localhost` or over HTTPS. The game

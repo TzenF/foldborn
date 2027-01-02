@@ -2,15 +2,27 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { Creature } from '@rules/campaign';
 import type { Noted } from '@rules/cast';
-import { EMPTY_SHEET } from '@rules/sheet';
+import { EMPTY_SHEET, NEW_LINES } from '@rules/sheet';
 import { Api } from '../../core/api';
 import { byId, settle, type } from '../../testing/page';
-import { MIRA, WREN } from '../../testing/samples';
+import { MIRA, TRUTH, WREN } from '../../testing/samples';
 import { Portrait } from './portrait';
 
 const TALKER: Creature = {
   ...MIRA,
   sheet: { ...EMPTY_SHEET, voice: 'Very low', hides: 'Crates in the cellar' },
+};
+
+/** Someone who wears a cloak nobody knows, and carries a rope. */
+const MAGE: Creature = {
+  ...WREN,
+  sheet: {
+    ...WREN.sheet,
+    items: [
+      { ...NEW_LINES.items, name: TRUTH.seen, truth: TRUTH },
+      { ...NEW_LINES.items, name: 'Rope' },
+    ],
+  },
 };
 
 describe('Portrait', () => {
@@ -35,6 +47,16 @@ describe('Portrait', () => {
     const field = () => byId<HTMLTextAreaElement>(root, 'note');
     return { fixture, root, noted, field };
   }
+
+  it('recalls the magic items, what they do, and those that do not work yet', async () => {
+    const magic = byId((await open(MAGE)).root, 'their-magic').textContent!;
+    expect(magic).toContain('A grey cloak');
+    expect(magic).toContain('For you alone: Cloak of Protection.');
+    expect(magic).toContain('Not attuned to it');
+    expect(magic).not.toContain('Rope');
+    TestBed.resetTestingModule();
+    expect((await open(WREN)).root.querySelector('[data-testid="their-magic"]')).toBeNull();
+  });
 
   it('tells who a player is, and leads to the sheet', async () => {
     const { root } = await open({

@@ -1,5 +1,6 @@
-import type { CampaignContent } from './campaign.ts';
-import type { SeenHandout } from './handouts.ts';
+import type { CampaignContent, Creature } from './campaign.ts';
+import { type Handout, type SeenHandout, type Showing, seenHandout } from './handouts.ts';
+import { type SeenShop, type Shop, seenShop } from './market.ts';
 import type { PlayersView } from './players-view.ts';
 
 /** An invitation forgotten open closes by itself. */
@@ -26,11 +27,43 @@ export interface Invitation {
 /** What a player reads while no map is shown. */
 export type Waiting = Pick<CampaignContent, 'name' | 'world' | 'imageId' | 'useImage'>;
 
-/** Everything the device of a player receives: a handout, the map on the table, or the landscape of the campaign. */
+/** Everything the device of a player receives: a handout, a shop, the map on the table, or the landscape of the campaign. */
 export type TableView =
   | { readonly kind: 'handout'; readonly handout: SeenHandout }
+  | { readonly kind: 'shop'; readonly shop: SeenShop }
   | { readonly kind: 'map'; readonly view: PlayersView }
   | { readonly kind: 'waiting'; readonly campaign: Waiting };
+
+/** What the game master shows in place of the map, whole. */
+export type Shown =
+  { readonly handout: Handout } | { readonly shop: Shop; readonly keeper: Creature | null };
+
+/** Keeps what the players may know of what is shown in place of the map. */
+export function seenInstead(shown: Shown): TableView {
+  return 'handout' in shown
+    ? { kind: 'handout', handout: seenHandout(shown.handout) }
+    : { kind: 'shop', shop: seenShop(shown.shop, shown.keeper) };
+}
+
+/** Tells the game master what is shown in place of the map, and on how many screens. */
+export function showingOf(shown: Shown | undefined, screens: number): Showing {
+  const shop = shown && 'shop' in shown ? { id: shown.shop.id, name: shown.shop.name } : null;
+  return { handout: shown && 'handout' in shown ? shown.handout : null, shop, screens };
+}
+
+/** Lists the pictures of what the players see. */
+export function picturesOf(table: TableView): string[] {
+  const { kind } = table;
+  const pictures =
+    kind === 'handout'
+      ? [table.handout.imageId]
+      : kind === 'shop'
+        ? [table.shop.keeper?.imageId]
+        : kind === 'map'
+          ? table.view.pawns.map(({ imageId }) => imageId)
+          : [table.campaign.useImage ? table.campaign.imageId : null];
+  return pictures.filter((id): id is string => !!id);
+}
 
 /** Tells whether a text can be a code. */
 export function isCode(text: string): boolean {

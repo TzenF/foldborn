@@ -18,11 +18,12 @@ import type {
 } from '@rules/campaign';
 import type { NewChoice, OwnChoice } from '@rules/choices';
 import type { Extras } from '@rules/clues';
-import type { Handout, NewHandout, Showing } from '@rules/handouts';
+import type { Handout, NewHandout, Showing, ToShow } from '@rules/handouts';
 import type { Noted } from '@rules/cast';
 import type { Invitation, TableView } from '@rules/invitation';
 import type { Coins, NewLoot, Treasure } from '@rules/loot';
 import type { MapState } from '@rules/map-state';
+import type { Purchase, Sale, Shop, ShopContent } from '@rules/market';
 import type { NameChoice } from '@rules/names';
 import { type NewPicture, type Picture, pieceOf } from '@rules/picture';
 import type { PlayersView } from '@rules/players-view';
@@ -156,6 +157,37 @@ export class Api {
     return firstValueFrom(this.http.delete<Treasure>(`/api/loot/${id}/hero`));
   }
 
+  /** Gives the players the real name of something, in the loot and on the sheet of who carries it, or hides it again. */
+  revealLoot(id: string, revealed: boolean): Promise<Treasure> {
+    return this.put(`/api/loot/${id}/revealed`, { revealed });
+  }
+
+  /** Adds a shop to a campaign. */
+  addShop(campaignId: string, shop: ShopContent): Promise<Shop> {
+    return firstValueFrom(this.http.post<Shop>(`/api/campaigns/${campaignId}/shops`, shop));
+  }
+
+  /** Saves what the reader changed in a shop. */
+  saveShop(id: string, version: number, content: ShopContent): Promise<Versioned> {
+    const { name, keeperId, wares } = content;
+    return this.put(`/api/shops/${id}`, { version, name, keeperId, wares });
+  }
+
+  /** Buys something from a shop: the purse, the sheet and the shop change together. */
+  buy(shopId: string, purchase: Purchase): Promise<Campaign> {
+    return firstValueFrom(this.http.post<Campaign>(`/api/shops/${shopId}/buy`, purchase));
+  }
+
+  /** Sells something to a shop. */
+  sell({ shopId, ...sale }: Sale): Promise<Campaign> {
+    return firstValueFrom(this.http.post<Campaign>(`/api/shops/${shopId}/sell`, sale));
+  }
+
+  /** Undoes the last thing bought or sold. */
+  undoTrade(campaignId: string): Promise<Campaign> {
+    return firstValueFrom(this.http.delete<Campaign>(`/api/campaigns/${campaignId}/trade`));
+  }
+
   /** Adds coins to the purse of the group, or takes some out when they are negative. */
   fillPurse(campaignId: string, coins: Coins): Promise<Treasure> {
     return firstValueFrom(
@@ -226,9 +258,9 @@ export class Api {
     );
   }
 
-  /** Shows a picture or a letter on every screen, in place of the map. */
-  show(handoutId: string): Promise<Showing> {
-    return this.put('/api/showing', { handoutId });
+  /** Shows a picture, a letter or a shop on every screen, in place of the map. */
+  show(what: ToShow): Promise<Showing> {
+    return this.put('/api/showing', what);
   }
 
   /** Takes it off the screens. */

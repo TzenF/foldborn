@@ -12,11 +12,13 @@ import { EXPLORE_EN, EXPLORE_FR, PICTURE_EN, PICTURE_FR } from './explore-texts'
 import { FOE_EN, FOE_FR } from './foe-texts';
 import { FIGHT_EN, FIGHT_FR } from './fight-texts';
 import { of } from './french';
+import { ITEM_EN, ITEM_FR } from './item-texts';
 import { LOOT_EN, LOOT_FR } from './loot-texts';
 import { REST_EN, REST_FR } from './rest-texts';
 import { NAMES_EN, NAMES_FR } from './name-texts';
 import { PAGES_EN, PAGES_FR } from './page-texts';
 import { SEARCH_EN, SEARCH_FR } from './search-texts';
+import { SHOP_EN, SHOP_FR } from './shop-texts';
 import { STATES_EN, STATES_FR } from './state-texts';
 import { TABLE_EN, TABLE_FR } from './table-texts';
 import type { FileProblem } from './files';
@@ -34,6 +36,8 @@ export const EN = {
   choices: CHOICES_EN,
   names: NAMES_EN,
   loot: LOOT_EN,
+  item: ITEM_EN,
+  shop: SHOP_EN,
   rest: REST_EN,
   pages: PAGES_EN,
   search: SEARCH_EN,
@@ -907,6 +911,8 @@ export const FR: Texts = {
   choices: CHOICES_FR,
   names: NAMES_FR,
   loot: LOOT_FR,
+  item: ITEM_FR,
+  shop: SHOP_FR,
   rest: REST_FR,
   pages: PAGES_FR,
   search: SEARCH_FR,

@@ -13,7 +13,7 @@ import type { TableView } from '@rules/invitation';
 import { Api } from '../../core/api';
 import { Language } from '../../core/language';
 import { nameTab } from '../../core/tab-title';
-import { SeenHandoutView } from '../../shared/seen-handout';
+import { SeenInstead, insteadOf } from '../../shared/seen-instead';
 import { mapBehind } from './behind';
 import { Lost } from './lost';
 import { Scene } from './scene';
@@ -28,13 +28,13 @@ const PATIENCE = 4;
  */
 @Component({
   selector: 'app-table',
-  imports: [Lost, Scene, SeenHandoutView],
+  imports: [Lost, Scene, SeenInstead],
   template: `
     @if (view(); as seen) {
       <app-scene [view]="seen" />
     }
-    @if (handout(); as handout) {
-      <app-seen-handout class="cover" [handout]="handout" />
+    @if (instead(); as instead) {
+      <app-seen-instead class="cover" [what]="instead" />
     }
     @if (isLost()) {
       <app-lost [hasPicture]="!!table()" />
@@ -56,10 +56,8 @@ export class TablePage {
   readonly mapId = input.required<string>();
   protected readonly table = signal<TableView | null>(null);
   protected readonly view = linkedSignal({ source: this.table, computation: mapBehind });
-  protected readonly handout = computed(() => {
-    const table = this.table();
-    return table?.kind === 'handout' ? table.handout : null;
-  });
+  /** What covers the map: a picture, a letter, a shop. */
+  protected readonly instead = computed(() => insteadOf(this.table()));
   private readonly failures = signal(0);
   protected readonly isLost = computed(() => this.failures() >= PATIENCE);
   private readonly api = inject(Api);

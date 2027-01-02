@@ -1,0 +1,26 @@
+@use 'tokens' as *;
+@use 'ways';
+
+:host {
+  display: grid;
+  align-content: start;
+  gap: $space-4;
+}
+h2 {
+  font-size: $title-md;
+}
+p {
+  line-height: 1.3;
+}
+
+@include ways.ways;
+
+.seen {
+  width: 100%;
+  min-height: $control;
+  margin-top: $space-2;
+  padding: $space-2 $space-3;
+  border: $line solid $color-soft;
+  border-radius: 0;
+  background: $color-black;
+}

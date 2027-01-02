@@ -13,6 +13,7 @@ import {
 import { COINS, type Coin, MAX_COINS } from '@rules/sheet';
 import type { Api } from '../../core/api';
 import { Language } from '../../core/language';
+import { sayCoins } from '../../core/money';
 import { cursor } from '../../shared/cursor';
 import { NumberField } from '../../shared/fields';
 
@@ -32,7 +33,8 @@ export class PurseView {
   readonly heroes = input.required<readonly Creature[]>();
   /** Saves a change, and tells whether it was kept. */
   readonly act = input.required<(change: (api: Api) => Promise<Treasure>) => Promise<boolean>>();
-  protected readonly t = inject(Language).texts;
+  private readonly language = inject(Language);
+  protected readonly t = this.language.texts;
   protected readonly coins = COINS;
   protected readonly limits = [0, MAX_COINS] as const;
   protected readonly shown = computed(() =>
@@ -47,12 +49,15 @@ export class PurseView {
   /** What each one would receive, and what would stay. */
   protected readonly share = computed(() => {
     const { each, left } = shareOut(this.purse().coins, this.heroes().length);
-    return hasCoins(each) ? { each: this.write(each), left: this.write(left) } : null;
+    return hasCoins(each) ? { each: this.say(each), left: this.say(left) } : null;
   });
   protected readonly received = computed(() => {
     const { share } = this.purse();
-    return share && this.write(share.coins);
+    return share && this.say(share.coins);
   });
+
+  /** Writes coins in one phrase. */
+  private readonly say = (coins: Coins) => sayCoins(coins, this.language);
 
   private readonly opener = viewChild<ElementRef<HTMLElement>>('opener');
   private readonly field = viewChild<ElementRef<HTMLElement>>('amountField');
@@ -80,15 +85,5 @@ export class PurseView {
   protected shareIt(isUndone: boolean): void {
     const id = this.campaignId();
     void this.act()((api) => (isUndone ? api.undoShare(id) : api.sharePurse(id)));
-  }
-
-  /** Writes coins in one phrase: “43 gold, 15 silver and 2 copper”. */
-  private write(coins: Coins): string {
-    const { sheet, loot } = this.t();
-    const words = COINS.filter((coin) => coins[coin]).map(
-      (coin) => `${coins[coin]} ${sheet.coins[coin]}`,
-    );
-    const last = words.pop() ?? '';
-    return words.length ? `${words.join(', ')} ${loot.and} ${last}` : last;
   }
 }

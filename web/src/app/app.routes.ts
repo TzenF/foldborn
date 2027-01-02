@@ -52,6 +52,25 @@ export const routes: Routes = [
     loadComponent: () => import('./features/loot/loot').then((m) => m.LootPage),
   },
   {
+    path: 'campaigns/:id/loot/items',
+    loadComponent: () => import('./features/items/loot-items').then((m) => m.LootItemsPage),
+    canDeactivate,
+  },
+  {
+    path: 'campaigns/:id/shops/new',
+    loadComponent: () => import('./features/shops/shop-form').then((m) => m.ShopFormPage),
+    canDeactivate,
+  },
+  {
+    path: 'campaigns/:id/shops/:shopId',
+    loadComponent: () => import('./features/shops/shop').then((m) => m.ShopPage),
+  },
+  {
+    path: 'campaigns/:id/shops/:shopId/change',
+    loadComponent: () => import('./features/shops/shop-form').then((m) => m.ShopFormPage),
+    canDeactivate,
+  },
+  {
     path: 'campaigns/:id/rest/:rest',
     loadComponent: () => import('./features/rest/rest').then((m) => m.RestPage),
   },

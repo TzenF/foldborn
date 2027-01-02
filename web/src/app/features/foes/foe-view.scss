@@ -1,4 +1,5 @@
 @use 'tokens' as *;
+@use 'picker';
 
 :host {
   display: block;
@@ -103,15 +104,8 @@ li {
 details {
   margin-top: $space-4;
 }
-summary {
-  @include facet(color-mix(in srgb, $color-soft 16%, transparent));
-  display: inline-block;
-  margin-bottom: $space-3;
-  padding: 0 $space-4;
-  font-weight: 700;
-  line-height: $control;
-  cursor: pointer;
-}
+@include picker.more;
+
 .text {
   white-space: pre-line;
 }

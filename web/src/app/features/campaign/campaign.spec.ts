@@ -4,7 +4,7 @@ import type { Campaign } from '@rules/campaign';
 import { sceneOf, startFight } from '@rules/fight';
 import { Api } from '../../core/api';
 import { byId, settle, supportDialogs } from '../../testing/page';
-import { BELOW, CRYPT, MILL, MILLER, SKELETON, VILLAGE, WREN } from '../../testing/samples';
+import { BELOW, CRYPT, MILL, MILLER, SKELETON, THING, VILLAGE, WREN } from '../../testing/samples';
 import { CampaignPage } from './campaign';
 
 describe('CampaignPage', () => {
@@ -48,8 +48,8 @@ describe('CampaignPage', () => {
 
   it('shows how the group is doing, and what waits to be given', async () => {
     const loot = [
-      { id: 'a', name: 'Ring', hides: '', chapterId: null, heroId: null, quantity: 1 },
-      { id: 'b', name: 'Axe', hides: '', chapterId: null, heroId: 'wren', quantity: 1 },
+      { ...THING, id: 'a', name: 'Ring' },
+      { ...THING, id: 'b', name: 'Axe', heroId: 'wren' },
     ];
     const root = await open({ creatures: [WREN, SKELETON], loot });
     expect(byId(root, 'hero').textContent).toContain('24 HP of 38');

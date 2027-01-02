@@ -45,7 +45,11 @@ export class OwnStore {
   /** Tells whether this campaign offers one of the reader's own choices. */
   offers({ id, kind }: OwnChoice): boolean {
     return isOffered(
-      { id, own: true, ...(kind === 'spell' ? {} : { kind: kind satisfies ChoiceKind }) },
+      {
+        id,
+        own: true,
+        ...(kind === 'spell' || kind === 'item' ? {} : { kind: kind satisfies ChoiceKind }),
+      },
       this.hidden(),
     );
   }

@@ -1,0 +1,142 @@
+@let words = t().item;
+@let one = content();
+<div class="form">
+  <div class="name">
+    <label class="field">
+      {{ words.name }}
+      <input
+        type="text"
+        data-testid="name"
+        [max]="limits.name"
+        [appText]="one.name"
+        (appTextChange)="set({ name: $event })"
+        (keydown.enter)="keep($event)"
+      />
+    </label>
+    @if (starts().length && !isStarting()) {
+      <button type="button" class="button" data-testid="start-from" (click)="isStarting.set(true)">
+        {{ words.startFrom }}
+      </button>
+    }
+  </div>
+  @if (isStarting()) {
+    <form class="name" (submit)="startFrom($event, start.value)">
+      <label class="field">
+        {{ words.startFromField }}
+        <input
+          #start
+          type="text"
+          list="ready-items"
+          autocomplete="off"
+          data-testid="start"
+          [placeholder]="words.startFromHelp"
+          (change)="startFrom($event, start.value)"
+        />
+      </label>
+      <datalist id="ready-items">
+        @for (item of starts(); track item.id) {
+          <option [value]="item.name"></option>
+        }
+      </datalist>
+      <button type="button" class="link" data-testid="no-start" (click)="isStarting.set(false)">
+        {{ t().cancel }}
+      </button>
+    </form>
+    @if (unknown()) {
+      <p class="error" role="alert">{{ words.startUnknown(unknown()) }}</p>
+    }
+  }
+  <div class="three">
+    <label class="field">
+      {{ words.kind }}
+      <select data-testid="kind" (change)="setKind($event)">
+        @for (kind of kinds(); track kind.id) {
+          <option [value]="kind.id" [selected]="kind.id === one.kind">{{ kind.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      {{ words.rarity }}
+      <select data-testid="rarity" (change)="setRarity($event)">
+        <option value="" [selected]="!one.rarity">{{ words.noRarity }}</option>
+        @for (rarity of rarities(); track rarity.id) {
+          <option [value]="rarity.id" [selected]="rarity.id === one.rarity">
+            {{ rarity.name }}
+          </option>
+        }
+      </select>
+    </label>
+    <div class="price">
+      <strong aria-hidden="true">{{ words.price }}</strong>
+      <app-price
+        [label]="words.price"
+        [of]="id() + round()"
+        [price]="one.price"
+        (priceChange)="set({ price: $event })"
+      />
+    </div>
+  </div>
+  <label class="field">
+    {{ words.does }}
+    <textarea
+      rows="4"
+      data-testid="about"
+      [max]="limits.about"
+      [appText]="one.about"
+      (appTextChange)="set({ about: $event })"
+    ></textarea>
+  </label>
+  <label class="field">
+    {{ words.hides }}
+    <textarea
+      rows="2"
+      class="secret"
+      data-testid="hides"
+      [max]="limits.hides"
+      [appText]="one.hides"
+      (appTextChange)="set({ hides: $event })"
+    ></textarea>
+  </label>
+  <div class="checks">
+    <label class="check">
+      <input
+        type="checkbox"
+        data-testid="attunement"
+        [checked]="one.attunement"
+        (change)="set({ attunement: !one.attunement })"
+      />
+      {{ words.attunes }}
+    </label>
+    <label class="check">
+      <input
+        type="checkbox"
+        data-testid="once"
+        [checked]="one.once"
+        (change)="setOnce(!one.once)"
+      />
+      {{ words.once }}
+    </label>
+  </div>
+</div>
+<aside>
+  <div class="who">
+    <app-item-icon [kind]="one.kind" />
+    <div>
+      <h2>{{ one.name || words.unnamed }}</h2>
+      <p class="soft">{{ about() }}</p>
+    </div>
+  </div>
+  @if (failed()) {
+    <p class="error" role="alert">{{ words.failed }}</p>
+  }
+  <button
+    type="button"
+    class="button button-main"
+    data-testid="keep-item"
+    [disabled]="busy() || !one.name.trim()"
+    (click)="keep($event)"
+  >
+    {{ words.keepIt }}
+  </button>
+  <p class="soft">{{ id() ? words.sheetsStay : words.onlyName }}</p>
+</aside>

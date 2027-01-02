@@ -1,4 +1,5 @@
 import type { Both } from '../../rules/src/both.ts';
+import type { GearKey } from '../../rules/src/gear.ts';
 import type { Figure } from '../../rules/src/campaign.ts';
 import type { Skill, SheetText } from '../../rules/src/sheet.ts';
 import type { LIGHTHOUSE_FOES } from './lighthouse-foes.ts';
@@ -723,6 +724,31 @@ export const LOOT = {
     readonly quantity: number;
   }
 >;
+
+/** The counter of Mabel’s inn: ordinary things, and one that she would love to get rid of. */
+export const COUNTER = {
+  name: ['Mabel’s counter', 'Le comptoir de Mabel'],
+  wares: ['rope', 'torch', 'oil', 'blanket', 'waterskin', 'ration', 'bell'],
+  /** There is only one left. */
+  rare: 'grappling-hook',
+  compass: {
+    name: ['Compass of the drowned', 'Boussole des noyés'],
+    seen: ['A compass that never points north', 'Une boussole qui n’indique jamais le nord'],
+    about: [
+      'Once a day, it points to the nearest shipwreck for one hour.',
+      'Une fois par jour, elle indique l’épave la plus proche pendant une heure.',
+    ],
+    hides: [
+      'At night, whoever carries it hears the names of the three crews.',
+      'La nuit, qui la porte entend les noms des trois équipages.',
+    ],
+  },
+} as const satisfies {
+  readonly name: Both;
+  readonly wares: readonly GearKey[];
+  readonly rare: GearKey;
+  readonly compass: Readonly<Record<'name' | 'seen' | 'about' | 'hides', Both>>;
+};
 
 /** The spell that Oda keeps going, and what happened to a wrecker, as the fight stands. */
 export const FIGHT = {

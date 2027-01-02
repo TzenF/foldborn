@@ -376,6 +376,16 @@
         >
           {{ t().openSheet }}
         </a>
+        @if (shopOf(owner); as shop) {
+          <a
+            class="button"
+            data-testid="open-shop"
+            [routerLink]="['/campaigns', id(), 'shops', shop.id]"
+            [queryParams]="{ map: mapId(), pawn: pawn.id }"
+          >
+            {{ t().shop.openKeeper }}
+          </a>
+        }
         <button type="button" class="button" data-testid="remove" (click)="remove(pawn.id)">
           {{ t().remove }}
         </button>

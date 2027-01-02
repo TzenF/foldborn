@@ -13,18 +13,24 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type Campaign, MAX_WORDS } from '@rules/campaign';
+import { drawingOf } from '@rules/drawings';
 import { type Loot, MAX_HIDES, type Treasure } from '@rules/loot';
 import { MAX_QUANTITY } from '@rules/sheet';
+import { isUnknown } from '@rules/truth';
 import { Api } from '../../core/api';
+import { FoundPlace } from '../../core/found-place';
 import { Language } from '../../core/language';
 import { Loaded } from '../../core/loaded';
 import { CreatureToken } from '../../shared/creature-token';
 import { cursor } from '../../shared/cursor';
+import { ItemFacts } from '../../shared/item-facts';
+import { ItemIcon } from '../../shared/item-icon';
 import { Place } from '../../shared/place';
 import { Problem } from '../../shared/problem';
 import { WayBack } from '../../shared/way-back';
 import { pictureOf } from '../../shared/worlds';
 import { CampaignBar } from '../campaign/campaign-bar';
+import { ShopsPanel } from '../shops/shops-panel';
 import { LootCount } from './loot-count';
 import { NoteLoot } from './note-loot';
 import { PurseView } from './purse';
@@ -37,11 +43,14 @@ import { PurseView } from './purse';
     RouterLink,
     CampaignBar,
     CreatureToken,
+    ItemFacts,
+    ItemIcon,
     LootCount,
     NoteLoot,
     Place,
     Problem,
     PurseView,
+    ShopsPanel,
     WayBack,
   ],
   templateUrl: './loot.html',
@@ -55,7 +64,15 @@ export class LootPage {
   readonly fight = input<string>();
   readonly pawn = input<string>();
   protected readonly t = inject(Language).texts;
+  /** Where the pages opened from here must lead back. */
+  protected readonly from = computed(() => ({
+    map: this.map(),
+    fight: this.fight(),
+    pawn: this.pawn(),
+  }));
   protected readonly pictureOf = pictureOf;
+  protected readonly drawingOf = drawingOf;
+  protected readonly isUnknown = isUnknown;
   protected readonly limits = { name: MAX_WORDS, hides: MAX_HIDES };
   protected readonly campaign = new Loaded<Campaign>();
   protected readonly heroes = computed(() =>
@@ -79,6 +96,10 @@ export class LootPage {
   protected readonly wholeLot = signal<string | null>(null);
   /** What was just taken out of the loot, to undo it. */
   protected readonly removed = signal<Loot | null>(null);
+  /** What the players have just learned the name of, as it was before. */
+  protected readonly revealed = signal<Loot | null>(null);
+  /** What was just put here from the list of the magic items. */
+  protected readonly added = signal('');
   protected readonly hasFailed = signal(false);
   private readonly field = viewChild<ElementRef<HTMLElement>>('name');
   private readonly correctors = viewChildren<ElementRef<HTMLElement>>('corrector');
@@ -89,6 +110,9 @@ export class LootPage {
 
   /** Reads the campaign each time the address names another one. */
   constructor() {
+    const { added } = inject(FoundPlace);
+    this.added.set(added() ?? '');
+    added.set(null);
     effect(() => {
       this.id();
       untracked(() => void this.load());
@@ -111,6 +135,7 @@ export class LootPage {
       try {
         this.show(await change(this.api));
         this.hasFailed.set(false);
+        this.added.set(''); // it may no longer be true
         return true;
       } catch {
         this.hasFailed.set(true);
@@ -149,6 +174,12 @@ export class LootPage {
   /** Puts back what was just taken out. */
   protected async undo({ id, quantity }: Loot): Promise<void> {
     if (await this.act((api) => api.countLoot(id, quantity))) this.removed.set(null);
+  }
+
+  /** Gives the players the real name of an item, or hides it again. */
+  protected async reveal(one: Loot, isKnown: boolean): Promise<void> {
+    if (await this.act((api) => api.revealLoot(one.id, isKnown)))
+      this.revealed.set(isKnown ? one : null);
   }
 
   /** Opens an item to correct it, or closes the one that is open. */

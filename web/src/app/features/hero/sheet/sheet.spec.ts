@@ -7,7 +7,7 @@ import { openHero } from '../../../testing/hero';
 import { FoundPlace } from '../../../core/found-place';
 import { EN } from '../../../core/texts';
 import { byId, cursorIn, type } from '../../../testing/page';
-import { WREN } from '../../../testing/samples';
+import { TRUTH, WREN } from '../../../testing/samples';
 import { SheetPage } from './sheet';
 
 describe('SheetPage', () => {
@@ -158,6 +158,46 @@ describe('SheetPage', () => {
       name: 'Ring',
       hides: 'Calls the drowned',
     });
+  });
+
+  it('reveals what an item is, and hides it again', async () => {
+    const items = [{ ...NEW_LINES.items, name: TRUTH.seen, truth: TRUTH }];
+    const { root, click, read, saved } = await openHero(SheetPage, [
+      { ...WREN, sheet: { ...WREN.sheet, items } },
+    ]);
+    expect(read('item-name')).toBe('A grey cloak');
+    expect(byId(root, 'secret-truth').textContent).toContain('Cloak of Protection');
+    click('reveal');
+    expect(read('item-name')).toBe('Cloak of Protection');
+    expect(byId(root, 'item-does').textContent).toContain('Armor Class');
+    expect(byId(root, 'revealed').textContent).toContain('is now “Cloak of Protection”');
+    expect((await saved()).sheet.items[0]!.truth!.revealed).toBe(true);
+    click('undo-reveal');
+    expect(read('item-name')).toBe('A grey cloak');
+    expect(root.querySelector('[data-testid="revealed"]')).toBeNull();
+    expect((await saved()).sheet.items[0]!.truth).toEqual(TRUTH);
+  });
+
+  it('counts the items a character is attuned to, and reminds without blocking', async () => {
+    const items = [1, 2, 3, 4].map((count) => ({
+      ...{ ...NEW_LINES.items, name: `Cloak ${count}`, attuned: count < 4 },
+      truth: { ...TRUTH, name: `Cloak ${count}`, revealed: true },
+    }));
+    const { root, saved, fixture } = await openHero(SheetPage, [
+      { ...WREN, sheet: { ...WREN.sheet, items } },
+    ]);
+    const count = () => byId(root, 'attuned-count').textContent!.trim();
+    expect(count()).toBe('Attuned to 3 items out of 3');
+    expect(root.querySelector('[data-testid="too-many"]')).toBeNull();
+    const buttons = root.querySelectorAll<HTMLElement>('[data-testid="attune"]');
+    expect([...buttons].map(({ textContent }) => textContent!.trim())).toEqual([
+      ...['Attuned', 'Attuned', 'Attuned', 'Attune'],
+    ]);
+    buttons[3]!.click();
+    fixture.detectChanges();
+    expect(count()).toBe('Attuned to 4 items out of 3');
+    expect(byId(root, 'too-many').textContent).toContain('nothing is blocked');
+    expect((await saved()).sheet.items.every(({ attuned }) => attuned)).toBe(true);
   });
 
   it('leads back to the fight when the reader comes from it', async () => {

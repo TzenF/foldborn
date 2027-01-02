@@ -3,12 +3,17 @@ import type { Creature, NewCreature } from '../../rules/src/campaign.ts';
 import { addNote } from '../../rules/src/cast.ts';
 import { addSpell, fill, withLineage } from '../../rules/src/choices.ts';
 import { addState, castSpell, nextTurn, sceneOf, startFight } from '../../rules/src/fight.ts';
+import { gearOf } from '../../rules/src/gear.ts';
+import { plainTruth } from '../../rules/src/magic.ts';
 import { type MapState, NEW_PAWN, type Pawn } from '../../rules/src/map-state.ts';
+import type { Ware } from '../../rules/src/market.ts';
 import { monsterSheet } from '../../rules/src/monsters.ts';
 import { readyChoices } from '../../rules/src/ready.ts';
 import { readySpells } from '../../rules/src/ready-spells.ts';
 import { EMPTY_SHEET, type Sheet, type SheetText } from '../../rules/src/sheet.ts';
+import { wareOf } from '../../rules/src/stocks.ts';
 import { EMPTY_CHAPTER, justAdded } from '../../rules/src/story.ts';
+import type { Truth } from '../../rules/src/truth.ts';
 import { CAMPAIGN_ID, FIRST_TURN, idOf } from './addresses.ts';
 import { addCampaign } from './campaigns.ts';
 import { type Data, type StoredChapter, type StoredCreature, noData } from './data.ts';
@@ -18,6 +23,7 @@ import {
   ANSWERS,
   CAMPAIGN,
   CHAPTERS,
+  COUNTER,
   type ChapterKey,
   type ChapterWords,
   ENEMIES,
@@ -54,6 +60,7 @@ export const CREATURE_IDS: Record<CreatureKey, string> = idsOf(4, {
   ...ENEMIES,
 });
 const LOOT_IDS = idsOf(5, LOOT);
+export const SHOP_ID = idOf(10, 1);
 
 /** Gives a day before today or after, where the visitor lives, as YYYY-MM-DD. */
 function dayFrom(days: number): string {
@@ -241,9 +248,19 @@ export function lighthouse(language: Language): Data {
       chapterId: CHAPTER_IDS[from],
       heroId: null,
       quantity,
+      truth: null,
       line: null,
     });
   }
+  data.shops.push({
+    id: SHOP_ID,
+    campaignId: CAMPAIGN_ID,
+    version: 1,
+    deletedAt: null,
+    name: say(COUNTER.name),
+    keeperId: CREATURE_IDS.mabel,
+    wares: onCounter(language, say),
+  });
   giveLoot(data, LOOT_IDS.ring, CREATURE_IDS.wren, 1);
   fillPurse(data, CAMPAIGN_ID, { pp: 0, gp: 64, ep: 0, sp: 30, cp: 0 });
 
@@ -260,6 +277,22 @@ export function lighthouse(language: Language): Data {
     });
   beginFight(data, spells.find((spell) => spell.names.includes(FIGHT.spell))!.name, say);
   return data;
+}
+
+/** Lists what Mabel sells, at the prices of the rules. */
+function onCounter(language: Language, say: (text: Both) => string): Ware[] {
+  const { wares, rare, compass } = COUNTER;
+  const plain = [...wares, rare].map((key, at) =>
+    wareOf(idOf(11, at + 1), plainTruth(gearOf(key), language), {
+      quantity: key === rare ? 1 : null,
+    }),
+  );
+  const truth: Truth = {
+    ...{ kind: 'wondrous', magic: true, name: say(compass.name), seen: say(compass.seen) },
+    ...{ revealed: false, about: say(compass.about), attunement: false, weight: null },
+    price: 3000,
+  };
+  return [...plain, wareOf(idOf(11, 9), truth, { hides: say(compass.hides), quantity: 1 })];
 }
 
 let pawns = 0;

@@ -1,5 +1,6 @@
 import type { Campaign, Creature } from './campaign.ts';
 import type { SheetText } from './sheet.ts';
+import { type Truth, isUnknown } from './truth.ts';
 import { type Span, type Word, formsOf, wordsOf } from './words.ts';
 
 /** What can be found, in the order it is shown. */
@@ -14,6 +15,7 @@ export const FOUND_KINDS = [
   'foe',
   'map',
   'loot',
+  'shop',
 ] as const;
 export type FoundKind = (typeof FOUND_KINDS)[number];
 
@@ -76,6 +78,11 @@ function line(...texts: readonly string[]): string {
   return texts.filter((text) => text.trim()).join(', ');
 }
 
+/** Writes what the game master alone knows of an object: what it is, and what it hides. */
+function secretOf(thing: { readonly hides: string; readonly truth?: Truth | null }): string {
+  return line(isUnknown(thing) ? thing.truth!.name : '', thing.hides);
+}
+
 /** Lists everything written about a creature. */
 function partsOf({ player, sheet, side }: Creature): Part[] {
   const { items, spells, attacks, extras } = sheet;
@@ -104,9 +111,9 @@ function partsOf({ player, sheet, side }: Creature): Part[] {
         'proficiencies',
       ] as const satisfies readonly SheetText[]
     ).map((kind) => ({ kind, text: sheet[kind] })),
-    ...items.flatMap(({ name, hides }): Part[] => [
-      { kind: 'item', text: name },
-      { kind: 'secret', text: hides },
+    ...items.flatMap((item): Part[] => [
+      { kind: 'item', text: item.name },
+      { kind: 'secret', text: secretOf(item) },
     ]),
     ...attacks.map(({ name, note }): Part => ({ kind: 'attack', text: line(name, note) })),
     ...spells.map(({ name, effect, description }): Part => ({
@@ -119,7 +126,7 @@ function partsOf({ player, sheet, side }: Creature): Part[] {
 
 /** Lists every place of a campaign where something is written. */
 export function entriesOf(campaign: Campaign): Entry[] {
-  const { id, name, universe, chapters, creatures, maps, loot } = campaign;
+  const { id, name, universe, chapters, creatures, maps, loot, shops } = campaign;
   /** Describes a place that is not in a chapter. */
   const place = (kind: FoundKind, one: string, title: string, parts: readonly Part[]): Entry => ({
     kind,
@@ -165,9 +172,20 @@ export function entriesOf(campaign: Campaign): Entry[] {
       ),
     ),
     ...loot.map((one) => ({
-      ...place('loot', one.id, one.name, [{ kind: 'secret', text: one.hides }]),
+      ...place('loot', one.id, one.name, [{ kind: 'secret', text: secretOf(one) }]),
       chapterId: one.chapterId,
     })),
+    ...shops.map(({ id: shop, name: title, wares }) =>
+      place(
+        'shop',
+        shop,
+        title,
+        wares.flatMap((ware): Part[] => [
+          { kind: 'item', text: ware.name },
+          { kind: 'secret', text: secretOf(ware) },
+        ]),
+      ),
+    ),
   ];
 }
 

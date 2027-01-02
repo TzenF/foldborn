@@ -27,6 +27,15 @@ export async function listCreatures(pool: pg.Pool, campaignId: string): Promise<
   return rows.map((creature) => ({ ...creature, sheet: completeSheet(creature.sheet) }));
 }
 
+/** Finds someone who is not in the trash. */
+export async function findCreature(pool: pg.Pool, id: string): Promise<Creature | undefined> {
+  const { rows } = await pool.query<Creature>(
+    `SELECT ${COLUMNS} FROM creatures r WHERE r.id = $1 AND r.deleted_at IS NULL`,
+    [id],
+  );
+  return rows[0] && { ...rows[0], sheet: completeSheet(rows[0].sheet) };
+}
+
 /** Adds a character or an enemy to a campaign; returns nothing when the campaign does not exist. */
 export async function addCreature(
   pool: pg.Pool | pg.PoolClient,

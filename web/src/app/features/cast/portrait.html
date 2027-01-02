@@ -68,6 +68,20 @@
 } @else {
   <p class="soft">{{ t().cast.blank }}</p>
 }
+@if (magic().length) {
+  <section data-testid="their-magic">
+    <h3>{{ t().item.carried }}</h3>
+    @for (item of magic(); track $index) {
+      <div class="magic">
+        <strong>{{ item.name }}</strong>
+        <app-item-facts [line]="item" />
+        @if (item.truth.attunement && !item.attuned) {
+          <p class="soft">{{ t().item.notAttuned }}</p>
+        }
+      </div>
+    }
+  </section>
+}
 @if (days().length) {
   <section class="secret" data-testid="day-notes" [attr.aria-label]="t().cast.notes">
     @for (note of days(); track $index) {

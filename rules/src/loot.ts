@@ -7,6 +7,7 @@ import {
   NEW_LINES,
   type Sheet,
 } from './sheet.ts';
+import { type Truth, sameTruth } from './truth.ts';
 
 /** Something the group found. */
 export interface Loot {
@@ -20,10 +21,13 @@ export interface Loot {
   readonly heroId: string | null;
   /** How many there are. For what was given, it is read on the sheet of who carries it. */
   readonly quantity: number;
+  /** What it really is, when the application knows it. */
+  readonly truth: Truth | null;
 }
 
-/** What is written about something just found. */
-export type NewLoot = Pick<Loot, 'name' | 'hides' | 'chapterId' | 'quantity'>;
+/** What is written about something just found. A page opened before the update says nothing of what it really is. */
+export type NewLoot = Pick<Loot, 'name' | 'hides' | 'chapterId' | 'quantity'> &
+  Partial<Pick<Loot, 'truth'>>;
 
 export type Coins = Readonly<Record<Coin, number>>;
 
@@ -112,10 +116,16 @@ export function readFound(text: string): Pick<Loot, 'name' | 'quantity'> {
 
 /** Writes something found as a line of a sheet. */
 export function itemOf(
-  { id, name, hides }: Pick<Loot, 'id' | 'name' | 'hides'>,
+  {
+    id,
+    name,
+    hides,
+    truth = null,
+  }: Pick<Loot, 'id' | 'name' | 'hides'> & Partial<Pick<Loot, 'truth'>>,
   quantity: number,
 ): Item {
-  return { ...NEW_LINES.items, name, hides, quantity, lootId: id };
+  const item = { ...NEW_LINES.items, name, hides, quantity, lootId: id };
+  return truth ? { ...item, magic: truth.magic, weight: truth.weight, truth } : item;
 }
 
 /** Finds the line of a sheet that comes from something found; -1 when it is no longer there. */
@@ -127,8 +137,14 @@ export function lineOf({ items }: Sheet, { id, name }: Pick<Loot, 'id' | 'name'>
 }
 
 /** Tells what a line of a sheet holds: without a number, its name may say how many. */
-export function heldIn({ name, hides, quantity }: Item): Pick<Loot, 'name' | 'hides' | 'quantity'> {
-  return quantity === null ? { ...readFound(name), hides } : { name: name.trim(), hides, quantity };
+export function heldIn({
+  name,
+  hides,
+  quantity,
+  truth,
+}: Item): Pick<Loot, 'name' | 'hides' | 'quantity' | 'truth'> {
+  const held = quantity === null ? readFound(name) : { name: name.trim(), quantity };
+  return { ...held, hides, truth: truth ?? null };
 }
 
 /** Changes how many a line of a sheet holds; none takes the line off. */
@@ -144,12 +160,13 @@ export function recount(sheet: Sheet, at: number, id: string, quantity: number):
 
 /** Tells whether two things found are the same, and can be counted together. */
 export function areAlike(
-  one: Pick<Loot, 'name' | 'hides' | 'quantity'>,
-  other: Pick<Loot, 'name' | 'hides' | 'quantity'>,
+  one: Pick<Loot, 'name' | 'hides' | 'quantity' | 'truth'>,
+  other: Pick<Loot, 'name' | 'hides' | 'quantity' | 'truth'>,
 ): boolean {
   return (
     one.name === other.name &&
     one.hides === other.hides &&
+    sameTruth(one.truth, other.truth) &&
     one.quantity + other.quantity <= MAX_QUANTITY
   );
 }

@@ -1,11 +1,7 @@
 @if (campaign.problem(); as problem) {
   <app-problem class="problem" [kind]="problem" (retry)="load()" />
 } @else if (campaign.value(); as campaign) {
-  <app-campaign-bar
-    [campaign]="campaign"
-    on="loot"
-    [from]="{ map: map(), fight: fight(), pawn: pawn() }"
-  />
+  <app-campaign-bar [campaign]="campaign" on="loot" [from]="from()" />
   <header class="banner">
     <img [src]="pictureOf(campaign)" alt="" />
     @if (map(); as mapId) {
@@ -16,7 +12,19 @@
   </header>
   <main>
     <div class="found">
-      <app-note-loot isOnPage [campaignId]="id()" (saved)="show($event)" />
+      <app-note-loot isOnPage [campaignId]="id()" (saved)="show($event); added.set('')">
+        <a
+          class="button"
+          data-testid="choose-magic"
+          [routerLink]="['/campaigns', id(), 'loot', 'items']"
+          [queryParams]="from()"
+        >
+          {{ t().item.choose }}
+        </a>
+      </app-note-loot>
+      @if (added()) {
+        <p class="soft" role="status" data-testid="added">{{ t().loot.noted(added()) }}</p>
+      }
       @if (hasFailed()) {
         <p class="error" role="alert">{{ t().loot.failed }}</p>
       }
@@ -59,11 +67,10 @@
                 </div>
               </form>
             } @else {
+              <app-item-icon [kind]="drawingOf(one)" />
               <div class="what">
                 <strong>{{ one.name }}</strong>
-                @if (one.hides) {
-                  <span class="secret">{{ t().loot.forYou(one.hides) }}</span>
-                }
+                <app-item-facts [line]="one" />
                 @if (chapterOf(one); as chapter) {
                   <span class="soft">{{ t().loot.foundIn(chapter) }}</span>
                 }
@@ -79,11 +86,13 @@
               >
                 {{ t().loot.correct }}
               </button>
-              @if (heroes().length) {
+              @if (heroes().length || isUnknown(one)) {
                 <div class="heroes">
-                  <span class="soft">{{
-                    t().loot.giveTo(one.quantity, wholeLot() === one.id)
-                  }}</span>
+                  @if (heroes().length) {
+                    <span class="soft">{{
+                      t().loot.giveTo(one.quantity, wholeLot() === one.id)
+                    }}</span>
+                  }
                   @for (hero of heroes(); track hero.id) {
                     <button
                       type="button"
@@ -97,7 +106,7 @@
                       <app-creature-token [look]="hero" />
                     </button>
                   }
-                  @if (one.quantity > 1) {
+                  @if (heroes().length && one.quantity > 1) {
                     <button
                       type="button"
                       class="link"
@@ -107,12 +116,21 @@
                       {{ wholeLot() === one.id ? t().loot.oneByOne : t().loot.giveAll }}
                     </button>
                   }
+                  <ng-container
+                    [ngTemplateOutlet]="revealing"
+                    [ngTemplateOutletContext]="{ one }"
+                  />
                 </div>
               }
             }
           </div>
         } @empty {
           <p class="soft">{{ t().loot.empty }}</p>
+        }
+        @if (revealed(); as one) {
+          @if (!one.heroId) {
+            <ng-container [ngTemplateOutlet]="known" [ngTemplateOutletContext]="{ one }" />
+          }
         }
         @if (removed(); as one) {
           @if (!one.heroId) {
@@ -145,7 +163,19 @@
               >
                 {{ t().loot.takeBack }}
               </button>
+              @if (one.loot.truth && (isUnknown(one.loot) || one.loot.hides)) {
+                <app-item-facts [line]="one.loot" />
+              }
+              <ng-container
+                [ngTemplateOutlet]="revealing"
+                [ngTemplateOutletContext]="{ one: one.loot }"
+              />
             </div>
+          }
+          @if (revealed(); as one) {
+            @if (one.heroId) {
+              <ng-container [ngTemplateOutlet]="known" [ngTemplateOutletContext]="{ one }" />
+            }
           }
           @if (removed(); as one) {
             @if (one.heroId) {
@@ -155,7 +185,15 @@
         </section>
       }
     </div>
-    <app-purse [campaignId]="id()" [purse]="campaign.purse" [heroes]="heroes()" [act]="act" />
+    <div class="side">
+      <app-purse [campaignId]="id()" [purse]="campaign.purse" [heroes]="heroes()" [act]="act" />
+      <app-shops-panel
+        [campaignId]="id()"
+        [shops]="campaign.shops"
+        [creatures]="campaign.creatures"
+        [from]="from()"
+      />
+    </div>
   </main>
 }
 
@@ -163,6 +201,29 @@
   <p class="undone" role="status" data-testid="removed">
     {{ t().loot.removed(one.name) }}
     <button type="button" class="link" data-testid="undo-remove" (click)="undo(one)">
+      {{ t().loot.undo }}
+    </button>
+  </p>
+</ng-template>
+
+<ng-template #revealing let-one="one">
+  @if (isUnknown(one)) {
+    <button
+      type="button"
+      class="button reveal"
+      data-testid="reveal"
+      [attr.aria-label]="t().item.revealIt(one.name)"
+      (click)="reveal(one, true)"
+    >
+      {{ t().item.reveal }}
+    </button>
+  }
+</ng-template>
+
+<ng-template #known let-one="one">
+  <p class="undone" role="status" data-testid="revealed">
+    {{ t().item.revealed(one.name, one.truth.name) }}
+    <button type="button" class="link" data-testid="undo-reveal" (click)="reveal(one, false)">
       {{ t().loot.undo }}
     </button>
   </p>

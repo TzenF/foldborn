@@ -1,4 +1,5 @@
 import { MAX_TEXT } from './limits.ts';
+import type { MagicContent } from './magic.ts';
 import {
   ABILITIES,
   type Ability,
@@ -139,13 +140,23 @@ interface Kept {
 /** What the reader invented. It serves in every campaign. */
 export type OwnChoice =
   | (Kept & { readonly kind: ChoiceKind; readonly content: ChoiceContent })
-  | (Kept & { readonly kind: 'spell'; readonly content: SpellContent });
+  | (Kept & { readonly kind: 'spell'; readonly content: SpellContent })
+  | (Kept & { readonly kind: 'item'; readonly content: MagicContent });
 export type NewChoice =
   | { readonly kind: ChoiceKind; readonly content: ChoiceContent }
-  | { readonly kind: 'spell'; readonly content: SpellContent };
+  | { readonly kind: 'spell'; readonly content: SpellContent }
+  | { readonly kind: 'item'; readonly content: MagicContent };
 
 /** What a campaign can stop offering at once: everything the reader made, or a part of the free rules. */
-export const HIDEABLE = ['own', 'species', 'roles', 'backgrounds', 'languages', 'spells'] as const;
+export const HIDEABLE = [
+  'own',
+  'species',
+  'roles',
+  'backgrounds',
+  'languages',
+  'spells',
+  'items',
+] as const;
 export type Hideable = (typeof HIDEABLE)[number];
 
 export const MAX_GAINS = 60;
@@ -224,7 +235,7 @@ export function plain(name: string): string {
 /** Puts the reader's own choices before the ready ones, in alphabetical order. */
 export function allChoices(ready: readonly Choice[], own: readonly OwnChoice[]): Choice[] {
   const mine = own.flatMap((choice) =>
-    choice.kind === 'spell'
+    choice.kind === 'spell' || choice.kind === 'item'
       ? []
       : [
           {

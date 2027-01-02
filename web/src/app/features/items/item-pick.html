@@ -1,0 +1,117 @@
+@let words = t().item;
+<div class="find" (keydown)="step($event)">
+  <label>
+    <span class="visually-hidden">
+      {{ isReady() ? words.search(items().length) : words.searchMine }}
+    </span>
+    <input
+      type="search"
+      class="search"
+      data-testid="search-items"
+      autocomplete="off"
+      [placeholder]="isReady() ? words.search(items().length) : words.searchMine"
+      [value]="typed()"
+      (input)="typed.set($any($event.target).value)"
+    />
+  </label>
+  @if (isReady()) {
+    <div class="filters">
+      <label class="field">
+        {{ words.kind }}
+        <select
+          data-testid="item-kind"
+          [value]="filters.kind()"
+          (change)="filters.kind.set($any($event.target).value)"
+        >
+          <option value="">{{ words.allKinds }}</option>
+          @for (kind of kinds(); track kind.id) {
+            <option [value]="kind.id" [selected]="kind.id === filters.kind()">
+              {{ kind.name }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        {{ words.rarity }}
+        <select
+          data-testid="item-rarity"
+          [value]="filters.rarity()"
+          (change)="filters.rarity.set($any($event.target).value)"
+        >
+          <option value="">{{ words.allRarities }}</option>
+          @for (rarity of rarities(); track rarity.id) {
+            <option [value]="rarity.id" [selected]="rarity.id === filters.rarity()">
+              {{ rarity.name }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+  }
+  @if (items().length) {
+    <p class="soft counted" aria-live="polite" data-testid="found">
+      {{
+        isReady() ? words.found(found().length, items().length) : words.foundMine(found().length)
+      }}
+    </p>
+  }
+  <div class="list" data-testid="items">
+    @for (row of found(); track row.item.id) {
+      <button
+        #row
+        type="button"
+        class="choice"
+        data-testid="magic-item"
+        [attr.aria-pressed]="row.item.id === shown()?.id"
+        [tabindex]="row.item.id === shown()?.id ? 0 : -1"
+        (click)="pick(row.item)"
+      >
+        <app-item-icon [kind]="row.item.kind" />
+        <span class="name">
+          <app-marked [text]="row.item.name" [spans]="row.name" />
+          @if (row.other; as other) {
+            <small><app-marked [text]="other.text" [spans]="other.spans" /></small>
+          }
+        </span>
+        <span class="note">{{ rarityOf(row.item) }}</span>
+      </button>
+    } @empty {
+      @if (isDone()) {
+        <p class="soft" data-testid="none">
+          {{ items().length || isReady() ? words.none : words.noneMine }}
+        </p>
+      }
+    }
+  </div>
+  @if (left()) {
+    <p class="left" data-testid="left">
+      {{ words.more(left()) }}
+      <button type="button" class="link" data-testid="show-more" (click)="showAll()">
+        {{ words.showMore }}
+      </button>
+    </p>
+  } @else if (isDone() && !found().length) {
+    <a
+      class="button"
+      data-testid="invent-it"
+      [routerLink]="[]"
+      [queryParams]="{ tab: 'invent', name: typed().trim() || null }"
+      queryParamsHandling="merge"
+    >
+      {{ words.inventIt(typed().trim()) }}
+    </a>
+  }
+</div>
+@if (shown(); as item) {
+  <app-item-view [item]="item" [(precision)]="precision" (removed)="removed.emit(item)" />
+  <aside>
+    <app-item-put
+      [item]="item"
+      [precision]="precision()"
+      [place]="place()"
+      [busy]="busy()"
+      [failed]="failed()"
+      (taken)="taken.emit($event)"
+    />
+  </aside>
+}

@@ -13,9 +13,10 @@ import {
 } from '../../rules/src/campaign.ts';
 import type { NewChoice } from '../../rules/src/choices.ts';
 import { typeOf } from '../../rules/src/files.ts';
-import type { NewHandout } from '../../rules/src/handouts.ts';
+import type { NewHandout, ToShow } from '../../rules/src/handouts.ts';
 import type { Coins, NewLoot } from '../../rules/src/loot.ts';
 import { type MapState, isFog, isMapState } from '../../rules/src/map-state.ts';
+import type { Purchase, Sale, ShopContent } from '../../rules/src/market.ts';
 import type { NameChoice } from '../../rules/src/names.ts';
 import { MAX_PICTURE_BYTES, type NewPicture, isPicture } from '../../rules/src/picture.ts';
 import { type ChapterContent, MAX_IMPORT_BYTES, type NewChapter } from '../../rules/src/story.ts';
@@ -47,6 +48,7 @@ import {
   countLoot,
   fillPurse,
   giveLoot,
+  revealLoot,
   sharePurse,
   takeLootBack,
   undoShare,
@@ -54,6 +56,8 @@ import {
 } from './adapters/loot.ts';
 import { addMap, addPicturedMap, renameMap, saveMap } from './adapters/maps.ts';
 import { findPiece, fitsPicture } from './adapters/pictures.ts';
+import { addShop, saveShop } from './adapters/shops.ts';
+import { buyWare, sellThing, undoTrade } from './adapters/trades.ts';
 import { listTrash, move } from './adapters/trash.ts';
 import type { Gate } from './gate.ts';
 import { readPlayersView } from './players.ts';
@@ -364,6 +368,12 @@ export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
     async ({ params, body }, reply) =>
       saved(reply, await countLoot(pool, params.id, body.quantity)),
   );
+  app.put<ById & { Body: { revealed: boolean } }>(
+    '/api/loot/:id/revealed',
+    { schema: { params: BY_ID, body: CHANGED.revealed } },
+    async ({ params, body }, reply) =>
+      saved(reply, await revealLoot(pool, params.id, body.revealed)),
+  );
   app.put<ById & { Body: { heroId: string; quantity: number } }>(
     '/api/loot/:id/hero',
     { schema: { params: BY_ID, body: CHANGED.carrier } },
@@ -389,11 +399,41 @@ export function buildApp(pool: pg.Pool, gate: Gate): FastifyInstance {
     async ({ params }, reply) => saved(reply, await undoShare(pool, params.id)),
   );
 
+  // The shops. Buying and selling touch a shop, a sheet and a purse at once: every answer holds the whole campaign.
+  app.post<ById & { Body: ShopContent }>(
+    '/api/campaigns/:id/shops',
+    { schema: { params: BY_ID, body: NEW.shop } },
+    async ({ params, body }, reply) => saved(reply, await addShop(pool, params.id, trimmed(body))),
+  );
+  app.put<ById & { Body: ShopContent & Versioned }>(
+    '/api/shops/:id',
+    { schema: { params: BY_ID, body: CHANGED.shop } },
+    async ({ params, body }, reply) => {
+      const { version, ...content } = trimmed(body);
+      return saved(reply, await saveShop(pool, params.id, version, content));
+    },
+  );
+  app.post<ById & { Body: Purchase }>(
+    '/api/shops/:id/buy',
+    { schema: { params: BY_ID, body: NEW.purchase } },
+    async ({ params, body }, reply) => saved(reply, await buyWare(pool, params.id, body)),
+  );
+  app.post<ById & { Body: Omit<Sale, 'shopId'> }>(
+    '/api/shops/:id/sell',
+    { schema: { params: BY_ID, body: NEW.sale } },
+    async ({ params, body }, reply) => saved(reply, await sellThing(pool, params.id, body)),
+  );
+  app.delete<ById>(
+    '/api/campaigns/:id/trade',
+    { schema: { params: BY_ID } },
+    async ({ params }, reply) => saved(reply, await undoTrade(pool, params.id)),
+  );
+
   // What every screen of the players shows in place of the map, chosen from this computer only.
-  app.put<{ Body: { handoutId: string } }>(
+  app.put<{ Body: ToShow }>(
     '/api/showing',
     { schema: { body: CHANGED.showing } },
-    async ({ body }, reply) => found(reply, await gate.show(body.handoutId)),
+    async ({ body }, reply) => found(reply, await gate.show(body)),
   );
   app.delete('/api/showing', () => gate.withdraw());
 

@@ -3,7 +3,7 @@ import { type Params, Router, provideRouter } from '@angular/router';
 import type { Campaign } from '@rules/campaign';
 import { FoundPlace } from '../../core/found-place';
 import { byId, settle, supportDialogs, type } from '../../testing/page';
-import { BELOW, LETTER, MILL, MILLER, MIRA, VILLAGE } from '../../testing/samples';
+import { BELOW, INN, LETTER, MILL, MILLER, MIRA, VILLAGE } from '../../testing/samples';
 import { CampaignSearch } from './campaign-search';
 
 const CLUES = [
@@ -87,6 +87,16 @@ describe('CampaignSearch', () => {
     });
     expect(place.wanted()).toBe('passage:1');
     expect(root.querySelector('dialog')!.open).toBe(false);
+  });
+
+  it('finds a shop by what it sells, and what an item really is', () => {
+    const { root, look, answers, navigate } = open({ map: 'crypt' }, { ...WRITTEN, shops: [INN] });
+    look('cloak of protection');
+    expect(answers()[0]!.text).toContain('The Mill inn');
+    byId(root, 'go').click();
+    expect(navigate).toHaveBeenCalledWith(['/campaigns', 'mill', 'shops', 'inn'], {
+      queryParams: { map: 'crypt' },
+    });
   });
 
   it('opens the notes of a character on their sheet', () => {
